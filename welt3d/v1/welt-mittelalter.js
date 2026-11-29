@@ -14,7 +14,7 @@ const SAMMELPOOL=[
   {x:58,z:107,ort:'Weinberg'},
   {x:103,z:104,ort:'Windmühle'},
   {x:-121,z:106,ort:'Fischerhafen'},
-  {x:168,z:55,ort:'Wassermühle'},
+  {x:155,z:44,ort:'Wassermühle'},
   {x:-162,z:11,ort:'Pilger-Rastplatz'},
   {x:164,z:0,ort:'Spielplatz'},
   {x:-19,z:-116,ort:'Falknerei'},
@@ -54,7 +54,7 @@ const EXTRAZONEN=[
 const RIO=[];for(let x=-200;x<=200;x+=20)RIO.push([x,76+4*Math.sin(x*.035)]);
 const RW=9;
 const KARTENFLUSS={pts:RIO,w:RW};
-const BACH=[[128,74],[136,70],[144,64],[152,61],[162,60],[172,61],[180,64]];
+const BACH=[[148,73],[149.2,66.2],[151.2,61.6],[155,59.5],[159,59.4],[164,60],[172,61],[180,64]];
 for(let x=-176;x<=176;x+=14)EXTRAZONEN.push({name:'Fluss',x:x,z:76+4*Math.sin(x*.035),r:7});
 BACH.forEach(p=>EXTRAZONEN.push({name:'Bach',x:p[0],z:p[1],r:4}));
 /* Burg: Mauer x -70..70, z -176..-96; Graben außen bis 79 / -87 / -185 */
@@ -98,8 +98,8 @@ function bruecke(x,z,s,w,hb){hb=hb||3.4;let bi=0,bd=1e9;s.forEach((q,i)=>{const 
   [-1,1].forEach(sg=>{box(.14,.14,L,0x6a4220,sg*hb,1.05,0,g);box(.14,.14,L,0x6a4220,sg*hb,.65,0,g);for(let i=0;i<5;i++)box(.18,1.0,.18,0x7a5230,sg*hb,.5,-L/2+.3+i*(L-.6)/4,g)});
   [-1,1].forEach(sg=>box(2*hb+.2,.08,1.2,0x9a6a3a,0,.08,sg*(L/2+.5),g));
   const cs=Math.cos(th),sn=Math.sin(th),W=(lx,lz)=>[bx+lx*cs+lz*sn,bz-lx*sn+lz*cs];[-1,1].forEach(sg=>{const p=W(sg*hb,-L/2),q=W(sg*hb,L/2);sperrLinie(p[0],p[1],q[0],q[1],.1)});return[bx,bz]}
-function bachBauen(s,w,br){wegBand(s,w+1.4,0xb9a577,.056);wegBand(s,w,WASSER,.082);wegBand(s,w*.5,0x6ec0ea,.088);const r=w/2+.15,D=3.8+r;
-  for(let i=0;i<s.length-1;i++){if(br.some(q=>Math.hypot(s[i][0]-q[0],s[i][1]-q[1])<D||Math.hypot(s[i+1][0]-q[0],s[i+1][1]-q[1])<D))continue;sperrLinie(s[i][0],s[i][1],s[i+1][0],s[i+1][1],r)}}
+function bachBauen(s,w,br,aus){wegBand(s,w+1.4,0xb9a577,.056);wegBand(s,w,WASSER,.082);wegBand(s,w*.5,0x6ec0ea,.088);const r=w/2+.15,D=3.8+r;
+  for(let i=0;i<s.length-1;i++){if(br.some(q=>Math.hypot(s[i][0]-q[0],s[i][1]-q[1])<D||Math.hypot(s[i+1][0]-q[0],s[i+1][1]-q[1])<D)||(aus&&(aus(s[i])||aus(s[i+1]))))continue;sperrLinie(s[i][0],s[i][1],s[i+1][0],s[i+1][1],r)}}
 function pendel(s,o){const n=s.length,nr=i=>{const a=s[Math.max(0,i-1)],b=s[Math.min(n-1,i+1)];let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;return[-tz/l,tx/l,tx/l,tz/l]};
   const P=[];for(let i=0;i<n;i++){const q=nr(i);P.push([s[i][0]+q[0]*o,s[i][1]+q[1]*o])}
   let q=nr(n-1);for(let k=1;k<12;k++){const a=k/12*Math.PI;P.push([s[n-1][0]+q[0]*o*Math.cos(a)+q[2]*o*Math.sin(a),s[n-1][1]+q[1]*o*Math.cos(a)+q[3]*o*Math.sin(a)])}
@@ -428,11 +428,14 @@ function etappe1(){
   weg(spl([[-136,94],[-140,60],[-134,20],[-138,-20],[-134,-58],[-140,-84],[-138,-110],[-142,-150],[-138,-176]],10),3.4,ERDE);weg(spl([[136,94],[140,62],[134,20],[138,-20],[134,-58],[140,-84],[138,-110],[142,-150],[138,-176]],10),3.4,ERDE);
   scheibe(0,114,12,COB,.07);weg([[0,TORZ+2],[0,TORZ-24]],5,FARBEN.platz);scheibe(FEST.x,FEST.z,17,FARBEN.platz,.08);
   /* Fluss mit Brücken (Hauptweg, Ringwege), Mühlbach mit Brücke */
-  (function(){const s=spl(RIO,2.5),br=[bruecke(gx(76),76,s,RW),bruecke(-138,80,s,RW),bruecke(138,80,s,RW)];bachBauen(s,RW,br);sgFluss(s,7);
-    const s2=spl(BACH,2.5),b2=[bruecke(140,66,s2,4)];bachBauen(s2,4,b2);sgFluss(s2,4);
-    /* Uferlinien bis an das Brückengeländer (sonst bleibt ein Spalt, durch den man auf dem Wasser läuft) */
-    {const q=b2[0],i0=s2.reduce((m,p,i)=>Math.hypot(p[0]-q[0],p[1]-q[1])<Math.hypot(s2[m][0]-q[0],s2[m][1]-q[1])?i:m,0),a=s2[Math.max(0,i0-1)],c=s2[Math.min(s2.length-1,i0+1)],l=Math.hypot(c[0]-a[0],c[1]-a[1]),tx=(c[0]-a[0])/l,tz=(c[1]-a[1])/l;
-      [-1,1].forEach(v=>[-1,1].forEach(u=>sperrLinie(q[0]+u*3.4*tx-v*2*tz,q[1]+u*3.4*tz+v*2*tx,q[0]+u*9.5*tx-v*2*tz,q[1]+u*9.5*tz+v*2*tx,.2)))}})();
+  (function(){const s=spl(RIO,2.5),br=[bruecke(gx(76),76,s,RW),bruecke(-137.6,80,s,RW),bruecke(139,72,s,RW)];/* am Fischerhafen (x -130 bis -114,5) Ufer einzeln sperren, damit die Stege begehbar sind */
+    bachBauen(s,RW,br,p=>p[0]>-130&&p[0]<-114.5);sgFluss(s,7);
+    const ufer=(x0,x1,o)=>{const zr=x=>76+4*Math.sin(x*.035)+o;for(let x=x0;x<x1-.01;x+=2){const b=Math.min(x1,x+2);sperrLinie(x,zr(x),b,zr(b),.2)}};
+    ufer(-134.2,-130.65,RW/2);ufer(-127.35,-123.25,RW/2);ufer(-120.75,-113,RW/2);ufer(-130,-113,-RW/2);
+    const s2=spl(BACH,2.5);bachBauen(s2,4,[]);sgFluss(s2,4);
+    /* Uferlinien bis an die Brückengeländer (sonst bleibt ein Spalt, durch den man auf dem Wasser läuft) */
+    br.forEach(q=>{const i0=s.reduce((m,p,i)=>Math.hypot(p[0]-q[0],p[1]-q[1])<Math.hypot(s[m][0]-q[0],s[m][1]-q[1])?i:m,0),a=s[Math.max(0,i0-1)],c=s[Math.min(s.length-1,i0+1)],l=Math.hypot(c[0]-a[0],c[1]-a[1]),tx=(c[0]-a[0])/l,tz=(c[1]-a[1])/l,o=RW/2;
+      [-1,1].forEach(v=>[-1,1].forEach(u=>{if(q===br[1]&&u>0&&v>0)return;sperrLinie(q[0]+u*3.4*tx-v*o*tz,q[1]+u*3.4*tz+v*o*tx,q[0]+u*10.5*tx-v*o*tz,q[1]+u*10.5*tz+v*o*tx,.2)}))})})();
   /* Burggraben */
   grabenFl();
   /* Stadtmauer: Rechteck x -112..112, z -72..60; Tore für Hauptweg und die Querwege 44, -8, -58 */
@@ -530,16 +533,18 @@ function ort27(){const b=zone('Windmühle und Getreidefeld'),L=lay(b),X=L.x,Z=L.
   const e=esel(scene);e.position.set(X(7),0,Z(7));e.rotation.y=R+2.4;e.scale.setScalar(1.5);lebendig.push({o:e,ph:2});kreis(X(7),Z(7),1);sack(X(5),Z(8),0xd8c090,1.1);sack(X(5.8),Z(8.8),0xe0cc9a,1);
   figK(X(-4),Z(7),R+.6,10,1.3);figK(X(12),Z(3),R-.8,0,1.25)}
 function ort29(){const b=zone('Fischerhafen am Fluss'),L=lay(b),X=L.x,Z=L.z,R=L.r,bx=b.x,bz=b.z;ast(b);scheibe(bx,bz,8,0xc8b88a,.09);
-  steg(bx,92,bx,81.5,3.2);steg(bx+4,90,bx+4,83,2.4);steg(bx-5.6,82,bx-5.6,87,2);
-  kahnM(scene,0x8a5a32,0x3a5ea8).position.set(bx-2.8,.05,80.6);kahnM(scene,0x6a8a9a,0xc03a3a).position.set(bx+6,.05,81.2);const kk=kahnM(scene,0x8a4a2e,null);kk.position.set(bx-9,.05,79);kk.rotation.y=.4;
-  fachwerk(bx-6,bz-3,7,5.6,R+.2,{dach:0xc9a64a,og:false,wand:0xe6c58a});fachwerk(bx+8,bz-6,6,5,R-.2,{dach:0xc9a64a,og:false,wand:0xd4dcc0});
-  for(let i=0;i<2;i++){const x=bx-8+i*10,z=bz+4.5;inst('cyl',x,2.2,z,.1,4.4,.1,0x6a4a2e);inst('cyl',x+5,2.2,z,.1,4.4,.1,0x6a4a2e);inst('box',x+2.5,3.4,z,5.1,.1,.1,0x6a4a2e);inst('box',x+2.5,2.4,z,5,2.3,.1,[0x6a8a8a,0x7a9a8a][i]);inst('sph',x+1.4,.5,z+.2,.3,.2,.3,0xc0c8d0)}
+  /* Stege und Kähne liegen östlich der Brücke und westlich davon, nie darauf */
+  steg(bx+3,90,bx+3,81.5,3.2);steg(bx+10,90,bx+10,82,2.4);
+  kahnM(scene,0x8a5a32,0x3a5ea8).position.set(bx+6.7,.05,79.4);kahnM(scene,0x6a8a9a,0xc03a3a).position.set(bx+14.4,.05,79.8);const kk=kahnM(scene,0x8a4a2e,null);kk.position.set(bx-19,.05,79);kk.rotation.y=.2;
+  /* Häuser südlich der Querstraße, damit die Straße frei bleibt */
+  fachwerk(bx-8,bz+11,7,5.6,R+.2,{dach:0xc9a64a,og:false,wand:0xe6c58a});fachwerk(bx+8,bz+11.5,6,5,R-.2,{dach:0xc9a64a,og:false,wand:0xd4dcc0});
+  for(let i=0;i<2;i++){const x=bx-8+i*10,z=bz+4.5;inst('cyl',x,2.2,z,.1,4.4,.1,0x6a4a2e);inst('cyl',x+5,2.2,z,.1,4.4,.1,0x6a4a2e);inst('box',x+2.5,3.4,z,5.1,.1,.1,0x6a4a2e);inst('box',x+2.5,2.4,z,5,2.3,.1,[0x6a8a8a,0x7a9a8a][i]);inst('sph',x+1.4,.5,z+.2,.3,.2,.3,0xc0c8d0);sperrLinie(x,z,x+5,z,.2)}
   fassI(bx+3,bz+1,1,0x6a4a2e);fassI(bx+4.2,bz+1.4,.9,0x8a5a32);kistenI(bx-1,bz+4,3);
-  [[bx+5,bz+4.4],[bx-4,bz+5.6]].forEach(p=>{inst('cyl',p[0],.5,p[1],.5,1,.5,0x9a7a4a);inst('cyl',p[0]+1.1,.5,p[1]+.3,.5,1,.5,0xa88a56)});
+  [[bx+5,bz+4.4],[bx-4,bz+5.6]].forEach(p=>{inst('cyl',p[0],.5,p[1],.5,1,.5,0x9a7a4a);inst('cyl',p[0]+1.1,.5,p[1]+.3,.5,1,.5,0xa88a56);kreis(p[0],p[1],.55);kreis(p[0]+1.1,p[1]+.3,.55)});
   /* Räucherofen */
   inst('box',bx+10,1.5,bz+3,2.2,3,2,0x8a847a);inst('box',bx+10,3.4,bz+3,1,.8,1,0x6a645a);rauch(scene,bx+10,3.6,bz+3);sperrKasten(bx+10,bz+3,2.4,2.2,0);
-  figK(bx+1,86.5,R,3,1.25,{typ:'hut',hut:0xd8c070});figK(bx-3,bz+2,R+1,0,1.3);const gg=[];for(let i=0;i<4;i++){const g=gans(scene);g.position.set(bx+12+i*1.1,0,bz+8+(i%2)*.8);g.rotation.y=nr()*6;g.scale.setScalar(1.4);lebendig.push({o:g,ph:i});kreis(g.position.x,g.position.z,.5)}
-  for(let i=0;i<8;i++)gras(bx+(nr()-.5)*30,83.5+nr()*1.5,.9+nr()*.6)}
+  figK(bx,88,R,3,1.25,{typ:'hut',hut:0xd8c070});figK(bx-3,bz+2,R+1,0,1.3);const gg=[];for(let i=0;i<4;i++){const g=gans(scene);g.position.set(bx+16+i*1.1,0,bz+12+(i%2)*.8);g.rotation.y=nr()*6;g.scale.setScalar(1.4);lebendig.push({o:g,ph:i});kreis(g.position.x,g.position.z,.5)}
+  for(let i=0;i<8;i++){const x=bx+(nr()-.5)*30,z=83.5+nr()*1.5,s=.9+nr()*.6;/* nicht auf Brücke und Stegen */if(!((x>-142&&x<-133)||(x>-131.5&&x<-126.5)||(x>-124&&x<-120)))gras(x,z,s)}}
 function ort30(){const b=zone('Bauerndorf'),L=lay(b),X=L.x,Z=L.z,R=L.r,bx=b.x,bz=b.z;ast(b);scheibe(bx,bz,8,0x8abf5a,.09);
   fachwerk(X(-12),Z(-6),8,6,R+.2,{dach:0xc9a64a,og:false});fachwerk(X(10),Z(-8),7.5,6.4,R-.2,{dach:0xc9a64a,og:true,wand:0xe8b8a0});fachwerk(X(-14),Z(9),7,5.6,R+Math.PI/2,{dach:0xc9a64a,og:false,wand:0xd4dcc0});fachwerk(X(14),Z(8),6.4,5.6,R-Math.PI/2,{dach:0xc9a64a,og:false});
   /* Scheune */
@@ -577,16 +582,18 @@ function ort32(){const b=zone('Schäfer mit Schafweide'),L=lay(b),X=L.x,Z=L.z,R=
   trog(bx+7,bz+8,.3);heuI(bx-12,bz-10);heuI(bx-10.4,bz-11);ballen(bx+12,bz+2,.4)}
 
 /* ==================== Etappe 3: Seitenorte außerhalb der Mauer ==================== */
-function ort28(){const b=ZN('Wassermühle am Mühlbach'),bx=158,bz=54.3;pfad(bx,bz+4,138,66,3.2);scheibe(bx,bz+1,9,0xc8b890,.09);
+function ort28(){const b=ZN('Wassermühle am Mühlbach'),bx=158,bz=54.3;pfad(152.6,54.3,138,51.5,3.2);scheibe(bx-1,bz-4.8,7.5,0xc8b890,.09);
+  /* Tür an der Westwand, zum Weg */
+  inst('box',bx-4.56,1.75,bz,.14,2.4,1.6,0x4a3220);inst('box',bx-4.62,1.7,bz,.1,2.1,1.3,0x8a5a32);inst('sph',bx-4.7,1.7,bz+.4,.1,.1,.1,0xe8b830);inst('box',bx-5,.2,bz,.8,.4,1.8,0x8c8a84);
   fachwerk(bx,bz,9,6,0,{dach:0xb4503a,og:true,wand:0xf0e4c8,door:false});
   /* Mühlrad am Mühlbach (Achse entlang z, hängt an der Südwand ins Wasser) */
-  const rad=grp(bx-2.4,3.8,58.9);const nab=grp(0,0,0,rad);box(.8,.8,1.4,0x4a3220,0,0,0,nab);for(let i=0;i<8;i++){const a=grp(0,0,0,rad);a.rotation.z=i*Math.PI/4;box(.3,7.2,.3,0x6a4a2e,0,0,0,a);box(.2,.5,1.5,0x8a5a32,0,3.5,0,a)}
+  const rad=grp(bx-2.4,3.5,58.9);const nab=grp(0,0,0,rad);box(.8,.8,1.4,0x4a3220,0,0,0,nab);for(let i=0;i<8;i++){const a=grp(0,0,0,rad);a.rotation.z=i*Math.PI/4;box(.3,7.2,.3,0x6a4a2e,0,0,0,a);box(.2,.5,1.5,0x8a5a32,0,3.5,0,a)}
   const ring=new THREE.Mesh(new THREE.TorusGeometry(3.5,.18,5,16),mat(0x6a4a2e));rad.add(ring);const ring2=ring.clone();ring2.position.z=.7;rad.add(ring2);ring.position.z=-.7;vm(rad);bewegt(rad,t=>{rad.rotation.z=-t*.6});
-  box(.4,.5,3,0x4a3220,bx-2.4,3.8,58.9,scene);sperrKasten(bx-2.4,58.9,7.6,2.2,0);
+  box(.4,.5,3,0x4a3220,bx-2.4,3.5,58.9,scene);sperrKasten(bx-2.4,58.9,7.6,2.2,0);
   /* Säcke, Karren, Mehl */
-  for(let i=0;i<5;i++)sack(bx+6+(i%3)*.8,bz+3.5+(i>>1)*.9,0xf2ecdc,1.1);karren(bx+9,bz+5.5,.3,'saecke');
-  (function(){const e=esel(scene);e.position.set(bx+13,0,bz+7);e.rotation.y=2.6;e.scale.setScalar(1.5);lebendig.push({o:e,ph:1});kreis(bx+13,bz+7,1)})();
-  figK(bx+5,bz+7,3.6,10,1.3,{typ:'hut',hut:0xf2f2ea,schuerze:1});figK(bx-5,bz+7.5,.4,0,1.2);
+  for(let i=0;i<5;i++)sack(bx+6+(i%3)*.8,bz-3.2+(i>>1)*.9,0xf2ecdc,1.1);karren(bx+9.5,bz-1.5,.3,'saecke');
+  (function(){const e=esel(scene);e.position.set(bx+13.6,0,bz-.6);e.rotation.y=2.6;e.scale.setScalar(1.5);lebendig.push({o:e,ph:1});kreis(bx+13.6,bz-.6,1)})();
+  figK(bx+5.5,bz-4.8,3.6,10,1.3,{typ:'hut',hut:0xf2f2ea,schuerze:1});figK(bx-5,bz-5.8,.4,0,1.2);
   /* Entenfamilie auf dem Bach */
   for(let i=0;i<3;i++){const d=ente(scene);d.position.set(bx+8+i*1.4,.2,60.4);d.scale.setScalar(1.2);d.rotation.y=2.1;lebendig.push({o:d,ph:i})}
   [[bx+3,bz-8],[bx-9,bz-6],[bx+12,bz-4]].forEach((p,i)=>baum(p[0],p[1],i%2?0:1,1.1))}
@@ -642,9 +649,9 @@ function ort11(){const bx=11,bz=60;scheibe(bx,bz,8,COB,.08);
   [-1,1].forEach(s=>flagge(bx+s*8.1,8.9,bz,4,s>0?0xc03a3a:0x3a5ea8,0xf2f2ea,1.3));
   ritterFig(bx-13.5,bz+4,.0,6,0xc03a3a,0xf2f2ea);ritterFig(bx+13.5,bz+4,.0,6,0x3a5ea8,0xf2f2ea);
   /* Händlerwagen mit Pferd wartet vor dem Tor */
-  karren(bx-9,bz+12,.6,'faesser');const p=pferd1(scene);p.position.set(bx-5.2,0,bz+13.4);p.rotation.y=-2.6;p.scale.setScalar(1.4);lebendig.push({o:p,ph:1});kreis(bx-5.2,bz+13.4,1.4);
+  karren(bx-11,bz+6.4,.25,'faesser');const p=pferd1(scene);p.position.set(bx-6.8,0,bz+7.4);p.rotation.y=-2.6;p.scale.setScalar(1.4);lebendig.push({o:p,ph:1});kreis(bx-6.8,bz+7.4,1.4);
   kistenI(bx+10,bz+10,4);fassI(bx+12,bz+8.4,1);fassI(bx+13.2,bz+9,1);
-  figK(bx+6,bz+9,3.5,3,1.25);figK(bx-1.4,bz+11,.2,1,1.25);figK(bx+2.6,bz+13,3.4,8,1.2);figK(bx+8,bz+13,2.3,5,1);
+  figK(bx+6,bz+9,3.5,3,1.25);figK(bx-3.6,bz+4.4,.2,1,1.25);figK(bx+5,bz+5,3.4,8,1.2);figK(bx+8,bz+13,2.3,5,1);
   fackel(bx-5,bz-3,4.2);fackel(bx+5,bz-3,4.2);fackel(bx-7,bz+7,3.6);fackel(bx+7,bz+7,3.6);
   [[bx-12,bz+3],[bx+14,bz+3]].forEach(q=>{kuebel(q[0],q[1])})}
 function ort17(){const b=zone('Waschbrunnen mit Waschfrauen'),L=lay(b),X=L.x,Z=L.z,R=L.r,bx=b.x,bz=b.z;ast(b,3.2,0,COB);scheibe(bx,bz,7,0xc4bdae,.09);
@@ -1048,7 +1055,7 @@ function etappe4(){
   /* Bewuchs im Land */
   const ausser=(x,z)=>!inTown(x,z)&&!inBurg(x,z);
   /* Alleen am Weg im Süden */
-  for(let z=104;z>74;z-=8){baum(gx(z)+6.4,z,0,1.2);baum(gx(z)-6.4,z-3,0,1.2)}
+  for(let z=104;z>88;z-=8){baum(gx(z)+6.4,z,0,1.2);baum(gx(z)-6.4,z-3,0,1.2)}
   /* Waldstücke */
   [[-160,-100,16,46],[-166,-165,14,40],[-166,66,10,30],[-165,130,14,34],[160,-100,14,38],[166,-162,14,36],[168,40,10,26],[160,128,16,36],[-120,-186,12,20],[120,-186,12,20],[0,142,10,16]].forEach(w=>{for(let i=0;i<w[3];i++){const a=nr()*6.28,d=Math.sqrt(nr())*w[2],x=w[0]+Math.cos(a)*d,z=w[1]+Math.sin(a)*d;if(!frei(x,z)||!thFrei(x,z,4.6))continue;baum(x,z,[0,2,2,5,1][Math.floor(nr()*5)],.9+nr()*.7);thSet(x,z)}});
   zuf((x,z)=>{if(thFrei(x,z,10)){baum(x,z,[0,5,1][Math.floor(nr()*3)],.9+nr()*.6);thSet(x,z)}},70,ausser);
@@ -1062,13 +1069,13 @@ function etappe4(){
   /* Weiden mit Ziegen im Osten */
   (function(){const cx=116,cz=70;if(!frei(cx,cz))return;ringI(cx,cz,7,Math.PI,3.6,0x8a6a42);for(let i=0;i<4;i++){const k=ziege(scene);k.position.set(cx+Math.cos(i*1.7)*3,0,cz+Math.sin(i*1.7)*3);k.rotation.y=i*1.9;k.scale.setScalar(1.5);lebendig.push({o:k,ph:i});kreis(k.position.x,k.position.z,.8)}})();
   /* Ufer: Schilf, Weiden, Steine */
-  RIO.forEach((q,i)=>{if(i%1!==0)return;[-1,1].forEach(s=>{const z=q[1]+s*(RW/2+1.6);for(let k=0;k<5;k++){const x=q[0]+(k-2)*3.4+nr()*2;const zz=z+s*nr()*1.4;if(Math.abs(x-gx(76))<8||Math.abs(x+138)<8||Math.abs(x-138)<8)continue;for(let m=0;m<4;m++)inst('cyl',x+m*.3,.9,zz,.04,1.8+nr()*.6,.04,0x4a8a3a);if(k===0&&nr()<.5)inst('sph',x+1,.2,zz,.6,.35,.5,0x8d9097)}})});
+  RIO.forEach((q,i)=>{if(i%1!==0)return;[-1,1].forEach(s=>{const z=q[1]+s*(RW/2+1.6);for(let k=0;k<5;k++){const x=q[0]+(k-2)*3.4+nr()*2;const zz=z+s*nr()*1.4;if(Math.abs(x-gx(76))<8||Math.abs(x+137.6)<8||Math.abs(x-139)<8||(x>-135&&x<-114)||(s<0&&x>143&&x<156))continue;for(let m=0;m<4;m++)inst('cyl',x+m*.3,.9,zz,.04,1.8+nr()*.6,.04,0x4a8a3a);if(k===0&&nr()<.5)inst('sph',x+1,.2,zz,.6,.35,.5,0x8d9097)}})});
   [[-60,88],[40,88],[-100,66],[90,88],[-20,66],[60,66]].forEach((p,i)=>{if(frei(p[0],p[1]))baum(p[0],p[1],3,1.4)});
   /* Kleinteile an den Landstraßen */
   SEITENWEGE.forEach((r,ri)=>{for(let x=-146;x<=146;x+=17){if(Math.abs(x-gx(r))<12||inTown(x,roadZ(x,r)))continue;const z=roadZ(x,r),side=((Math.round(x/17)+ri)%2)?1:-1,zz=z+side*4.4;if(!frei(x,zz)&&!sgFrei(x,zz+side*3))continue;const f=Math.round(x/17+ri*3)%8;
     if(f===0)bank(x,zz,side>0?Math.PI:0);else if(f===1)fassI(x,zz,1);else if(f===2)kistenI(x,zz,3);else if(f===3)heuI(x,zz);else if(f===4)holzstapel(x,zz,.4);else if(f===5)fackel(x,zz,3.6);else if(f===6)karren(x,zz,side*1.2,'heu');else{kuebel(x,zz)}}});
   /* Ringwege: Bänke, Wegkreuze, Fackeln */
-  [[-137,1],[137,-1]].forEach(rw=>{for(let z=90;z>-174;z-=19){const x=rw[0]+rw[1]*(-3.6)+Math.sin(z*.04)*3,f=Math.round(z/19)%4;if(EXTRAZONEN.some(e=>e.r<20&&Math.hypot(x-e.x,z-e.z)<e.r+3)||inTown(x,z))continue;if(f===0)bankW(x,z,rw[1]>0?Math.PI/2:-Math.PI/2);else if(f===1)fackel(x,z,3.6);else if(f===2)fassI(x,z,1);else heuI(x,z)}});
+  [[-137,1],[137,-1]].forEach(rw=>{for(let z=90;z>-174;z-=19){const x=rw[0]+rw[1]*(-3.6)+Math.sin(z*.04)*3,f=Math.round(z/19)%4;if((z>62&&z<90)||(x>0&&z>40&&z<=62)||EXTRAZONEN.some(e=>e.r<20&&Math.hypot(x-e.x,z-e.z)<e.r+3)||inTown(x,z))continue;if(f===0)bankW(x,z,rw[1]>0?Math.PI/2:-Math.PI/2);else if(f===1)fackel(x,z,3.6);else if(f===2)fassI(x,z,1);else heuI(x,z)}});
   /* Gruppen von Schafen (frei) auf der Wiese im Süden */
   [[-20,138],[24,138]].forEach(p=>{for(let i=0;i<3;i++){const s=schaf(scene);s.position.set(p[0]+Math.cos(i*2.1)*3,0,p[1]+Math.sin(i*2.1)*2.4);s.rotation.y=i*1.7;s.scale.setScalar(1.55);lebendig.push({o:s,ph:i});kreis(s.position.x,s.position.z,.9)}});
   /* Burg: Nebengebäude, Hecken, Kleinteile im Hof */
@@ -1102,11 +1109,11 @@ function etappe5(){
   /* Mönche im Kloster, Handwerker unterwegs, Wachen am Burgtor ohne Waffen */
   lauf(pendel(spl([[80,-46],[96,-46],[96,-54],[80,-54]],1.5),1),1.1,0,2);
   /* Kutschen und Karren auf den Straßen */
-  [[rd(94,-130,130),'heu',pferd1,3.4],[rd(44,-100,100),'kohl',pferd4,3.2],[rd(-80,-130,130),'faesser',pferd2,3.6],[hw([128,66]),'faesser',pferd3,3.2]].forEach((q,i)=>{if(q[0].length<4)return;const B=pendel(q[0],2.2),g=kutsche(scene,q[1],q[2]);fahren(g,B,q[3],i*20)});
+  [[rd(94,-130,130),'heu',pferd1,3.4],[rd(44,-100,100),'kohl',pferd4,3.2],[rd(-80,-130,130),'faesser',pferd2,3.6],[hw([132,106]),'faesser',pferd3,3.2]].forEach((q,i)=>{if(q[0].length<4)return;const B=pendel(q[0],2.2),g=kutsche(scene,q[1],q[2]);fahren(g,B,q[3],i*20)});
   /* Kähne auf dem Fluss */
-  [[0x8a5a32,0x3a5ea8,-60,1.4,0],[0x6a8a9a,0xc03a3a,40,1.6,30],[0x8a4a2e,0xe8b830,110,1.5,10],[0x8a5a32,0x3a8a4a,-120,1.3,50]].forEach((q,i)=>{const s=spl([[q[2]-40,76+4*Math.sin((q[2]-40)*.035)],[q[2],76+4*Math.sin(q[2]*.035)],[q[2]+40,76+4*Math.sin((q[2]+40)*.035)]],2),B=pendel(s,1.7),g=kahnM(scene,q[0],q[1]);g.userData.anim=t=>{g.position.y=.05+Math.sin(t*1.4+i)*.07;g.rotation.z=Math.sin(t*1.1+i)*.04};fahren(g,B,q[3],q[4])});
+  [[0x8a5a32,0x3a5ea8,-104,-68,1.4,0],[0x6a8a9a,0xc03a3a,22,62,1.6,30],[0x8a4a2e,0xe8b830,76,127,1.5,10],[0x8a5a32,0x3a8a4a,-56,-16,1.3,50]].forEach((q,i)=>{/* Kähne wenden vor den Brücken und Stegen */const s=spl([q[2],(q[2]+q[3])/2,q[3]].map(x=>[x,76+4*Math.sin(x*.035)]),2),B=pendel(s,1.7),g=kahnM(scene,q[0],q[1]);g.userData.anim=t=>{g.position.y=.05+Math.sin(t*1.4+i)*.07;g.rotation.z=Math.sin(t*1.1+i)*.04};fahren(g,B,q[4],q[5])});
   /* Enten und Gänse auf Fluss und Mühlbach */
-  for(let i=0;i<8;i++){const d=(i%3?ente:gans)(scene),x0=-150+i*40,z0=76+4*Math.sin(x0*.035)+(i%2?2:-2);d.scale.setScalar(i%3?1.3:1.3);d.userData.keep=1;lebendig.push({o:{userData:{anim:t=>{d.position.set(x0+Math.sin(t*.12+i)*16,.12,z0+Math.sin(t*.3+i)*.7);d.rotation.y=Math.cos(t*.12+i)>0?0:Math.PI}}},ph:0})}
+  for(let i=0;i<8;i++){const d=(i%3?ente:gans)(scene),q=[[-165,6],[-95,13],[-70,16],[-35,16],[-13,12],[45,16],[90,16],[162,10]][i],x0=q[0],z0=76+4*Math.sin(x0*.035)+(i%2?2:-2);d.scale.setScalar(i%3?1.3:1.3);d.userData.keep=1;lebendig.push({o:{userData:{anim:t=>{d.position.set(x0+Math.sin(t*.12+i)*q[1],.12,z0+Math.sin(t*.3+i)*.7);d.rotation.y=Math.cos(t*.12+i)>0?0:Math.PI}}},ph:0})}
   /* Hunde und Katzen in der Stadt */
   streif(hundM,pendel(rd(-8,-100,-20),.8),2.2,0,1.2);streif(hundM,pendel(rd(44,20,100),.8),2.2,5,1.2);streif(hundM,pendel(rd(94,20,100),.8),2.2,8,1.2);
   /* Schmetterlinge, Libellen am Fluss */
