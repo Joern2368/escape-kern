@@ -225,7 +225,8 @@ const WEGE=[];function weg(pts,w,farbe,dy){dy=dy||0;const n=pts.length,s=[];
 function wellen(x1,z1,x2,z2){const dx=x2-x1,dz=z2-z1,l=Math.hypot(dx,dz);if(l<14)return[[x1,z1],[x2,z2]];const k=Math.max(1,Math.round(l/60)),n=Math.max(4,k*4),am=Math.min(9,l*.07),sg=(Math.round(x1*7+z1*13)%2)?1:-1,nx=-dz/l,nz=dx/l,r=[];
   for(let i=0;i<=n;i++){const t=i/n,o=am*sg*Math.sin(t*Math.PI*k);r.push([x1+dx*t+nx*o,z1+dz*t+nz*o])}return r}
 function hauptweg(w,farbe){const r=[];for(let z=GRENZE.z1;z>TORZ+2;z-=10)r.push([wegX(z),z]);r.push([0,TORZ+2]);weg(r,w,farbe)}
-function kreuzplatz(x,z,r){cyl(r,.07,new THREE.Color(FARBEN.pfad).multiplyScalar(.84).getHex(),x,.045,z,scene).receiveShadow=true;cyl(r-.8,.08,FARBEN.platz,x,.05,z,scene).receiveShadow=true;
+const BEETE=[];
+function kreuzplatz(x,z,r){BEETE.push({x,z});cyl(r,.07,new THREE.Color(FARBEN.pfad).multiplyScalar(.84).getHex(),x,.045,z,scene).receiveShadow=true;cyl(r-.8,.08,FARBEN.platz,x,.05,z,scene).receiveShadow=true;
   cyl(2,.4,0x6dba52,x,.2,z,scene);for(let i=0;i<6;i++){const a=i*1.05;sph(.28,[0xe0605a,0xffd45e,0xf47ab0,0xffffff,0xb06ae0,0xf59e3f][i],x+Math.cos(a)*1.2,.55,z+Math.sin(a)*1.2,scene)}kreis(x,z,2.1)}
 function wegweiser(x,z,text,winkel){if(!wegOk(text))return;_inWeg=true;const g=grp(x,0,z);cyl(.1,2.6,0x7a5230,0,1.3,0,g,true);const s=schildText(text,'#fff8e6',3.2,.8,52);s.position.set(0,2.5,.12);g.add(s);const s2=s.clone();s2.rotation.y=Math.PI;s2.position.z=-.12;g.add(s2);g.rotation.y=winkel||0;kreis(x,z,.4);_inWeg=false}
 function blume(x,z,farbe){cyl(.03,.5,0x3f9a46,x,.25,z,scene);sph(.13,farbe,x,.55,z,scene)}
@@ -235,7 +236,7 @@ function wasserFl(x,z,r,farbe,dy){const w=cyl(r,.18,farbe,x,.1+(dy||0),z);scene.
 /* ---------- Besucher (andere Kinder spazieren durch den Zoo) ---------- */
 const besucher=[];
 const gHalb=new THREE.SphereGeometry(1,14,8,0,Math.PI*2,0,Math.PI/2);
-function kindModell(av,par){const g=grp(0,0,0,par);
+function kindModell(av,par){const g=grp(0,0,0,par);g.userData.person=1;
   const bl=grp(-.2,.85,0,g),br=grp(.2,.85,0,g);[bl,br].forEach(b=>{cyl(.13,.8,av.hose,0,-.42,0,b,true);box(.3,.2,.46,0xf5f5f5,0,-.82,.07,b);box(.3,.08,.46,0x3a3a44,0,-.92,.07,b)});
   const t=cyl(.37,.9,av.jacke,0,1.3,0,g,true);t.scale.z=.3;box(.78,.12,.58,av.hose,0,.9,0,g);
   const al=grp(-.47,1.62,0,g),ar=grp(.47,1.62,0,g);[al,ar].forEach(a=>{cyl(.11,.7,av.jacke,0,-.34,0,a,true);sph(.12,av.haut,0,-.76,0,a)});
@@ -254,10 +255,70 @@ function kindModell(av,par){const g=grp(0,0,0,par);
   if(av.stil==='brille'){[-1,1].forEach(x=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.15,.028,6,14),mat(0x2a2a2a));r.position.set(x*.2,.06,.5);kopf.add(r)});box(.12,.03,.03,0x2a2a2a,0,.08,.52,kopf)}
   return {g,bl,br,al,ar,kopf}}
 function besucherFigur(av){const m=kindModell(av);m.g.userData.keep=1;m.t=rnd()*9;return m}
+/* neues Ziel; mit BWEG (Welt) nur ein nahes, damit Besucher auf den Wegen bleiben */
+function bZiel(g){if(typeof BWEG==='number'){const n=BPTS.filter(p=>{const d=Math.hypot(p[0]-g.position.x,p[1]-g.position.z);return d>3&&d<BWEG});if(n.length)return n[Math.floor(rnd()*n.length)];let b=BPTS[0],m=1e9;BPTS.forEach(p=>{const d=Math.hypot(p[0]-g.position.x,p[1]-g.position.z);if(d>3&&d<m){m=d;b=p}});return b}return BPTS[Math.floor(rnd()*BPTS.length)]}
 function besucherUpdate(dt){const px=spieler.position.x,pz=spieler.position.z;besucher.forEach(f=>{const g=f.g;const sicht=Math.hypot(g.position.x-px,g.position.z-pz)<(dist>35&&typeof FERNBESUCHER==='number'?FERNBESUCHER:58);if(g.visible!==sicht)g.visible=sicht;let dx=f.ziel[0]-g.position.x,dz=f.ziel[1]-g.position.z;const l=Math.hypot(dx,dz);
-  if(l<1.2){f.ziel=BPTS[Math.floor(rnd()*BPTS.length)];f.pause=1+rnd()*3}
+  if(l<1.2){f.ziel=bZiel(g);f.pause=1+rnd()*3}
   if(f.pause>0){f.pause-=dt;f.bl.rotation.x=f.br.rotation.x=f.al.rotation.x=f.ar.rotation.x=0;return}
-  dx/=l;dz/=l;g.position.x+=dx*f.v*dt;g.position.z+=dz*f.v*dt;g.rotation.y=Math.atan2(dx,dz);f.t+=dt*7;const s=Math.sin(f.t)*.7;f.bl.rotation.x=s;f.br.rotation.x=-s;f.al.rotation.x=-s*.7;f.ar.rotation.x=s*.7})}
+  dx/=l;dz/=l;const ax=g.position.x,az=g.position.z,s2=f.v*dt;let nx=ax+dx*s2,nz=az+dz*s2;if(sicht){const p=hindernisse(nx,nz);nx=p[0];nz=p[1];if((nx-ax)*dx+(nz-az)*dz<s2*.35){f.haengt=(f.haengt||0)+dt;if(f.haengt>.6){f.haengt=0;f.ziel=bZiel(g)}}else f.haengt=0}g.position.x=nx;g.position.z=nz;g.rotation.y=Math.atan2(dx,dz);f.t+=dt*7;const s=Math.sin(f.t)*.7;f.bl.rotation.x=s;f.br.rotation.x=-s;f.al.rotation.x=-s*.7;f.ar.rotation.x=s*.7})}
+
+/* ---------- Ausweichen: Menschen laufen nicht durcheinander, durch die Spielfigur oder durch Fahrzeuge und große Tiere ----------
+   Gilt in jeder Welt von selbst. Figurenbauer markieren Menschen mit userData.person. Jede Bewegung bleibt wie von der Welt
+   vorgegeben ("Grundort"); dazu kommt nur ein weicher Schritt zur Seite, der vor dem nächsten Bild wieder abgezogen wird. */
+let AW=null;const SOHLE=.17;
+function awEinrichten(){const k=new Map();scene.updateMatrixWorld(true);
+  const oben=o=>{while(o.parent&&o.parent!==scene)o=o.parent;return o};
+  const par=new Set(parade.map(p=>p.o));
+  const neu=o=>{let e=k.get(o);if(!e){e={o,mensch:false,lauf:false,weit:false,sx:o.position.x,sz:o.position.z,x:o.position.x,z:o.position.z,ox:0,oz:0,vx:0,vz:0,box:null};k.set(o,e)}return e};
+  const menschen=[];scene.traverse(m=>{if(m===spieler||m===scene)return;const u=m.userData;if(!u)return;if(u.person){const t=oben(m);if(t!==spieler&&!par.has(t)){neu(t).mensch=true;menschen.push(m)}}if(u.keep||u.anim){const t=oben(m);if(t!==spieler&&!par.has(t))neu(t)}});
+  AW={alle:[...k.values()],steher:menschen.map(m=>{const p=m.getWorldPosition(new THREE.Vector3());return{t:oben(m),x:p.x,y:p.y,z:p.z}}).filter(s=>s.y<1),map:k}}
+/* Grundfläche eines bewegten Dings in seinen eigenen Achsen (einmalig) */
+function awBox(o){o.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(o.matrixWorld).invert(),B=new THREE.Box3(),b=new THREE.Box3(),M=new THREE.Matrix4();let n=0;
+  o.traverse(m=>{if(!m.isMesh||m.isInstancedMesh)return;if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();b.copy(m.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv,m.matrixWorld));B.union(b);n++});
+  if(!n)return{leer:true,hx:0,hz:0,cx:0,cz:0,y0:0,y1:0};const s=o.scale;return{hx:(B.max.x-B.min.x)/2*Math.abs(s.x),hz:(B.max.z-B.min.z)/2*Math.abs(s.z),cx:(B.max.x+B.min.x)/2*s.x,cz:(B.max.z+B.min.z)/2*s.z,y0:B.min.y*s.y,y1:B.max.y*s.y}}
+/* vor den Bewegungen: Seitenschritt wieder abziehen */
+function awVor(){if(!AW)awEinrichten();AW.alle.forEach(e=>{if(e.dran){e.o.position.x-=e.ox;e.o.position.z-=e.oz;e.dran=false}if(e.hoch){e.o.position.y-=e.hoch;e.hoch=0}})}
+/* Fahrzeuge, Kutschen, große Tiere und Schwimmende schieben die Spielfigur zur Seite, statt durch sie hindurchzugehen */
+function awFigur(dinge,dt){let x=spieler.position.x,z=spieler.position.z;const R=.55;
+  dinge.forEach(d=>{if(!d.e.weit)return;const kl=Math.max(d.hx,d.hz)>2?.85:1,hx=d.hx*kl,hz=d.hz*kl,vd=Math.hypot(d.e.vx,d.e.vz);let nx=x,nz=z,gx=x,gz=z;
+    if(vd>.4){const ux=d.e.vx/vd,uz=d.e.vz/vd,qx=-uz,qz=ux,ax=Math.abs(d.c*ux-d.s*uz),az=Math.abs(d.s*ux+d.c*uz),lang=ax*hx+az*hz+R,breit=az*hx+ax*hz+R,u=(x-d.x)*ux+(z-d.z)*uz,q=(x-d.x)*qx+(z-d.z)*qz;
+      if(!(u>-lang&&u<lang+Math.min(3,vd*.5)&&Math.abs(q)<breit))return;const v=q<0?-1:1;nx=x+qx*(v*breit-q);nz=z+qz*(v*breit-q);gx=x+qx*(-v*breit-q);gz=z+qz*(-v*breit-q)}
+    else{const wx=x-d.x,wz=z-d.z,lx=wx*d.c-wz*d.s,lz=wx*d.s+wz*d.c,hb=hx+R*.7,ht=hz+R*.7;if(!(Math.abs(lx)<hb&&Math.abs(lz)<ht))return;let a=lx,b=lz,a2=lx,b2=lz;if(hb-Math.abs(lx)<ht-Math.abs(lz)){a=lx<0?-hb:hb;a2=-a}else{b=lz<0?-ht:ht;b2=-b}nx=d.x+a*d.c+b*d.s;nz=d.z-a*d.s+b*d.c;gx=d.x+a2*d.c+b2*d.s;gz=d.z-a2*d.s+b2*d.c}
+    /* ist dort eine Wand, geht es auf die andere Seite */
+    const p=hindernisse(nx,nz);if(Math.hypot(p[0]-nx,p[1]-nz)>.3){const g=hindernisse(gx,gz);if(Math.hypot(g[0]-gx,g[1]-gz)<.3){nx=gx;nz=gz}}
+    const mx=nx-x,mz=nz-z,l=Math.hypot(mx,mz);if(l<.001)return;const s=Math.min(l,(8+vd*2)*dt),h=hindernisse(x+mx/l*s,z+mz/l*s);
+    if((z>TORZ)!==(h[1]>TORZ))return;x=Math.max(GRENZE.x0+1,Math.min(GRENZE.x1-1,h[0]));z=Math.max(GRENZE.z0+1,Math.min(GRENZE.z1-1,h[1]))});
+  spieler.position.x=x;spieler.position.z=z}
+function awNach(dt){if(!(dt>0))return;const px=spieler.position.x,pz=spieler.position.z,laeufer=[],dinge=[];
+  AW.alle.forEach(e=>{const o=e.o,x=o.position.x,z=o.position.z,dx=x-e.x,dz=z-e.z,weg=Math.hypot(dx,dz);e.x=x;e.z=z;if(!e.weit&&Math.hypot(x-e.sx,z-e.sz)>1.5)e.weit=true;
+    if(weg>.0005&&weg<3){e.lauf=true;const f=Math.min(1,dt*6);e.vx+=(dx/dt-e.vx)*f;e.vz+=(dz/dt-e.vz)*f}else{e.vx*=.8;e.vz*=.8;if(weg>=3){e.ox=e.oz=0}}
+    if(!e.lauf||!o.visible||Math.hypot(x-px,z-pz)>110){e.ox=e.oz=0;return}
+    if(!e.box)e.box=awBox(o);const B=e.box;if(B.leer)return;const y=o.position.y;
+    if(e.mensch&&Math.max(B.hx,B.hz)<=1.35&&y<1&&y>-1){laeufer.push(e);
+      /* Schuhe stehen auf dem Weg statt darin zu versinken */
+      if(Math.abs(y)<.1){e.hoch=SOHLE;o.position.y+=SOHLE}}
+    else if(y+B.y0<1.8&&y+B.y1>.5&&Math.max(B.hx,B.hz)>=.5&&Math.max(B.hx,B.hz)<=16){const c=Math.cos(o.rotation.y),s=Math.sin(o.rotation.y);dinge.push({e,x:x+B.cx*c+B.cz*s,z:z-B.cx*s+B.cz*c,c,s,hx:B.hx,hz:B.hz})}});
+  const fest=AW.steher.filter(s=>{const e=AW.map.get(s.t);return!(e&&e.lauf)&&Math.hypot(s.x-px,s.z-pz)<110});
+  const fertig=[];
+  laeufer.forEach(e=>{const bx=e.x,bz=e.z;let x=bx,z=bz;const v=Math.hypot(e.vx,e.vz),rx=v>.2?-e.vz/v:0,rz=v>.2?e.vx/v:0;
+    /* im Bogen um die Blumenbeete in der Mitte der Kreuzungen */
+    if(v>.2)BEETE.forEach(b=>{const m=2.75,ux=e.vx/v,uz=e.vz/v,u=(x-b.x)*ux+(z-b.z)*uz,q=(x-b.x)*rx+(z-b.z)*rz;if(Math.abs(u)<m&&Math.abs(q)<m){const n=Math.sqrt(m*m-u*u);if(Math.abs(q)<n){const ziel=(q<-.1?-1:1)*n;x+=rx*(ziel-q);z+=rz*(ziel-q)}}});
+    const kreisWeg=(qx,qz,m)=>{let ax=x-qx,az=z-qz,d=Math.hypot(ax,az);if(d>=m+.5)return;
+      /* schon etwas vorher nach rechts ausweichen, dann den Mindestabstand erzwingen */
+      const n=Math.max(0,Math.min(1,(m+.5-d)/.5));x+=rx*n*.35;z+=rz*n*.35;ax=x-qx;az=z-qz;d=Math.hypot(ax,az);if(d<m){if(d<.01){ax=rx||1;az=rz;d=Math.hypot(ax,az)}x=qx+ax/d*m;z=qz+az/d*m}};
+    for(let lauf=0;lauf<2;lauf++){
+      fertig.forEach(f=>kreisWeg(f.x,f.z,1.05));fest.forEach(s=>{if(s.t!==e.o)kreisWeg(s.x,s.z,1.0)});if(gestartet)kreisWeg(px,pz,1.15);
+      dinge.forEach(d=>{const R=.55,vd=Math.hypot(d.e.vx,d.e.vz);
+        if(vd>.4){const ux=d.e.vx/vd,uz=d.e.vz/vd,nx=-uz,nz=ux,ax=Math.abs(d.c*ux-d.s*uz),az=Math.abs(d.s*ux+d.c*uz),lang=ax*d.hx+az*d.hz+R,breit=az*d.hx+ax*d.hz+R,u=(x-d.x)*ux+(z-d.z)*uz,q=(x-d.x)*nx+(z-d.z)*nz;
+          if(u>-lang&&u<lang+Math.min(6,vd*1.2)&&Math.abs(q)<breit){const ziel=(q<0?-1:1)*breit;x+=nx*(ziel-q);z+=nz*(ziel-q)}}
+        else{const wx=x-d.x,wz=z-d.z,lx=wx*d.c-wz*d.s,lz=wx*d.s+wz*d.c,hb=d.hx+R*.7,ht=d.hz+R*.7;if(Math.abs(lx)<hb&&Math.abs(lz)<ht){let a=lx,b=lz;if(hb-Math.abs(lx)<ht-Math.abs(lz))a=lx<0?-hb:hb;else b=lz<0?-ht:ht;x=d.x+a*d.c+b*d.s;z=d.z-a*d.s+b*d.c}}})}
+    let tx=x-bx,tz=z-bz;const tl=Math.hypot(tx,tz);if(tl>6){tx*=6/tl;tz*=6/tl}
+    /* nicht in Wände ausweichen (nur wenn der Grundort selbst frei ist) */
+    if(tl>.02){const g=hindernisse(bx,bz);if(Math.hypot(g[0]-bx,g[1]-bz)<.05){const p=hindernisse(bx+tx,bz+tz);tx=p[0]-bx;tz=p[1]-bz}}
+    const f=Math.min(1,dt*(Math.hypot(tx,tz)>Math.hypot(e.ox,e.oz)?10:2.5));e.ox+=(tx-e.ox)*f;e.oz+=(tz-e.oz)*f;
+    e.o.position.x=bx+e.ox;e.o.position.z=bz+e.oz;e.dran=true;fertig.push({x:bx+e.ox,z:bz+e.oz})});
+  if(gestartet&&!modal)awFigur(dinge,dt);
+  if(AW.protokoll)AW.protokoll(laeufer,dinge,fest)}
 
 /* ---------- Unbewegliche Teile zu Blöcken zusammenfassen (weniger Zeichenaufrufe, wichtig fürs iPad) ---------- */
 function verschmelzen(){
@@ -291,6 +352,9 @@ function kollisionsPruefung(){scene.updateMatrixWorld(true);const out=[];
 
 weltBauen();if(/pruefung/.test(location.search))window.__fehlend=kollisionsPruefung();
 BPTS.forEach(p=>{if(Math.abs(p[0])<3)p[0]=wegX(p[1])});
+/* Pruefhilfe: feste Einzelteile vor dem Zusammenfassen merken (fuer werkzeuge/_bewegung.js) */
+if(/pruefung/.test(location.search)){scene.updateMatrixWorld(true);const L=window.__statisch=[];scene.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.visible)return;const g=m.geometry;if(!/^(Box|Cylinder)(Buffer)?Geometry$/.test(g.type))return;for(let o=m;o;o=o.parent){if(o.userData&&(o.userData.anim||o.userData.keep))return}
+  g.computeBoundingBox();const bb=g.boundingBox,w=bb.clone().applyMatrix4(m.matrixWorld);if(w.max.y<.23||w.min.y>1.2||w.max.x-w.min.x>30||w.max.z-w.min.z>30)return;L.push({w,bb:bb.clone(),inv:new THREE.Matrix4().copy(m.matrixWorld).invert(),farbe:m.material.color?m.material.color.getHexString():''})})}
 verschmelzen();
 
 /* ---------- Stationen (Rätsel) und Wissenskarten ---------- */
@@ -342,7 +406,7 @@ function kartePicken(k){k.da=false;k.g.visible=false}
 /* ---------- Spielfigur ---------- */
 const spieler=grp(START.x,0,START.z);
 const teile={};
-function figurBauen(av){while(spieler.children.length)spieler.remove(spieler.children[0]);const m=kindModell(av,spieler);if(typeof SPIELERMODELL==='function')SPIELERMODELL(m);teile.beinL=m.bl;teile.beinR=m.br;teile.armL=m.al;teile.armR=m.ar}
+function figurBauen(av){while(spieler.children.length)spieler.remove(spieler.children[0]);const m=kindModell(av,spieler);m.g.position.y=SOHLE;if(typeof SPIELERMODELL==='function')SPIELERMODELL(m);teile.beinL=m.bl;teile.beinR=m.br;teile.armL=m.al;teile.armR=m.ar}
 figurBauen(AVATARE[0]);
 
 /* ---------- Eingaben ---------- */
@@ -621,6 +685,7 @@ function finaleStart(){if(finale)return;finale={t:0,burstT:0,urk:false};sag('Üb
 /* ---------- Hauptschleife ---------- */
 const clock=new THREE.Clock();let saveT=0,tges=0,fpsN=0,fpsT=0;
 function schleife(){requestAnimationFrame(schleife);const dt=Math.min(.05,clock.getDelta());tges+=dt;
+  awVor();
   if(gestartet&&!modal){bewegen(dt);const ids=Object.keys(zeiger);if(ids.length===1){const q=zeiger[ids[0]];if(q.bew<10&&performance.now()-q.t>300&&tges-halteT>.12){halteT=tges;tippGehen(q.x,q.y,true)}}}else{teile.beinL.rotation.x=teile.beinR.rotation.x=teile.armL.rotation.x=teile.armR.rotation.x=0}
   /* Kamera */
   const tx=spieler.position.x,ty=1.8,tz=spieler.position.z;himmel.position.set(tx,0,tz);const cp=Math.cos(pitch),sp=Math.sin(pitch);
@@ -638,7 +703,7 @@ function schleife(){requestAnimationFrame(schleife);const dt=Math.min(.05,clock.
   if(!finale&&gestartet&&Math.hypot(spieler.position.x-FEST.x,spieler.position.z-(FEST.z+4))<9&&zaehle(S.geloest)>=N)finaleStart();
   if(finale){finale.t+=dt;abend=Math.min(1,finale.t/4);setzeAbend(abend);finale.burstT-=dt;if(typeof FINALESCHAU==='function')FINALESCHAU(finale.t,dt);if(finale.burstT<=0&&!(typeof FEUERWERK!=='undefined'&&FEUERWERK===false)){finale.burstT=.55+rnd()*.5;burst(FEST.x+(rnd()-.5)*40,22+rnd()*12,FEST.z-12-rnd()*14)}
     paradeUpdate(tges,dt);if(!finale.urk&&finale.t>9){finale.urk=true;urkunde()}}
-  if(gestartet&&tges-saveT>5){saveT=tges;speichern()}lebenUpdate(tges);besucherUpdate(dt);if(WINTER)schneeUpdate(dt);feuerwerkUpdate(dt);konfettiUpdate();miniZeichnen();
+  if(gestartet&&tges-saveT>5){saveT=tges;speichern()}lebenUpdate(tges);besucherUpdate(dt);awNach(dt);if(WINTER)schneeUpdate(dt);feuerwerkUpdate(dt);konfettiUpdate();miniZeichnen();
   fpsN++;fpsT+=dt;if(fpsT>=1){$('#fps').textContent='FPS: '+Math.round(fpsN/fpsT);fpsN=0;fpsT=0}
   renderer.render(scene,camera)}
 

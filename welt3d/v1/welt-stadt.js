@@ -149,7 +149,7 @@ function taube(par){const g=grp(0,0,0,par),f=0x9fb0c4;[-1,1].forEach(s=>cyl(.07,
   const fl=[-1,1].map(s=>{const w=grp(-.1,1.95,s*.95,g);box(1.5,.15,.8,0x8a9cb2,-.5,0,s*.35,w);return w});
   g.userData.anim=t=>{kopf.rotation.z=-.15+Math.max(0,Math.sin(t*2.4))*.55;fl.forEach((w,i)=>{w.rotation.x=(i?1:-1)*(.15+Math.sin(t*1.3+i)*.05)})};g.userData.kopf=kopf;g.userData.fl=fl;return g}
 function fliegendeTaube(par){const g=taube(par);const a=g.userData.anim;g.userData.anim=t=>{a(t);g.userData.fl.forEach((w,i)=>{w.rotation.x=(i?1:-1)*Math.sin(t*14)*.9})};return g}
-function kleinKind(par,j,h){const g=grp(0,0,0,par);[-1,1].forEach(s=>box(.18,.5,.2,K.dunkel,s*.13,.28,0,g));cyl(.3,.7,j,0,.85,0,g,true);sph(.33,h,0,1.45,0,g);sph(.34,0x5a3a22,0,1.55,-.04,g,1,.7,1);return g}
+function kleinKind(par,j,h){const g=grp(0,0,0,par);g.userData.person=1;[-1,1].forEach(s=>box(.18,.5,.2,K.dunkel,s*.13,.28,0,g));cyl(.3,.7,j,0,.85,0,g,true);sph(.33,h,0,1.45,0,g);sph(.34,0x5a3a22,0,1.55,-.04,g,1,.7,1);return g}
 function rad4(g,xs,r,zz){xs.forEach(x=>[-1,1].forEach(s=>{cyl(r,.4,K.schwarz,x,r,s*zz,g).rotation.x=Math.PI/2;cyl(r*.5,.42,K.grau,x,r,s*zz,g).rotation.x=Math.PI/2}))}
 function lichter(g,x,y,z,b){[-1,1].forEach(s=>{box(.1,.28,.5,K.gelb,x,y,s*z,g);box(.12,.3,.55,K.rot,-x+(b||0),y,s*z,g)})}
 function pkw(par,f,fest){const g=grp(0,0,0,par);if(!fest){g.userData.keep=1;g.userData.vm=1}box(4.2,.8,2,f,0,.85,0,g,true);box(2.2,.75,1.8,f,-.3,1.6,0,g);box(1.9,.5,1.84,K.himmel,-.3,1.65,0,g);box(2.24,.5,1.5,K.himmel,-.3,1.65,0,g);rad4(g,[-1.3,1.3],.45,.95);lichter(g,2.12,.95,.62);return g}
@@ -186,8 +186,8 @@ function kranBauen(x,z,h,jib,farbe,fern){qb(1,h,1,farbe,x,h/2,z,scene,true);for(
   const sl=box(.6,.5,.7,K.dunkel,jib*.4,-.2,0,dr),sei=cyl(.05,1,K.schwarz,jib*.4,-1,0,dr),ha=box(.7,.5,.7,K.gelb,jib*.4,-2,0,dr);
   bewegt(dr,t=>{dr.rotation.y=Math.sin(t*.35)*1.2;const k=3+Math.sin(t*.9)*2.4;sei.scale.y=k;sei.position.y=-.2-k/2;ha.position.y=-.2-k-.2},x,z,fern||110)}
 function ente(par){const g=grp(0,0,0,par);g.userData.keep=1;sph(.42,0xa07a50,0,.2,0,g,1.35,.8,1);sph(.26,0x2f7a5a,.5,.5,0,g);cone(.1,.3,K.orange,.8,.45,0,g).rotation.z=-Math.PI/2;sph(.1,K.weiss,.4,.38,0,g,1,.4,1.4);box(.4,.1,.3,0x7a5a3a,-.55,.35,0,g).rotation.z=.3;return g}
-function schmetterling(cx,cz,r,col,i){const g=grp(cx,1.5,cz);g.userData.keep=1;const f=[-1,1].map(s=>{const w=grp(0,0,0,g);sph(.2,col,0,0,s*.2,w,1,.12,1.1);return w});sph(.06,K.dunkel,0,0,0,g,.6,.6,2);
-  bewegt(g,t=>{const a=t*.7+i*2.1;g.position.set(cx+Math.cos(a)*r+Math.sin(t*1.7)*.6,1.3+Math.sin(t*1.3+i)*.5,cz+Math.sin(a*1.3)*r);g.rotation.y=-a;f.forEach((w,k)=>{w.rotation.x=(k?1:-1)*Math.abs(Math.sin(t*14))*1.1})},cx,cz,90)}
+function schmetterling(cx,cz,r,col,i){const g=grp(cx,1.5,cz);g.userData.keep=1;const f=[-1,1].map(s=>{const w=grp(0,0,0,g);sph(.2,col,0,0,s*.2,w,1,.12,1.1);return w});sph(.06,K.dunkel,0,0,0,g,2.4,.7,.7);
+  bewegt(g,t=>{const a=t*.7+i*2.1;g.position.set(cx+Math.cos(a)*r+Math.sin(t*1.7)*.6,1.3+Math.sin(t*1.3+i)*.5,cz+Math.sin(a*1.3)*r);g.rotation.y=Math.atan2(-Math.cos(a*1.3)*1.3*r*.7,-Math.sin(a)*r*.7+Math.cos(t*1.7)*1.02);f.forEach((w,k)=>{w.rotation.x=(k?1:-1)*Math.abs(Math.sin(t*14))*1.1})},cx,cz,90)}
 function dinoBau(par){const g=grp(0,0,0,par),b=0xf4ecd2;
   for(let i=0;i<9;i++)sph(.36,b,-2.6+i*.7,2.6+Math.sin(i/8*Math.PI)*.5,0,g);
   [-1.6,-.9,-.2,.5,1.2].forEach(x=>[-1,1].forEach(z=>{const r=cyl(.08,1.7,b,x,2.0,z*.55,g);r.rotation.x=z*.35}));box(3.4,.14,.14,b,-.2,1.2,0,g);
@@ -234,7 +234,7 @@ function vschild(typ,x,z,rot){const g=grp(x,0,z);g.rotation.y=rot||0;cyl(.07,2.8
 /* ---------- Dichte-Runde (24.11.2026): neue Hilfsfunktionen ---------- */
 const glatt=u=>u*u*(3-2*u);
 /* Figur mit beweglichen Armen und Beinen (schaut nach +z); fest = unbewegt (wird verschmolzen) */
-function figur(par,jacke,hose,haut,haar,fest){const g=grp(0,0,0,par);if(!fest)g.userData.keep=1;
+function figur(par,jacke,hose,haut,haar,fest){const g=grp(0,0,0,par);g.userData.person=1;if(!fest)g.userData.keep=1;
   const bl=grp(-.14,.72,0,g),br=grp(.14,.72,0,g);[bl,br].forEach(b=>box(.2,.72,.22,hose,0,-.36,0,b));
   box(.6,.72,.36,jacke,0,1.08,0,g);sph(.3,haut,0,1.72,0,g);sph(.31,haar,0,1.8,-.05,g,1,.72,1);[-1,1].forEach(s=>sph(.045,K.schwarz,s*.1,1.76,.27,g));
   const al=grp(-.4,1.4,0,g),ar=grp(.4,1.4,0,g);[al,ar].forEach(a=>box(.14,.62,.15,jacke,0,-.3,0,a));
@@ -416,7 +416,7 @@ for(let x=-216;x<=216;x+=6){if(Math.abs(x)<12||Math.abs(x+30)<12)continue;kreis(
   qc(.1,3.4,K.grau,cx+12,1.7,42);qb(1.6,1,.1,K.weiss,cx+12,3.5,41.9);const kb=new THREE.Mesh(new THREE.TorusGeometry(.38,.04,6,12),mat(K.orange));kb.rotation.x=Math.PI/2;kb.position.set(cx+12,3.1,42.45);scene.add(kb);kreis(cx+12,42,.5);
   for(let i=0;i<3;i++){const r=radler(scene,BUNT[i+3],true);r.position.set(cx-17,0,34+i*1.2);r.rotation.y=Math.PI/2}qb(.1,.5,4,K.grau,cx-17.6,.3,35.2);
   const kid=[0,1,2,3].map(i=>kleinKind(scene,BUNT[(i*2+1)%8],HAUT[i]));
-  bewegt(kid,t=>{kid.forEach((k,i)=>{const ph=i<3?t*(.8+i*.05)+i*.9:t*.8+.55,a=ph,x=cx+Math.cos(a)*(i<3?8:7.5),z=45+Math.sin(a)*(i<3?5.5:5);k.position.set(x,Math.abs(Math.sin(t*9+i))*.12,z);k.rotation.y=Math.atan2(-Math.sin(a)*8,Math.cos(a)*5.5)})},cx,45,100);
+  bewegt(kid,t=>{kid.forEach((k,i)=>{const ph=i<3?t*(.8+i*.05)+i*.9:t*.8+.55,a=ph,x=cx+Math.cos(a)*(i<3?8:7.5),z=43+Math.sin(a)*(i<3?4.2:3.7);k.position.set(x,Math.abs(Math.sin(t*9+i))*.12,z);k.rotation.y=Math.atan2(-Math.sin(a)*8,Math.cos(a)*4.2)})},cx,45,100);
   qb(2.2,2.6,2.2,K.rot,cx+4,1.3,50);qb(2.6,.2,2.6,K.gelb,cx+4,2.7,50);qk(1.8,1,K.rot,cx+4,3.3,50);qb(1.2,.15,3.6,K.blau,cx+4,1.2,52.3).rotation.x=-.55;kreis(cx+4,50,1.8);qb(3,.3,3,K.sand,cx-2,.15,52);kreis(cx-2,52,1.6);fahne(cx+16,30,10,K.rot,true);bank(cx-6,32,0);bank(cx+6,32,0);baeumchen(cx-17,46,1.2);baeumchen(cx+16,26,1.1);laterne(cx-14,32);laterne(cx+14,32);eimer(cx+3,31)})();
 /* ---------- Bibliothek mit Lesegarten ---------- */
 (function(){const cx=-104;scheibe(cx,26,14,K.platz,.1);scheibe(cx,33,8,0x7cc16a,.12);
@@ -477,7 +477,7 @@ for(let x=-216;x<=216;x+=6){if(Math.abs(x)<12||Math.abs(x+30)<12)continue;kreis(
   const te=qc(1,.14,WASSER,-52,.12,-70);te.scale.set(8,.14,5.5);for(let i=0;i<20;i++){const a=i/20*6.283;felsen(-52+Math.cos(a)*8.6,-70+Math.sin(a)*6.1,.35+rnd()*.25)}kreis(-52,-70,7.4);
   for(let i=0;i<7;i++){const a=3.5+i*.45;qk(.12,1.6,K.gruen,-52+Math.cos(a)*7.4,.8,-70+Math.sin(a)*5.2)}
   qb(5,.15,1.6,K.holz,-46.8,.3,-70);[-1,1].forEach(s=>qc(.1,.7,K.holz,-44.6,.3,-70+s*.7));
-  const du=[0,1,2,3].map(i=>ente(scene));bewegt(du,t=>{du.forEach((e,i)=>{const a=t*(.18+i*.02)+i*1.6,x=-52+Math.cos(a)*(4.6+i%2*1.2),z=-70+Math.sin(a)*(3+i%2*.8);e.position.set(x,.2+Math.sin(t*2+i)*.03,z);e.rotation.y=Math.atan2(Math.cos(a)*3,Math.sin(a)*4.6)})},-52,-70,100);
+  const du=[0,1,2,3].map(i=>ente(scene));bewegt(du,t=>{du.forEach((e,i)=>{const a=t*(.18+i*.02)+i*1.6,rx=2.8+i%2*1.1,rz=3+i%2*.8,x=-54.8+Math.cos(a)*rx,z=-70+Math.sin(a)*rz;e.position.set(x,.2+Math.sin(t*2+i)*.03,z);e.rotation.y=Math.atan2(-Math.cos(a)*rz,-Math.sin(a)*rx)})},-52,-70,100);
   bank(-52,-61,Math.PI);bank(-52,-79.5,0);bank(-66,-72,Math.PI/2);bank(-38.5,-72,-Math.PI/2);
   qb(7,.2,7,K.platz,-70,.15,-82);[[-2.8,-2.8],[2.8,-2.8],[-2.8,2.8],[2.8,2.8]].forEach(p=>{qc(.14,3.6,K.holz,-70+p[0],1.8,-82+p[1],scene,true);kreis(-70+p[0],-82+p[1],.3)});qk(5.2,2.4,K.rot,-70,4.8,-82);qb(2.6,.15,.7,K.holz,-70,.7,-84.4);
   [[-72,-62],[-44,-84],[-64,-90],[-40,-62],[-72,-72],[-46,-90]].forEach((p,i)=>baeumchen(p[0],p[1],1.1+i%3*.15));beet(-44,-62,3,14);beet(-68,-62,3,14);beet(-60,-88,3,12);laterne(-48,-58);laterne(-64,-58);laterne(-40,-78);eimer(-54,-60);eimer(-60,-85);
@@ -548,7 +548,7 @@ for(let x=-216;x<=216;x+=6){if(Math.abs(x)<12||Math.abs(x+30)<12)continue;kreis(
   [[158,K.weiss],[170,K.tuerkis],[182,K.gelb]].forEach((h,i)=>{bau(h[0],70,6,6,5,h[1],i%2?K.dunkel:K.ziegel,{n:2,et:1,tuerF:BUNT[(i*3+1)%8]});qb(6,.7,.12,K.weiss,h[0],.35,73.5);qb(.4,.5,.3,BUNT[i*3],h[0]+2.4,.9,73.6)});
   [152,164].forEach(x=>qc(.08,3,K.holz,x,1.5,39));qb(12,.04,.04,K.dunkel,158,3,39);for(let i=0;i<5;i++){const g=grp(153+i*2.1,3,39);box(.9,1.1,.05,BUNT[(i*3)%8],0,-.6,0,g);bewegt(g,t=>{g.rotation.z=Math.sin(t*1.8+i)*.12},158,39,90)}
   parken(K.blau,188,60,Math.PI/2);parken(K.rot,152,62,Math.PI/2);for(let i=0;i<5;i++)baeumchen(150+i*10,56+(i%2)*3,.9);beet(165,62,4,16);beet(178,62,4,16);
-  [0,1,2].forEach(i=>schmetterling(160+i*10,52,5,BUNT[(i*3+2)%8],i));laterne(155,58);laterne(185,58);tafel('Wohnviertel',cx,2.5,78.7,4.6,.9)})();
+  [0,1,2].forEach(i=>schmetterling(160+i*10,58,5,BUNT[(i*3+2)%8],i));laterne(155,58);laterne(185,58);tafel('Wohnviertel',cx,2.5,78.7,4.6,.9)})();
 /* ========== Dichte-Runde (24.11.2026): neue Orte ========== */
 /* ---------- Skatepark (Rampen, Halfpipe, Rails, Skater) ---------- */
 (function(){const cx=-176,cz=-12,g=grp(cx,0,cz);

@@ -100,7 +100,7 @@ function spl(pts,st){const n=pts.length,s=[];for(let i=0;i<n-1;i++){const p0=pts
 const nr=()=>rnd();
 const roadZ=(x,r)=>r+3.5*Math.sin(x*.05+r*.7);
 function wRing(cx,cz,r,ga,gw){const n=Math.max(18,Math.round(r*2.4)),D=ga==null?0:Math.asin(Math.min(.9,gw/2/r)),A=Math.PI*2-2*D;let pa=null;for(let i=0;i<=n;i++){const a=(ga||0)+D+A*i/n,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(pa)sperrLinie(pa[0],pa[1],x,z,.2);pa=[x,z]}}
-function kindL(av,par){const g=grp(0,0,0,par),bl=grp(-.2,.85,0,g),br=grp(.2,.85,0,g);[bl,br].forEach(b=>{cyl(.13,.8,av.hose,0,-.42,0,b,true);box(.3,.2,.46,0x3a3a44,0,-.88,.07,b)});
+function kindL(av,par){const g=grp(0,0,0,par);g.userData.person=1;const bl=grp(-.2,.85,0,g),br=grp(.2,.85,0,g);[bl,br].forEach(b=>{cyl(.13,.8,av.hose,0,-.42,0,b,true);box(.3,.2,.46,0x3a3a44,0,-.88,.07,b)});
   const t=cyl(.37,.9,av.jacke,0,1.3,0,g,true);t.scale.z=.3;box(.78,.12,.58,av.hose,0,.9,0,g);const al=grp(-.47,1.62,0,g),ar=grp(.47,1.62,0,g);[al,ar].forEach(a=>{cyl(.11,.7,av.jacke,0,-.34,0,a,true);sph(.12,av.haut,0,-.76,0,a)});
   if(av.rucksack)box(.55,.65,.25,av.rucksack,0,1.35,-.34,g,true);const kopf=grp(0,2.05,0,g),h=av.haar;sph(.5,av.haut,0,0,0,kopf).castShadow=true;[-1,1].forEach(x=>{sph(.085,0x1b1b1b,x*.18,.05,.46,kopf,1,1.2,.6);sph(.07,0xf2a0a0,x*.3,-.1,.42,kopf,1,.7,.4)});sph(.045,av.haut,0,-.04,.5,kopf);box(.16,.03,.03,0xa84040,0,-.14,.49,kopf);
   if(av.stil==='cap'){sph(.53,h,0,.1,-.08,kopf,1,.8,1);sph(.54,0xe0302a,0,.14,0,kopf,1,.55,1);box(.5,.06,.36,0xe0302a,0,.16,.55,kopf)}else{sph(.54,h,0,.1,-.07,kopf,1,.85,1.02);sph(.3,h,0,.36,.34,kopf,1.4,.4,.7)}
@@ -481,7 +481,7 @@ function ort13(){P('Schildkröten-Strand',(b,X,Z,R,bx,bz)=>{
 function hummerkorb(x,z,rot){const g=grp(x,0,z);g.rotation.y=rot||0;cyl(.8,1.2,0x9a7a4a,0,.6,0,g,true).scale.x=1.4;for(let i=0;i<8;i++){const a=i*.785;box(.08,1.2,.08,0x6a4a2a,Math.cos(a)*1.1,.6,Math.sin(a)*.8,g)}box(.9,.06,.9,0x6a4a2a,0,1.22,0,g);cone(.5,.7,0xc87a4a,-1.3,.35,0,g).rotation.z=Math.PI/2;kreis(x,z,1.3);return g}
 function ort14(){P('Krabben- und Hummerfelsen',(b,X,Z,R,bx,bz)=>{
   const rs=felsHaufen(bx,bz-2*b.dir,7,10,1.4);for(let i=0;i<3;i++){const h=hummer(scene);h.scale.setScalar(1.5);const r=rs[i*3];h.position.set(r[0]+r[2]*1.1,0,r[1]+r[2]*.2);h.rotation.y=i*2.1;wiegen(h,i,.5)}
-  [[0,.6,6,3],[2,-.7,8,4],[4,.5,5,5],[1,-.5,9,3]].forEach((p,i)=>{const k=(i%2?krabbe:krabbe2)(scene);k.scale.setScalar(1.7);kreisen(k,bx,bz+5*b.dir,p[2],p[3],0,p[1],p[0],0)});
+  [[0,.6,4.5,2.2],[2,-.7,5.5,2.8],[4,.5,3,1.8],[1,-.5,5.8,2]].forEach((p,i)=>{const k=(i%2?krabbe:krabbe2)(scene);k.scale.setScalar(1.7);kreisen(k,bx,bz+5*b.dir,p[2],p[3],0,p[1],p[0],0)});
   hummerkorb(X(-9),Z(7),.4);hummerkorb(X(-6.5),Z(8.5),1.2);hummerkorb(X(9),Z(6),2.2);boje(X(-9),Z(10),0xff7a1a,5);boje(X(9.5),Z(9),0xe0302a,5);
   for(let i=0;i<5;i++)fass(X(-3+i*1.4),Z(10)+(i%2)*.6,i%2?0x2a8ad8:0x8a5a32);taucherSteh(X(4),Z(10),R+3.2,4,1.3);riff(bx,bz,13,5)})}
 function ort15(){P('Tintenfisch-Höhle',(b,X,Z,R,bx,bz)=>{

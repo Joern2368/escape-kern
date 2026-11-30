@@ -9,55 +9,68 @@ const VERTEXFARBEN=true,MERGEZELLE=50,FERNBESUCHER=65,FERNLEBEN=95;
 const ZOOMMAX=45;
 /* Sammelstücke: mögliche Verstecke der 5 Edelsteine (abseits der Wege, in Ecken). Gefunden und geprüft mit werkzeuge/_verstecke.js; die Engine lost je Spiel 5 aus. */
 const SAMMELPOOL=[
-  {x:-73,z:110,ort:'Berghotel'},
-  {x:113,z:-164,ort:'Hängebrücke'},
-  {x:-143,z:-180,ort:'Gletscher'},
-  {x:119,z:30,ort:'Bergwald-Lehrpfad'},
-  {x:-52,z:-39,ort:'Murmeltierwiese'},
-  {x:32,z:115,ort:'Bergsteigerschule'},
-  {x:41,z:-86,ort:'Wasserkraftwerk'},
-  {x:14,z:-183,ort:'Gipfelkreuz'},
-  {x:135,z:-68,ort:'Zahnradbahn'},
-  {x:-123,z:10,ort:'Alpenblumenwiese'},
-  {x:-53,z:-130,ort:'Alpengarten'},
-  {x:73,z:-24,ort:'Bergbach mit Mühle'},
-  {x:-139,z:104,ort:'Dorfladen'},
-  {x:-50,z:23,ort:'Imkerei'},
-  {x:90,z:103,ort:'Bergwacht'},
-  {x:-102,z:-69,ort:'Bergsee'},
-  {x:-108,z:-135,ort:'Klettersteig-Wand'},
+  {x:-145,z:118,ort:'Dorfladen'},
+  {x:104,z:-183,ort:'Hängebrücke'},
+  {x:100,z:103,ort:'Bergwacht'},
+  {x:-157,z:-124,ort:'Geröllhalde'},
+  {x:-46,z:-3,ort:'Murmeltierwiese'},
+  {x:114,z:-40,ort:'Wasserfall'},
+  {x:-11,z:-118,ort:'Tropfsteinhöhle'},
+  {x:-151,z:-18,ort:'Gämsenfelsen'},
+  {x:-37,z:96,ort:'Dorfplatz'},
+  {x:-76,z:-173,ort:'Eishöhle'},
+  {x:26,z:39,ort:'Holzfällerplatz'},
+  {x:28,z:-56,ort:'Adlerhorst'},
+  {x:107,z:30,ort:'Bergwald-Lehrpfad'},
+  {x:16,z:138,ort:'Talstation'},
   {x:93,z:-104,ort:'Staudamm'},
-  {x:-109,z:64,ort:'Almhütte'},
-  {x:19,z:66,ort:'Ziegen- und Schafweide'},
-  {x:-38,z:-85,ort:'Gletscherbach'},
-  {x:-67,z:-174,ort:'Skihütte'},
-  {x:53,z:16,ort:'Holzfällerplatz'},
-  {x:33,z:-144,ort:'Wetterstation'},
-  {x:-133,z:-30,ort:'Gämsenfelsen'}
+  {x:-75,z:-112,ort:'Alpengarten'},
+  {x:-135,z:58,ort:'Almhütte'},
+  {x:-85,z:-49,ort:'Steinbock-Felsen'},
+  {x:-138,z:-175,ort:'Gletscher'},
+  {x:-86,z:117,ort:'Berghotel'},
+  {x:18,z:-159,ort:'Gipfelkreuz'},
+  {x:-114,z:9,ort:'Alpenblumenwiese'},
+  {x:-108,z:-142,ort:'Klettersteig-Wand'},
+  {x:-121,z:-98,ort:'Bergsee'},
+  {x:74,z:-23,ort:'Bergbach mit Mühle'}
 ];
 const BEREICHE={
   eingang:{name:'Talstation',x:0,z:134,plaetze:[]}
 };
 /* 37 Orte (dazu die Talstation) und Wasserflächen/Bäche (Namen 'Staubecken', 'Bach' kommen mehrfach vor und zählen nicht als Ort, halten nur die Rätsel aus dem Wasser) */
 const EXTRAZONEN=[
-  {name:'Dorfplatz',x:-34,z:106,r:12},{name:'Berghotel',x:-84,z:106,r:13},{name:'Bergsteigerschule',x:40,z:106,r:11},{name:'Bergwacht',x:100,z:104,r:13},{name:'Dorfladen',x:-128,z:104,r:11},
-  {name:'Almhütte',x:-116,z:68,r:11},{name:'Kuhalm',x:-62,z:68,r:18},{name:'Ziegen- und Schafweide',x:36,z:68,r:15},{name:'Sennerei',x:98,z:70,r:11},{name:'Alpenblumenwiese',x:-110,z:22,r:15},{name:'Imkerei',x:-56,z:22,r:10},
-  {name:'Holzfällerplatz',x:50,z:22,r:13},{name:'Bergwald-Lehrpfad',x:106,z:20,r:14},{name:'Gämsenfelsen',x:-122,z:-30,r:13},{name:'Steinbock-Felsen',x:-84,z:-30,r:12},{name:'Murmeltierwiese',x:-44,z:-30,r:12},
-  {name:'Adlerhorst',x:40,z:-30,r:12},{name:'Bergbach mit Mühle',x:84,z:-30,r:12},{name:'Wasserfall',x:124,z:-34,r:12},
-  {name:'Bergsee',x:-96,z:-92,r:23},{name:'Staudamm',x:100,z:-90,r:16},{name:'Wasserkraftwerk',x:50,z:-80,r:10},{name:'Gletscherbach',x:-36,z:-90,r:11},
-  {name:'Geröllhalde',x:-136,z:-134,r:13},{name:'Klettersteig-Wand',x:-98,z:-134,r:12},{name:'Alpengarten',x:-60,z:-134,r:13},{name:'Tropfsteinhöhle',x:-24,z:-134,r:10},{name:'Wetterstation',x:40,z:-134,r:11},{name:'Schutzhütte',x:78,z:-134,r:11},{name:'Skisprung-Schanze',x:116,z:-134,r:13},
-  {name:'Gletscher',x:-138,z:-174,r:16},{name:'Eishöhle',x:-98,z:-174,r:11},{name:'Skihütte',x:-60,z:-174,r:11},{name:'Gipfelkreuz',x:20,z:-174,r:11},{name:'Bergstation',x:68,z:-174,r:11},{name:'Hängebrücke',x:112,z:-174,r:13},
-  {name:'Zahnradbahn',x:146,z:-70,r:10}
+  {name:'Dorfplatz',x:-30,z:102,r:12,dir:1},{name:'Berghotel',x:-76,z:118,r:13,dir:-1},{name:'Bergsteigerschule',x:48,z:115,r:11,dir:-1},{name:'Bergwacht',x:112,z:102,r:13,dir:-1},{name:'Dorfladen',x:-134,z:112,r:11,dir:-1},
+  {name:'Almhütte',x:-142,z:60,r:11,dir:1},{name:'Kuhalm',x:-88,z:70,r:18,dir:-1},{name:'Ziegen- und Schafweide',x:98,z:62,r:15,dir:1},{name:'Sennerei',x:52,z:78,r:11,dir:-1},{name:'Alpenblumenwiese',x:-112,z:26,r:15,dir:1},{name:'Imkerei',x:-40,z:58,r:10,dir:-1},
+  {name:'Holzfällerplatz',x:40,z:36,r:13,dir:1},{name:'Bergwald-Lehrpfad',x:122,z:22,r:14,dir:-1},{name:'Gämsenfelsen',x:-140,z:-16,r:13,dir:1},{name:'Steinbock-Felsen',x:-92,z:-36,r:12,dir:1},{name:'Murmeltierwiese',x:-52,z:9,r:12,dir:1},
+  {name:'Adlerhorst',x:36,z:-44,r:12,dir:-1},{name:'Bergbach mit Mühle',x:86,z:-25,r:12},{name:'Wasserfall',x:124,z:-41,r:12},
+  {name:'Bergsee',x:-96,z:-92,r:23},{name:'Staudamm',x:104,z:-90,r:16},{name:'Wasserkraftwerk',x:50,z:-80,r:10,dir:1},{name:'Gletscherbach',x:-34,z:-90,r:11},
+  {name:'Geröllhalde',x:-146,z:-134,r:13,dir:-1},{name:'Klettersteig-Wand',x:-100,z:-140,r:12,dir:1},{name:'Alpengarten',x:-62,z:-116,r:13,dir:-1},{name:'Tropfsteinhöhle',x:-12,z:-130,r:10,dir:-1},{name:'Wetterstation',x:30,z:-118,r:11,dir:-1},{name:'Schutzhütte',x:92,z:-138,r:11,dir:1},{name:'Skisprung-Schanze',x:136,z:-140,r:13,dir:-1},
+  {name:'Gletscher',x:-132,z:-171,r:16,dir:1},{name:'Eishöhle',x:-86,z:-175,r:11,dir:1},{name:'Skihütte',x:-46,z:-160,r:11,dir:1},{name:'Gipfelkreuz',x:26,z:-168,r:11,dir:1},{name:'Bergstation',x:66,z:-172,r:11},{name:'Hängebrücke',x:113,z:-176,r:13},
+  {name:'Zahnradbahn',x:148,z:-70,r:10,dir:-1}
 ];
 /* Wasserflächen (Kreise): Staubecken, Wasserfall-Becken, Teiche, Bäche. Alles Feste im Wasser sperrt die Figur. */
 const WS=[[88,-93,10],[104,-95,10],[120,-93,10],[124,-41,5.8],[-96,-92,21.5]];
 [[88,-93],[104,-95],[120,-93]].forEach(p=>EXTRAZONEN.push({name:'Staubecken',x:p[0],z:p[1],r:11}));
-const SEITENWEGE=[94,44,-8,-58,-110,-160];
-const WEGBOGEN=11;
+/* Neues Wegenetz (30.11.2026),Entwurf: entwuerfe/alpen-karte.py */
+const HAUPTP=[[0,150],[0,130],[0,116],[-4,92],[12,70],[10,54],[-14,36],[-16,18],[8,2],[6,-18],[-14,-34],[-10,-54],[10,-66],[14,-84],[-8,-100],[6,-116],[10,-132],[-8,-148],[0,-164],[0,-178],[0,-190],[0,-212]];
+const RINGE=[[[0,116],[-34,126],[-54,102],[-104,96],[-114,48],[-80,40],[-72,18],[-30,34],[-14,36]],[[-104,96],[-150,86],[-166,40],[-140,8],[-116,-8],[-72,-14],[-40,-14],[-14,-34]],[[0,116],[24,98],[68,100],[76,80],[78,48],[60,60],[30,56],[10,54]],[[76,80],[122,80],[150,48],[146,2],[110,2],[88,16],[64,8],[60,-8],[30,-12],[8,2]],[[30,-12],[58,-34],[64,-54],[36,-66],[10,-66]],[[-116,-8],[-122,-46],[-132,-72],[-124,-108],[-112,-118],[-82,-130],[-84,-154],[-108,-157],[-120,-150],[-124,-108]],[[-82,-130],[-56,-140],[-26,-150],[-8,-148]],[[-8,-100],[-34,-70],[-52,-62],[-60,-38],[-40,-14]],[[10,-132],[52,-136],[64,-112],[78,-116],[112,-116],[130,-112],[158,-122],[160,-158],[138,-166],[118,-152],[112,-130],[112,-116]],[[64,-112],[70,-142],[66,-152],[48,-154],[10,-132]]];
+const STICH=[[[-40.0,-66.6],[-46,-80],[-48,-91],[-60,-88],[-72,-90]],[[63.0,-55.1],[74,-64],[86,-68],[88,-72]],[[88.0,16.0],[96,0],[97,-13],[96,-19],[91,-29],[90,-32]],[[148.5,6.3],[138,-8],[132,-22],[127,-29]],[[112.9,-135.9],[98,-162],[99,-170],[101,-178]],[[138.0,-166.0],[131,-172],[124,-178]],[[49.9,-154.6],[56,-163],[57,-171]],[[-40.9,119.2],[-37.6,115.2],[-32.4,114.2],[-30.0,103.5]],[[-59.9,100.6],[-66.0,105.2],[-73.6,105.0],[-76.0,116.5]],[[-141.3,90.7],[-137.1,94.8],[-136.4,100.7],[-134.0,110.5]],[[47.0,99.1],[45.7,103.2],[48.1,113.0]],[[108.8,82.3],[109.6,89.0],[112.0,100.5]],[[42.8,58.4],[47.7,61.3],[49.6,66.7],[52.0,76.5]],[[101.1,82.2],[100.4,76.8],[98.0,63.5]],[[-92.0,42.3],[-89.3,47.2],[-90.4,52.7],[-88.0,68.5]],[[-154.2,81.2],[-148.7,73.6],[-139.6,71.3],[-142.0,61.5]],[[-28.0,34.6],[-30.5,42.8],[-37.6,47.5],[-40.0,56.5]],[[-111.2,44.9],[-114.4,40.8],[-112.0,27.5]],[[-51.5,24.5],[-49.3,21.6],[-51.7,10.9]],[[30.0,56.0],[34.9,50.3],[42.4,49.0],[40.0,37.5]],[[123.1,-0.9],[125.4,3.4],[124.4,8.1],[122.0,20.5]],[[42.5,-64.4],[39.5,-58.7],[33.6,-56.2],[36.0,-45.5]],[[-126.0,-3.7],[-131.7,-1.2],[-137.6,-3.0],[-140.0,-14.5]],[[-77.8,-13.5],[-84.3,-21.7],[-94.4,-23.8],[-92.0,-34.5]],[[-121.5,-142.6],[-131.7,-148.8],[-143.6,-147.1],[-146.0,-135.5]],[[-108.4,-119.5],[-106.9,-124.7],[-102.4,-127.8],[-100.0,-138.5]],[[-72.9,-133.6],[-67.1,-128.9],[-59.6,-129.1],[-62.0,-117.5]],[[-16.5,-149.9],[-17.1,-144.8],[-14.4,-140.5],[-12.0,-131.5]],[[19.8,-133.7],[26.9,-133.8],[32.4,-129.3],[30.0,-119.5]],[[94.8,-116.5],[92.7,-121.5],[94.4,-126.7],[92.0,-136.5]],[[125.5,-159.7],[128.3,-154.9],[133.6,-153.1],[136.0,-141.5]],[[-119.4,-151.6],[-123.8,-155.3],[-129.6,-155.4],[-132.0,-169.5]],[[-85.1,-154.9],[-88.3,-158.7],[-88.4,-163.7],[-86.0,-173.5]],[[-42.8,-144.9],[-43.6,-148.7],[-46.0,-158.5]],[[34.3,-147.0],[29.6,-150.8],[28.4,-156.7],[26.0,-166.5]],[[49.6,-62.1],[52.4,-69.5],[50.0,-78.5]],[[142.7,-113.9],[151.4,-97.4],[150.4,-78.8],[148.0,-71.5]]];
+const BWEG=34;
+const SEITENWEGE=[];
+function glatt2(P,ab){const s=[],n=P.length;for(let i=0;i<n-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(n-1,i+2)],k=Math.max(1,Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/ab));
+  for(let j=0;j<k;j++){const t=j/k,f=(q,w,e,r)=>.5*(2*w+(-q+e)*t+(2*q-5*w+4*e-r)*t*t+(-q+3*w-3*e+r)*t*t*t);s.push([f(a[0],b[0],c[0],d[0]),f(a[1],b[1],c[1],d[1])])}}s.push(P[n-1]);return s}
+const NETZ=[{s:glatt2(HAUPTP,1.5),w:5}].concat(RINGE.map(r=>({s:glatt2(r,1.5),w:3.8})),STICH.map(r=>({s:glatt2(r,1.5),w:3})));
+const RASTER=new Map();NETZ.forEach(q=>q.s.forEach(p=>{const k=Math.floor(p[0]/10)+'|'+Math.floor(p[1]/10);if(!RASTER.has(k))RASTER.set(k,[]);RASTER.get(k).push([p[0],p[1],q.w])}));
+/* Abstand zum Rand des nächsten Wegs (höchstens 20 weit gesucht) */
+function wegAbstand(x,z){let m=20;const i=Math.floor(x/10),j=Math.floor(z/10);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const l=RASTER.get((i+a)+'|'+(j+b));if(l)for(const p of l){const d=Math.hypot(p[0]-x,p[1]-z)-p[2]/2;if(d<m)m=d}}return m}
+/* Stellen,an denen ein Weg über einen Bach führt (dort entsteht eine Brücke) */
+function querungen(b){const r=[];NETZ.forEach(q=>{let bi=-1,bd=2.2;b.forEach((p,i)=>{q.s.forEach(w=>{const d=Math.hypot(w[0]-p[0],w[1]-p[1]);if(d<bd){bd=d;bi=i}})});if(bi>=0&&!r.some(o=>Math.hypot(o[0]-b[bi][0],o[1]-b[bi][1])<7))r.push(b[bi])});return r}
+const WEGBOGEN=0;
 const GRENZE={x0:-180,x1:180,z0:-236,z1:148};
 const TORZ=-190, FEST={x:0,z:-212};
 let FARBEN,WASSER,ausgang;
-const BPTS=[[0,128],[0,100],[0,60],[0,20],[0,-20]];
+const BPTS=[];
 const BLF=[0xe0605a,0xffd45e,0xf59e3f,0xffffff,0xb06ae0,0xf47ab0];
 const ZN=n=>EXTRAZONEN.find(e=>e.name===n);
 
@@ -74,12 +87,12 @@ const IR={};
 function inst(k,x,y,z,sx,sy,sz,c,ry){(IR[k]=IR[k]||[]).push([x,y,z,sx,sy,sz,c,ry||0])}
 function instanziert(geo,farbe,liste){const k=geo===gCone?'con':geo===gCyl?'cyl':geo===gBox?'box':'sph';liste.forEach(a=>inst(k,a[0],a[1],a[2],a[3],a[4],a[5],farbe,a[6]||0))}
 function instFlush(){const G={sph:gSphL,sphT:gSphT,blm:gSphXL,con:gConL,cyl:gCylL,box:gBoxI},M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),E=new THREE.Euler(),C=new THREE.Color(),CH=96,gr={},bl=[];
-  for(const k in IR)IR[k].forEach(a=>{const key=k+'|'+Math.floor((a[0]+260)/CH)+'|'+Math.floor((a[2]+320)/CH);(gr[key]=gr[key]||{k,l:[]}).l.push(a)});
+  for(const k in IR)IR[k].forEach(a=>{const klein=Math.max(a[3],a[4],a[5])<.95?1:0,key=k+'|'+klein+'|'+Math.floor((a[0]+260)/CH)+'|'+Math.floor((a[2]+320)/CH);(gr[key]=gr[key]||{k,klein,l:[]}).l.push(a)});
   for(const key in gr){const q=gr[key],l=q.l;let x0=1e9,x1=-1e9,y1=0,z0=1e9,z1=-1e9,ms=0;l.forEach(a=>{x0=Math.min(x0,a[0]);x1=Math.max(x1,a[0]);z0=Math.min(z0,a[2]);z1=Math.max(z1,a[2]);y1=Math.max(y1,a[1]+a[4]);ms=Math.max(ms,a[3],a[4],a[5])});
     const geo=G[q.k].clone(),im=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:0xffffff}),l.length);geo.boundingSphere=new THREE.Sphere(new THREE.Vector3((x0+x1)/2,y1/2,(z0+z1)/2),Math.hypot(x1-x0,z1-z0,y1)/2+ms*1.6+2);
-    bl.push({im,x:geo.boundingSphere.center.x,z:geo.boundingSphere.center.z,r:geo.boundingSphere.radius});im.frustumCulled=true;if(q.k==='sphT')im.castShadow=true;
+    bl.push({im,w:q.klein?70:250,x:geo.boundingSphere.center.x,z:geo.boundingSphere.center.z,r:geo.boundingSphere.radius});im.frustumCulled=true;if(q.k==='sphT')im.castShadow=true;
     l.forEach((a,i)=>{P.set(a[0],a[1],a[2]);S.set(a[3],a[4],a[5]);Q.setFromEuler(E.set(0,a[7],0));M.compose(P,Q,S);im.setMatrixAt(i,M);im.setColorAt(i,C.set(a[6]))});im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;scene.add(im)}
-  lebendig.push({o:{userData:{anim:t=>{const cx=camera.position.x,cz=camera.position.z;bl.forEach(c=>{const v=Math.hypot(c.x-cx,c.z-cz)-c.r<250;if(c.im.visible!==v)c.im.visible=v})}}},ph:0})}
+  lebendig.push({o:{userData:{anim:t=>{const cx=camera.position.x,cz=camera.position.z;bl.forEach(c=>{const v=Math.hypot(c.x-cx,c.z-cz)-c.r<c.w;if(c.im.visible!==v)c.im.visible=v})}}},ph:0})}
 const VMAT2=new THREE.MeshLambertMaterial({vertexColors:true});
 let GLAS;
 function glas(w,h,d,x,y,z,par){GLAS=GLAS||new THREE.MeshLambertMaterial({color:0xcfeaf5,transparent:true,opacity:.28,depthWrite:false});const m=new THREE.Mesh(gBox,GLAS);m.position.set(x,y,z);m.scale.set(w,h,d);(par||scene).add(m);return m}
@@ -148,7 +161,6 @@ function automerge(fn){return function(){const g=fn.apply(null,arguments),an=g.u
 function spl(pts,st){const n=pts.length,s=[];for(let i=0;i<n-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(n-1,i+2)],k=Math.max(2,Math.ceil(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])/(st||2.5)));
   for(let j=0;j<k;j++){const t=j/k,t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);s.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}s.push(pts[n-1]);return s}
 const nr=()=>rnd();
-const roadZ=(x,r)=>r+3.5*Math.sin(x*.05+r*.7);
 /* Zaun mit schmaler Lücke (gw Einheiten) bei Winkel ga; Hindernis entlang des Zauns */
 function zaunL(cx,cz,r,n,ga,gw,farbe){farbe=farbe||0x7a5a3a;const D=Math.asin(Math.min(.9,gw/2/r)),A=Math.PI*2-2*D,g=grp(cx,0,cz);let pa=null;
   for(let i=0;i<=n;i++){const a=ga+D+A*i/n,x=Math.cos(a)*r,z=Math.sin(a)*r;box(.2,1.3,.2,farbe,x,.65,z,g);if(pa)sperrLinie(cx+pa[0],cz+pa[1],cx+x,cz+z,.15);pa=[x,z]}
@@ -174,7 +186,7 @@ function baum(x,z,art,s,kol){s=s||1;const c=a=>a[Math.floor(rnd()*a.length)];BAU
   else if(art===4){inst('cyl',x,3.1*s,z,.24*s,6.2*s,.24*s,0x9a5a38);inst('sph',x,6.8*s,z,2.1*s,1*s,2.1*s,0x3f7a3a);inst('blm',x+1*s,7.7*s,z+.4*s,1.3*s,.75*s,1.3*s,0x468a44);inst('blm',x-1*s,5.9*s,z-.3*s,1.2*s,.7*s,1.2*s,0x3a7036)}
   else{inst('cyl',x,1.5*s,z,.3*s,3*s,.3*s,0x7a5a3a);inst('sph',x,4.5*s,z,2.5*s,2*s,2.5*s,kol||0x6aa83a);inst('blm',x+.9*s,4*s,z+.6*s,1.6*s,1.4*s,1.6*s,0x78b844)}
   if(KREISE)kreis(x,z,.7*s)}
-function kindL(av,par){const g=grp(0,0,0,par),bl=grp(-.2,.85,0,g),br=grp(.2,.85,0,g);[bl,br].forEach(b=>{cyl(.13,.8,av.hose,0,-.42,0,b,true);box(.3,.2,.46,0x3a3a44,0,-.88,.07,b)});
+function kindL(av,par){const g=grp(0,0,0,par);g.userData.person=1;const bl=grp(-.2,.85,0,g),br=grp(.2,.85,0,g);[bl,br].forEach(b=>{cyl(.13,.8,av.hose,0,-.42,0,b,true);box(.3,.2,.46,0x3a3a44,0,-.88,.07,b)});
   const t=cyl(.37,.9,av.jacke,0,1.3,0,g,true);t.scale.z=.3;box(.78,.12,.58,av.hose,0,.9,0,g);const al=grp(-.47,1.62,0,g),ar=grp(.47,1.62,0,g);[al,ar].forEach(a=>{cyl(.11,.7,av.jacke,0,-.34,0,a,true);sph(.12,av.haut,0,-.76,0,a)});
   if(av.rucksack)box(.55,.65,.25,av.rucksack,0,1.35,-.34,g,true);const kopf=grp(0,2.05,0,g),h=av.haar;sph(.5,av.haut,0,0,0,kopf).castShadow=true;[-1,1].forEach(x=>{sph(.085,0x1b1b1b,x*.18,.05,.46,kopf,1,1.2,.6);sph(.07,0xf2a0a0,x*.3,-.1,.42,kopf,1,.7,.4)});sph(.045,av.haut,0,-.04,.5,kopf);box(.16,.03,.03,0xa84040,0,-.14,.49,kopf);
   if(av.stil==='cap'){sph(.53,h,0,.1,-.08,kopf,1,.8,1);sph(.54,0xe0302a,0,.14,0,kopf,1,.55,1);box(.5,.06,.36,0xe0302a,0,.16,.55,kopf)}else{sph(.54,h,0,.1,-.07,kopf,1,.85,1.02);sph(.3,h,0,.36,.34,kopf,1.4,.4,.7)}
@@ -328,10 +340,9 @@ function trecker(par){const g=grp(0,0,0,par);box(2.8,1.1,1.5,0x2fa56a,.3,1.3,0,g
 /* ==================== Hilfen für die Alpen ==================== */
 const HZ=0x9a6a3a,HD=0x6a4220,HW=0xa8743f;
 const lay=b=>({x:d=>b.x+d,z:d=>b.z+b.dir*d,r:b.dir>0?0:Math.PI});
-function strasse(r){const p=[];for(let x=-150;x<150;x+=19)p.push([x,roadZ(x,r)]);p.push([150,roadZ(150,r)]);return p}
 /* Ort suchen und mit der nächsten Querstraße verbinden (r0 erzwingt eine Straße) */
-function zone(n,r0){const b=ZN(n);if(!b)throw new Error('Zone fehlt: '+n);let best=94,bd=1e9;SEITENWEGE.forEach(r=>{const d=Math.abs(r-b.z);if(d<bd){bd=d;best=r}});if(r0!=null)best=r0;b.road=best;b.dir=best>b.z?1:-1;b.gap=b.dir>0?Math.PI/2:-Math.PI/2;return b}
-function ast(b,w,bend){const x=b.x,z0=roadZ(x,b.road),bd=bend==null?(x>0?-2.4:2.4):bend;weg([[x,z0],[x+bd,(z0+b.z)/2],[x,b.z+b.dir*1.5]],w||3.2)}
+function zone(n){const b=ZN(n);if(!b)throw new Error('Zone fehlt: '+n);b.dir=b.dir||1;b.gap=b.dir>0?Math.PI/2:-Math.PI/2;return b}
+function ast(){}
 /* Boden-Tricks: SG-Raster (belegte Flächen), Bäume-Abstand, Zufallsstreuung */
 const SGW=181,SGH=193,SG=new Uint8Array(SGW*SGH);
 function sgMark(x,z,r){const i0=Math.max(0,Math.floor((x-r+180)/2)),i1=Math.min(SGW-1,Math.ceil((x+r+180)/2)),j0=Math.max(0,Math.floor((z-r+236)/2)),j1=Math.min(SGH-1,Math.ceil((z+r+236)/2));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const cx=i*2-180,cz=j*2-236;if((cx-x)*(cx-x)+(cz-z)*(cz-z)<=r*r)SG[j*SGW+i]=1}}
@@ -447,12 +458,7 @@ function etappe1(){
   WASSER=0x3f93b8;
   const boden=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat(0x72ad4e));boden.rotation.x=-Math.PI/2;boden.receiveShadow=true;scene.add(boden);
   bandFl(160,80,0x72ad4e,.02);bandFl(80,8,0x8fc45a,.02);bandFl(8,-70,0x5f9a46,.02);bandFl(-70,-120,0x6d9c52,.02);bandFl(-120,-170,0x8b9a68,.02);bandFl(-170,-240,0x9a9c8a,.02);
-  /* Fels- und Kiesflächen */
-  [[-150,-175,26],[-120,-150,18],[-60,-160,14],[30,-150,16],[130,-160,22],[150,-200,26],[-20,-200,16],[60,-205,20]].forEach(p=>{inst('sphT',p[0],0,p[1],p[2],.05,p[2]*.7,0x8d8f86)});
-  hauptweg(5);
-  SEITENWEGE.forEach(r=>{weg(strasse(r),4);const px=wegX(r);kreuzplatz(px,roadZ(px,r),7.5)});
-  /* Höhenwege West und Ost (Ringweg) */
-  weg(spl([[-146,94],[-152,60],[-146,20],[-150,-20],[-144,-60],[-150,-110],[-146,-160]],10),3);weg(spl([[146,94],[150,50],[144,8],[148,-30],[142,-70],[146,-110],[142,-160]],10),3);
+  NETZ.forEach((q,i)=>weg(q.s,q.w,null,(i%7)*.0011));
   weg([[0,TORZ+2],[0,TORZ-24]],5,FARBEN.platz);scheibe(FEST.x,FEST.z,17,FARBEN.platz,.08);scheibe(0,114,12,FARBEN.platz,.07);
   /* ---------- Ausgang (Tor wird geöffnet) ---------- */
   ausgang=(function(){const g=grp(0,0,TORZ);g.userData.keep=1;[-1,1].forEach(s=>{cyl(.75,6.6,0x8a5a32,s*4.4,3.3,0,g,true);for(let k=0;k<3;k++)cyl(.78,.4,0x6a4220,s*4.4,1+k*2.1,0,g);cone(1.3,1.5,0x7a3a2a,s*4.4,7.3,0,g);cyl(.1,1.4,0x3a3a3a,s*4.4,8.6,0,g)});box(10.8,1,.7,0x6a4220,0,6.2,0,g,true);box(11,.3,1,0x4a88c8,0,6.85,0,g);
@@ -469,10 +475,10 @@ function etappe1(){
       sperrKasten(30,126,9.4,16.4,0)})();
     (function(){const rg=grp(30,5.9,118.8);cyl(1.6,.5,0x3a3a3e,0,0,0,rg).rotation.z=Math.PI/2;box(.3,3.4,.3,0x6a6a70,0,0,0,rg);box(.3,.3,3.4,0x6a6a70,0,0,0,rg);vm(rg);bewegt(rg,t=>{rg.rotation.x=t*.8})})();
     /* Bus, Kiosk, Fahrräder, Gepäck, Wartende */
-    (function(){const g=grp(-22,0,124);box(9,2.6,3,0xf2c230,0,1.8,0,g,true);box(9.1,.5,3.05,0xf6f6f2,0,1.1,0,g);for(let i=0;i<5;i++)[-1,1].forEach(s=>box(1.2,.9,.06,0x9fd0e8,-3.4+i*1.7,2.2,s*1.52,g));box(.06,1.2,2.6,0x9fd0e8,4.5,2.1,0,g);box(9.1,.2,3.05,0x2a4a8a,0,3.2,0,g);[-1,1].forEach(s=>[-3,3].forEach(q=>cyl(.55,.4,0x2a2a2e,q,.55,s*1.4,g).rotation.x=Math.PI/2));[-1,1].forEach(s=>sph(.2,0xfff0b0,4.55,1.1,s*1,g));sperrKasten(-22,124,9.4,3.4,0)})();
+    (function(){const g=grp(-23,0,140);box(9,2.6,3,0xf2c230,0,1.8,0,g,true);box(9.1,.5,3.05,0xf6f6f2,0,1.1,0,g);for(let i=0;i<5;i++)[-1,1].forEach(s=>box(1.2,.9,.06,0x9fd0e8,-3.4+i*1.7,2.2,s*1.52,g));box(.06,1.2,2.6,0x9fd0e8,4.5,2.1,0,g);box(9.1,.2,3.05,0x2a4a8a,0,3.2,0,g);[-1,1].forEach(s=>[-3,3].forEach(q=>cyl(.55,.4,0x2a2a2e,q,.55,s*1.4,g).rotation.x=Math.PI/2));[-1,1].forEach(s=>sph(.2,0xfff0b0,4.55,1.1,s*1,g));sperrKasten(-23,140,9.4,3.4,0)})();
     (function(){const g=grp(-12,0,108);box(4,2.8,3,0xf6f6f2,0,1.4,0,g,true);box(4.4,.3,3.4,0x4a88c8,0,2.95,0,g);for(let i=0;i<4;i++)box(.9,.12,.5,i%2?0xe0302a:0xffffff,-1.5+i,2.5,1.8,g);box(1.2,.9,.1,0x4a88c8,-.8,1,1.55,g);box(1.4,1,.1,0xcfeaf5,.9,1.6,1.55,g);box(1.6,.12,.5,0x8a5a32,.9,1,1.8,g);sperrKasten(-12,108,4.2,3.2,0)})();
     [[-10,98,0],[-9.6,97.2,.4],[-8.8,98.4,-.3]].forEach((p,i)=>fahrrad(p[0],p[1],p[2]+1.57,[0xe0302a,0x3b6fc4,0xf59e3f][i]));
-    (function(){const g=grp(12,0,106);box(2.4,.15,1.2,0x6a6a70,0,.55,0,g,true);[-1,1].forEach(s=>cyl(.2,.1,0x2a2a2a,s*.8,.2,.7,g).rotation.x=Math.PI/2);box(1.8,.9,.8,0x3a6a3a,-.2,1.1,0,g);box(1.2,.7,.7,0xb83a2e,.3,1.9,0,g);box(.1,.1,1.4,0x3a3a3e,-1.4,.8,0,g);kreis(12,106,1.4)})();
+    (function(){const g=grp(15,0,111);box(2.4,.15,1.2,0x6a6a70,0,.55,0,g,true);[-1,1].forEach(s=>cyl(.2,.1,0x2a2a2a,s*.8,.2,.7,g).rotation.x=Math.PI/2);box(1.8,.9,.8,0x3a6a3a,-.2,1.1,0,g);box(1.2,.7,.7,0xb83a2e,.3,1.9,0,g);box(.1,.1,1.4,0x3a3a3e,-1.4,.8,0,g);kreis(12,106,1.4)})();
     fig(-4,108,1.2,0xe0605a,0x3b6fc4,0xe8c24a,'zoepfe',1.1);fig(-6,110,-.6,0x4caf6a,0x4a4a5a,0x2a1d14,'kurz',1.35);fig(5.4,109,3.5,0xf59e3f,0x3a4a6a,0x6b4626,'cap',1.3);fig(7,107,3.9,0x9b6fd0,0x4a4a5a,0xb5651d,'pferd',.9);
     kuebel(-7,98);kuebel(7,98);bankW(-8,104,0);bankW(8,104,0);
     for(let i=0;i<14;i++){const a=nr()*6.28,r=4+nr()*3;blumeI(-22+Math.cos(a)*r,100+Math.sin(a)*r*.6,i%6);blumeI(22+Math.cos(a)*r,100+Math.sin(a)*r*.6,(i+2)%6)}})();
@@ -689,8 +695,7 @@ function ort18(){const b=zone('Adlerhorst'),L=lay(b),X=L.x,Z=L.z,R=L.r,bx=b.x,bz
   fig(X(-2),Z(3),R+3.4,0xe0605a,0x3b6fc4,0xe8c24a,'zoepfe',.95);fig(X(2),Z(3.4),R+3,0x4caf6a,0x4a4a5a,0x2a1d14,'cap',1.3);
   [[bx,bz-b.dir*4,12,24,0,.24],[bx,bz,16,30,2.1,.2],[bx+4,bz-b.dir*8,10,34,4,.3],[bx-6,bz,18,28,5.2,.18]].forEach(a=>adler(a[0],a[1],a[2],a[3],a[4],a[5]))}
 /* ---------- 19. Bergbach mit Mühle ---------- */
-function ort19(){const b=zone('Bergbach mit Mühle'),bx=b.x,bz=b.z;const br=[];br.push(bruecke(94,-24,BACH1,3));
-  weg(spl([[96,roadZ(96,-8)],[98,-13],[96,-19],[91,-29],[90,-32]],3),3,0xc8b890);
+function ort19(){const b=zone('Bergbach mit Mühle'),bx=b.x,bz=b.z;const br=[];querungen(BACH1).forEach(q=>br.push(bruecke(q[0],q[1],BACH1,3)));
   bachFarbe(BACH1,3,br,WASSER,0x6ec0ea);BACH1.forEach(q=>sgMark(q[0],q[1],4));
   (function(){const g=stall(84,-27.2,7,5,3,0xa8743f,0x6a4a32,0);const wg=grp(84,2.5,-23.4);[-.5,.5].forEach(z=>{const t=new THREE.Mesh(new THREE.TorusGeometry(2.4,.12,5,20),mat(0x6a4220));t.position.z=z;wg.add(t)});
     for(let i=0;i<12;i++){const a=i*.5236;box(.16,.9,1.2,0x8a5a32,Math.cos(a)*2.4,Math.sin(a)*2.4,0,wg).rotation.z=a}for(let i=0;i<6;i++)box(.14,4.8,.2,0x6a4220,0,0,0,wg).rotation.z=i*.5236;cyl(.3,1.4,0x3a2a1a,0,0,0,wg).rotation.x=Math.PI/2;vm(wg);bewegt(wg,t=>{wg.rotation.z=-t*.55});
@@ -698,8 +703,8 @@ function ort19(){const b=zone('Bergbach mit Mühle'),bx=b.x,bz=b.z;const br=[];b
   sack(78,-24,0xe8e0c8,1.1);sack(78.8,-25.2,0xe8e0c8,.9);sack(77.2,-25.6,0xd8cfb4,1);
   (function(){const g=grp(80,0,-34);cyl(.9,.3,0x9a9ea4,0,.5,0,g,true);cyl(.9,.3,0x8a8e94,0,.15,0,g);kreis(80,-34,1);const s=cyl(.9,.3,0x9a9ea4,0,1.1,0,g);s.rotation.x=1.1;s.position.set(.2,1,.9)})();
   (function(){const g=grp(90,0,-26);box(2.2,.9,1.4,HZ,0,.45,0,g,true);for(let i=0;i<5;i++)sack(0,0,0xe8e0c8,.6,g).position.set(-.8+i*.4,1.1,0);sperrKasten(90,-26,2.4,1.6,0)})();
-  streif(ente,pendel(BACH1.slice(8,15),.3),.5,0,1.2);streif(ente,pendel(BACH1.slice(10,17),.3),.45,3,1.1);
-  for(let i=0;i<2;i++)streif(p=>fischK(p,i?0xc88a58:0x8aa0a8),pendel(BACH1.slice(4+i*6,10+i*6),.2),.7,i*5,1.3);
+  streif(ente,pendel(BACH1.slice(20,27),.3),.5,0,1.2);streif(ente,pendel(BACH1.slice(23,30),.3),.45,3,1.1);
+  for(let i=0;i<2;i++)streif(p=>fischK(p,i?0xc88a58:0x8aa0a8),pendel(BACH1.slice(3+i*17,9+i*17),.2),.7,i*5,1.3);
   fig(76,-19,1.5,0x4caf6a,0x4a4a5a,0x2a1d14,'cap',1.3);fig(88,-17,-1.5,0xe0605a,0x3b6fc4,0xe8c24a,'zoepfe',1.1);
   for(let i=0;i<8;i++){const a=nr()*6.28,r=4+nr()*9;glocke(bx+Math.cos(a)*r,bz+Math.sin(a)*r*.7);arnika(bx+Math.cos(a+2)*r,bz+Math.sin(a+2)*r*.7)}}
 /* ---------- 20. Wasserfall ---------- */
@@ -725,7 +730,7 @@ function ort21(){const cx=-96,cz=-92,r=21.5;teichBau(cx,cz,r,0x3a9ec0,0,5.4);
   schwarm(gBox,0xe8f6fa,40,(i,t)=>{const a=i*2.4,q=((i*37)%19)+1;return[cx+Math.cos(a)*q,.14,cz+Math.sin(a)*q,1.8+(i%4)*.5,.03,.12+.08*Math.sin(t*.8+i),0]})}
 /* ---------- 22. Staudamm ---------- */
 const DAMM=[[74,-79],[88,-82],[104,-83.5],[120,-82],[134,-79]];
-function ort22(){const bx=100;weg([[bx-12,roadZ(bx-12,-58)],[bx-11,-66],[bx-12,-72]],3.4);
+function ort22(){const bx=100;
   WS.slice(0,3).forEach(w=>{wasserRund(w[0],w[1],w[2],0x3a9ec0);wasserRund(w[0]-1,w[1]+1,w[2]*.62,0x6ec0ea,.02);wRing(w[0],w[1],w[2]+.5)});
   for(let i=0;i<DAMM.length-1;i++){const a=DAMM[i],c=DAMM[i+1],L=Math.hypot(c[0]-a[0],c[1]-a[1]),m=[(a[0]+c[0])/2,(a[1]+c[1])/2],th=Math.atan2(-(c[1]-a[1]),c[0]-a[0]);const g=grp(m[0],0,m[1]);g.rotation.y=th;box(L+.4,7.2,3.4,0xbdbdb8,0,3.6,0,g,true);box(L+.5,.5,4,0xa8a8a4,0,7.3,0,g);box(L+.4,.12,.12,0xd8d8d4,0,8.4,1.7,g);for(let k=0;k<=Math.round(L/2.4);k++)box(.1,1.2,.1,0xd8d8d4,-L/2+k*L/Math.round(L/2.4),7.9,1.7,g);for(let k=0;k<4;k++)box(.7,6,.6,0xa8a8a4,-L/2+(k+.5)*L/4,3.2,1.9,g);vm(g);sperrLinie(a[0],a[1],c[0],c[1],1.9)}
   sperrLinie(74,-79,74,-92,.3);sperrLinie(134,-79,134,-92,.3);
@@ -738,7 +743,7 @@ function ort22(){const bx=100;weg([[bx-12,roadZ(bx-12,-58)],[bx-11,-66],[bx-12,-
   (function(){rohr([76,3.6,-80],[56.5,3.6,-80],.9,0x8a8f94);[78,70,63,58].forEach(x=>{cyl(.3,3.6,0x6a6a70,x,1.8,-80,scene,true);kreis(x,-80,.5)})})();
   zuf((x,z)=>{inst('sph',x,.25,z,.5+nr()*.5,.3,.5,GRAU[Math.floor(nr()*5)])},40,(x,z)=>Math.hypot(x-104,z+94)>14&&Math.hypot(x-104,z+94)<22,80,128,-112,-78)}
 /* ---------- 23. Wasserkraftwerk ---------- */
-function ort23(){const b=zone('Wasserkraftwerk',-58),L=lay(b),X=L.x,Z=L.z,R=L.r,bx=b.x,bz=b.z;ast(b);scheibe(bx,bz,10,0xcdc4b0,.09);
+function ort23(){const b=zone('Wasserkraftwerk'),L=lay(b),X=L.x,Z=L.z,R=L.r,bx=b.x,bz=b.z;ast(b);scheibe(bx,bz,10,0xcdc4b0,.09);
   (function(){const g=grp(X(0),0,Z(-3));g.rotation.y=R;box(12,7,6.4,0xe8e4da,0,3.5,0,g,true);box(12.4,.4,6.8,0x6a6a70,0,7.2,0,g);box(12.4,.3,7,0x3a7a5a,0,8,0,g);for(let i=0;i<4;i++){box(1.2,2.4,.1,0xcfeaf5,-4.2+i*2.8,3.6,3.25,g);cyl(.6,.1,0xcfeaf5,-4.2+i*2.8,4.8,3.25,g).rotation.x=Math.PI/2}box(2.2,3,.2,0x3a5a7a,5,1.5,3.25,g);vm(g);sperrKasten(X(0),Z(-3),12.2,6.6,R)})();
   (function(){const tx=X(0),tz=Z(5.2);box(.5,2.4,5,0xc8ccd4,tx-3,1.2,tz,scene);box(.5,2.4,5,0xc8ccd4,tx+3,1.2,tz,scene);sperrLinie(tx-3,tz-2.5,tx-3,tz+2.5,.3);sperrLinie(tx+3,tz-2.5,tx+3,tz+2.5,.3);
     const wg=grp(tx,2.4,tz);cyl(1.9,.6,0x3a6aa8,0,0,0,wg).rotation.x=Math.PI/2;for(let i=0;i<14;i++){const a=i/14*6.283;sph(.4,0xb8bcc4,Math.cos(a)*1.9,Math.sin(a)*1.9,0,wg,1,1,.8)}for(let i=0;i<4;i++)box(.2,3.8,.3,0xc8ccd4,0,0,0,wg).rotation.z=i*.785;cyl(.3,5.6,0x2a2a2e,0,0,0,wg).rotation.x=Math.PI/2;vm(wg);bewegt(wg,t=>{wg.rotation.z=-t*3})})();
@@ -749,7 +754,7 @@ function ort23(){const b=zone('Wasserkraftwerk',-58),L=lay(b),X=L.x,Z=L.z,R=L.r,
   fig(X(5),Z(3.6),R+3,0xf2c230,0x3a4a6a,0x6b4626,'kurz',1.4);hutAuf(fig(X(-2),Z(6),R+2.8,0xf2c230,0x3a4a6a,0xb5651d,'kurz',1.3),0xf2c230);bankW(X(8),Z(6),R);kuebel(X(-10),Z(4))}
 /* ---------- 24. Gletscherbach mit Furt ---------- */
 function ort24(){const br=[];
-  [-110,-58].forEach(r=>{let bi=0,bd=1e9;BACH2.forEach((q,i)=>{const d=Math.abs(q[1]-roadZ(q[0],r));if(d<bd){bd=d;bi=i}});br.push(bruecke(BACH2[bi][0],BACH2[bi][1],BACH2,3))});
+  querungen(BACH2).forEach(q=>{if(Math.hypot(q[0]+34.5,q[1]+90)>6)br.push(bruecke(q[0],q[1],BACH2,3))});
   br.push([-34.5,-90]);bachFarbe(BACH2,3.4,br,0x7ccbd8,0xa8e4ec);BACH2.forEach(q=>sgMark(q[0],q[1],4));
   [[-36.5,-89],[-35.6,-90.3],[-34.6,-91.4],[-33.8,-92.6],[-33,-93.7]].forEach((p,i)=>trittstein(p[0]+(i%2)*.1,p[1],1));[[-39,-87.2],[-38.2,-88.6],[-37.5,-89.9]].forEach(p=>trittstein(p[0],p[1],.9));
   fig(-30.8,-85.5,3.9,0xe0605a,0x3b6fc4,0xe8c24a,'zoepfe',.95);fig(-38,-94,-.8,0x4caf6a,0x4a4a5a,0x2a1d14,'cap',1.2);person(-35.2,-90.6,2.2,0xf59e3f,0x3a4a6a,0x6b4626,'cap',1.2);
@@ -847,7 +852,6 @@ function ort33(){const b=zone('Schutzhütte'),bx=b.x,bz=b.z;ast(b);scheibe(bx,bz
   fahne(bx+8,bz-7,8,0xc03a2a,0xffffff);streif(hundM,pendel(spl([[bx+5,bz+6],[bx+1,bz+8],[bx-5,bz+7]],1.4),.3),1.3,0,1.2)}
 /* ---------- 34. Panorama-Hängebrücke ---------- */
 function ort34(){const b=zone('Hängebrücke'),cx=112,z0=-188,z1=-166,bzz=-178;
-  weg(spl([[96,roadZ(96,-160)],[100,-168],[104,-178]],3),3);weg(spl([[120,-178],[124,-170],[128,roadZ(128,-160)]],3),3);
   landFl([[108,z0],[116,z0],[116,z1],[108,z1]],0x2a2a30,.04);landFl([[109,z0+1],[115,z0+1],[115,z1-1],[109,z1-1]],0x4a3a2a,.045);
   [[-1,0],[1,1]].forEach(s=>{const x=cx+s[0]*(s[0]?4:4)+(s[0]?0:0);});
   [106.8,117.2].forEach(x=>{for(let i=0;i<8;i++){const z=z0+1+i*3,m=box(2.4,1.3+nr()*.5,3.4,GRAU[i%5],x,.7,z,scene,true);m.rotation.y=nr()*.4}});
@@ -857,7 +861,7 @@ function ort34(){const b=zone('Hängebrücke'),cx=112,z0=-188,z1=-166,bzz=-178;
   [-1,1].forEach(s=>{const x=cx+s*11.5;[-1,1].forEach(q=>{cyl(.22,6,0x6a4220,x,3,bzz+q*1.6,scene,true);kreis(x,bzz+q*1.6,.4)});box(.3,.3,3.8,0x6a4220,x,6,bzz,scene);for(let i=0;i<10;i++){const u=i/9,xx=x-s*u*11.5,yy=6-Math.sin(u*Math.PI/2)*5;[-1,1].forEach(q=>{if(i<9)rohr([xx,yy,bzz+q*1.6],[x-s*(u+1/9)*11.5,6-Math.sin((u+1/9)*Math.PI/2)*5,bzz+q*1.6],.035,0x2a2a2e)})}});
   fig(104,bzz,0,0xe0605a,0x3b6fc4,0xe8c24a,'zoepfe',1);fig(120,bzz,3,0x4caf6a,0x4a4a5a,0x2a1d14,'cap',1.2);fahne(126,-164,7,0xe0302a,0xffffff);bankW(98,-170,1.57);for(let i=0;i<6;i++)fels(cx+(i%2?-1:1)*(3+nr()*2),z0+4+i*3.5,.9+nr()*.5)}
 /* ---------- 35. Seilbahn-Bergstation ---------- */
-function ort35(){const bx=68,bz=-174;weg(spl([[56,roadZ(56,-160)],[57,-166],[57,-171]],3),3.2);scheibe(bx-3,bz+2,10,0xcdc4b0,.09);
+function ort35(){const bx=68,bz=-174;scheibe(bx-3,bz+2,10,0xcdc4b0,.09);
   cyl(10,13,GRAU[1],bx,6.5,bz-3,scene,true);cyl(9,.4,GRAU[4],bx,13.1,bz-3,scene);kreis(bx,bz-3,10);const rk=cyl(8,6,GRAU[0],bx,3,bz-3,scene);
   (function(){const g=grp(bx,13.2,bz-3);box(9,3.6,14,0xd8d0c0,0,1.8,0,g,true);box(9.2,.3,14.2,0x6a6a70,0,3.7,0,g);[-1,1].forEach(s=>{const r=box(5.4,.25,15,0x7a3a2a,s*2.2,5.3,0,g,true);r.rotation.z=-s*.5});for(let i=0;i<5;i++)box(.1,1.6,1.8,0xcfeaf5,-4.55,2,-5+i*2.5,g);box(9,.3,.3,0x6a4220,0,6.2,0,g);box(4,.15,14.4,0x8a5a32,-6.5,.1,0,g);for(let i=0;i<8;i++)box(.1,.9,.1,HD,-8.5,.55,-6+i*1.8,g);box(.1,.1,14.4,HD,-8.5,1,0,g);vm(g)})();
   (function(){const rg=grp(bx,19.5,bz+4.3);cyl(1.6,.5,0x3a3a3e,0,0,0,rg).rotation.z=Math.PI/2;box(.3,3.4,.3,0x6a6a70,0,0,0,rg);box(.3,.3,3.4,0x6a6a70,0,0,0,rg);vm(rg);bewegt(rg,t=>{rg.rotation.x=-t*.8})})();
@@ -907,9 +911,11 @@ function etappe3b(){ort25();ort26();ort27();ort28();ort29();ort30();ort31();ort3
 /* ==================== Etappe 4: Landschaft, Wälder, Wiesen, Kleinteile ==================== */
 function wegkreuz(x,z,rot){const g=grp(x,0,z);g.rotation.y=rot||0;cyl(.12,2.6,0x6a4220,0,1.3,0,g,true);box(1,.14,.14,0x6a4220,0,2,0,g);box(.7,.4,.5,0x8a5a32,0,2.7,0,g);cone(.6,.5,0x7a3a2a,0,3.1,0,g).rotation.y=.8;kreis(x,z,.4)}
 function heustadel(x,z,rot){const g=grp(x,0,z);g.rotation.y=rot||0;[[-2,-1.4],[2,-1.4],[-2,1.4],[2,1.4]].forEach(p=>cyl(.14,2.6,0x6a4220,p[0],1.3,p[1],g,true));box(5,.2,3.4,0x6a4220,0,2.6,0,g);box(4.6,2,3,0xa8743f,0,3.7,0,g,true);giebel(g,5,3.4,4.7,0x6a5a4a,0xa8743f);box(4.8,.1,3.2,0xe8c850,0,2.76,0,g);kreis(x,z,2.3)}
+function zaunStueck(x,z,rot){const g=grp(x,0,z);g.rotation.y=rot;for(let i=-1;i<=1;i++)box(.18,1,.18,0x6a4220,i*1.3,.5,0,g,true);[.45,.85].forEach(h=>box(3,.1,.08,0x8a5a32,0,h,0,g));sperrLinie(x-Math.cos(rot)*1.4,z+Math.sin(rot)*1.4,x+Math.cos(rot)*1.4,z-Math.sin(rot)*1.4,.25)}
+function blumenFleck(x,z,k){for(let i=0;i<22;i++){const a=i*2.4,r=.25*Math.sqrt(i)*1.5;blumeI(x+Math.cos(a)*r,z+Math.sin(a)*r,(k+(i%3?0:1))%6)}}
 function etappe4(){
   WEGE.forEach(s=>s.forEach(q=>sgMark(q[0],q[1],5.6)));EXTRAZONEN.forEach(e=>{if(e.name!=='Staubecken')sgMark(e.x,e.z,e.r+3)});WS.forEach(w=>sgMark(w[0],w[1],w[2]+5));
-  sgMark(0,114,16);sgMark(30,126,14);sgMark(-22,124,10);sgMark(FEST.x,FEST.z,26);for(let z=TORZ-30;z<TORZ+12;z+=2)sgMark(0,z,6);SEIL.forEach(q=>sgMark(q[0],q[1],6));for(let x=74;x<=134;x+=6)sgMark(x,-82,7);
+  sgMark(0,114,16);sgMark(30,126,14);sgMark(-23,140,10);sgMark(FEST.x,FEST.z,26);for(let z=TORZ-30;z<TORZ+12;z+=2)sgMark(0,z,6);SEIL.forEach(q=>sgMark(q[0],q[1],6));for(let x=74;x<=134;x+=6)sgMark(x,-82,7);
   /* Randwald: dichte Fichten und Lärchen an den Seiten */
   for(let z=-232;z<142;z+=5.5)[[-177,-160],[160,177]].forEach(rg=>{for(let k=0;k<3;k++){const x=rg[0]+nr()*(rg[1]-rg[0]),zz=z+nr()*4;if(!frei(x,zz)||!thFrei(x,zz,4.6))continue;if(nr()<.25)laerche(x,zz,1.1+nr()*.6);else fichte(x,zz,1+nr()*.7)}});
   /* Wälder im Mittelteil: Bergwald */
@@ -921,19 +927,45 @@ function etappe4(){
   zuf((x,z)=>arose(x,z,.8+nr()*.6),150,(x,z)=>z<60&&z>-130);zuf((x,z)=>busch(x,z,.9+nr()*.5,[0x4a8a3a,0x3f7a34,0x5a9a46][Math.floor(nr()*3)]),70,(x,z)=>z>-50&&thFrei(x,z,2.4));
   /* Wiesenblumen und Gras */
   zuf((x,z)=>gras(x,z,.5+nr()*.6),900);const fl=[enzian,edelweiss,arnika,glocke,(x,z)=>blumeI(x,z)];zuf((x,z)=>fl[Math.floor(nr()*5)](x,z),520,(x,z)=>z>-140);
-  zuf((x,z)=>{inst('sph',x,.02,z,3+nr()*3,.04,2.5+nr()*2,[0x9ccb66,0x86bb54,0xa4d070][Math.floor(nr()*3)])},70,(x,z)=>z>-100);
   [[-20,76,0],[20,50,.8],[-90,40,-.4],[70,-55,.4],[-135,86,1.2]].forEach(h=>{if(frei(h[0],h[1]))heustadel(h[0],h[1],h[2])});
   /* Zäune und Hecken an den Weiden (Zufallsstücke längs der Wege) */
-  [[-90,84,-60,84],[10,84,34,84],[60,50,92,50],[-140,52,-124,48]].forEach(h=>hecke(h[0],h[1],h[2],h[3],null,0));
+  NETZ.slice(1,1+RINGE.length).forEach((q,w)=>{for(let i=24;i<q.s.length-14;i+=58){const a=q.s[i],b=q.s[i+9],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,o=(w%2?1:-1)*(q.w/2+2),ox=-(b[1]-a[1])/l*o,oz=(b[0]-a[0])/l*o,P=[a[0]+ox,a[1]+oz,b[0]+ox,b[1]+oz];
+    if([0,.5,1].every(t=>{const x=P[0]+(P[2]-P[0])*t,z=P[1]+(P[3]-P[1])*t;return z>-20&&wegAbstand(x,z)>1.2&&!imW(x,z)&&!x_in_zone(x,z)}))hecke(P[0],P[1],P[2],P[3],null,0)}});
   /* Berge am Horizont im Süden und Gletscherzungen sind Kulisse (siehe kulisse) */
   /* ---- Kleinteile an Wegen ---- */
   (function(){const nahe=(x,z)=>EXTRAZONEN.some(e=>e.name!=='Bach'&&Math.hypot(x-e.x,z-e.z)<e.r+4);
-    SEITENWEGE.forEach((r,ri)=>{for(let x=-130;x<=142;x+=17){if(Math.abs(x-wegX(r))<12)continue;const z=roadZ(x,r),side=((Math.round(x/17)+ri)%2)?1:-1,zz=z+side*4.6;if(nahe(x,zz)||!frei(x,zz))continue;const f=Math.round(x/17+ri*3)%8;
-      if(f===0)bankW(x,zz,side>0?0:Math.PI);else if(f===1)laterne(x,zz);else if(f===2)fahrrad(x,zz,.3,[0xe0302a,0x3b6fc4,0x4caf6a][ri%3]);else if(f===3)kanne(x,zz);else if(f===4)tonne(x,zz);else if(f===5){tisch(x,zz,0);bankW(x,zz+1.6,Math.PI);bankW(x,zz-1.6,0)}else if(f===6)wegkreuz(x,zz,side*.5);else{ballen(x,zz,.3)}}});
-    for(let z=GRENZE.z1-34;z>TORZ+6;z-=14){if(SEITENWEGE.some(r=>Math.abs(z-r)<12)||Math.abs(z-114)<16)continue;const x=wegX(z),side=(Math.round(z/14)%2)?1:-1,xx=x+side*4.4,f=Math.round(z/14)%5;if(nahe(xx,z)||!frei(xx,z))continue;if(f===0)bankW(xx,z,side>0?-Math.PI/2:Math.PI/2);else if(f===1)laterne(xx,z);else if(f===2)holzstapel(xx+side*1.6,z,1.57);else if(f===3)steinhaufen(xx,z,1.6);else{fahrrad(xx,z,1.57,0xf59e3f)}}
+    let n=0;const gesetzt=[];NETZ.slice(0,1+RINGE.length).forEach((q,w)=>{for(let i=9;i<q.s.length-6;i+=11){const a=q.s[i-3],b=q.s[i+3],p=q.s[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,side=(Math.floor(i/11)+w)%2?1:-1,o=side*(q.w/2+2.2),x=p[0]-(b[1]-a[1])/l*o,z=p[1]+(b[0]-a[0])/l*o,th=Math.atan2((b[1]-a[1])/l*side,-(b[0]-a[0])/l*side);
+      const rot=Math.atan2(p[0]-x,p[1]-z);
+      if(z<TORZ+6||Math.hypot(x,z-114)<16||wegAbstand(x,z)<1.3||nahe(x,z)||!(!imW(x,z)&&Math.abs(x)<170)||SEIL.some(m=>Math.hypot(m[0]-x,m[1]-z)<4)||gesetzt.some(g=>Math.hypot(g[0]-x,g[1]-z)<7)||BACH1.concat(BACH2).some(b=>Math.hypot(b[0]-x,b[1]-z)<4)||x>150)continue;gesetzt.push([x,z]);const f=n++%10;
+      if(f===0)bankW(x,z,rot);else if(f===1)laterne(x,z);else if(f===2)steinhaufen(x,z,1.6);else if(f===3){if(z>-40)fahrrad(x,z,rot+1.57,[0xe0302a,0x3b6fc4,0x4caf6a][w%3]);else block(x,z,1.1)}else if(f===4){if(z>0)kanne(x,z);else holzstapel(x,z,rot)}else if(f===5)wegkreuz(x,z,rot);else if(f===6){if(z>-60){tisch(x,z,0)}else laterne(x,z)}else if(f===7){if(z>20)ballen(x,z,rot);else stumpf(x,z,1)}else if(f===8){if(z>-90){zaunStueck(x,z,rot)}else block(x,z,1.3)}else{blumenFleck(x,z,n)}}});
   })();
   /* Murmeltiere und Gämsen am Rand der Alm */
   [[-146,80,0],[150,70,2],[-150,-70,1],[146,-120,3]].forEach((p,i)=>{if(!frei(p[0],p[1]))return;const m=murmel(scene);m.position.set(p[0],0,p[1]);m.rotation.y=p[2];m.scale.setScalar(1.3);lebendig.push({o:m,ph:i});kreis(p[0],p[1],.5)});
+}
+/* ---------- Dichte Landschaft: Gruppen in alle Lücken zwischen Wegen und Orten ---------- */
+function fuellen(){
+  const belegt=[],zaehl={};
+  const platz=(x,z,r)=>z>TORZ+7&&z<GRENZE.z1-6&&Math.abs(x)<170&&wegAbstand(x,z)>r+.8&&!imW(x,z)&&!EXTRAZONEN.some(e=>Math.hypot(e.x-x,e.z-z)<e.r+r)&&!BACH1.concat(BACH2).some(b=>Math.hypot(b[0]-x,b[1]-z)<r+2.5)&&!SEIL.some(m=>Math.hypot(m[0]-x,m[1]-z)<r+2)&&!(x>148-r&&z<108)&&Math.hypot(x,z-114)>r+14&&Math.hypot(x-30,z-126)>r+11&&Math.hypot(x+23,z-140)>r+7&&!DAMMFREI(x,z,r)&&!belegt.some(b=>Math.hypot(b[0]-x,b[1]-z)<b[2]+r);
+  const DAMMFREI=(x,z,r)=>x>70-r&&x<138+r&&z>-100-r&&z<-60+r;
+  const streu=(x,z,r,n,fn)=>{for(let i=0;i<n;i++){const a=nr()*6.283,q=Math.sqrt(nr())*r;fn(x+Math.cos(a)*q,z+Math.sin(a)*q,i)}};
+  const T=[
+   /* name, Radius, Mindestabstand gleicher Art, Bereich (z von, bis), Bauplan */
+   ['stadel',5,52,-20,140,(x,z)=>{heustadel(x,z,Math.atan2(-x,20));ballen(x+3.6,z+2.4,nr()*3);streu(x,z,5,10,(a,b)=>gras(a,b,.6))}],
+   ['tuempel',4.6,60,-80,130,(x,z)=>{wasserRund(x,z,3,0x4aa6c9);wasserRund(x-.4,z+.3,1.8,0x6ec0ea,.02);wRing(x,z,3.3);for(let i=0;i<12;i++){const a=i*.52;if(i%3)inst('sph',x+Math.cos(a)*3.4,.2,z+Math.sin(a)*3.4,.55,.3,.45,GRAU[i%5]);else for(let k=0;k<3;k++)inst('cyl',x+Math.cos(a)*3.5+k*.2,.7,z+Math.sin(a)*3.5,.05,1.4,.05,0x6f8a42)}}],
+   ['heumandl',3.6,34,-10,140,(x,z)=>{[[0,0],[2.2,.8],[-1.2,1.9],[.6,-2.1]].forEach(q=>{inst('con',x+q[0],1,z+q[1],.85,2,.85,0xd8b848);inst('cyl',x+q[0],2.2,z+q[1],.06,.6,.06,0x6a4220);kreis(x+q[0],z+q[1],.7)})}],
+   ['herde',4.2,48,-30,110,(x,z)=>{[[0,0,0],[2,1.4,2],[-1.8,1,4.2]].forEach((q,i)=>{const t=(i?lamm:schaf)(scene);t.position.set(x+q[0],0,z+q[1]);t.rotation.y=q[2];t.scale.setScalar(1.15);lebendig.push({o:t,ph:i*2});kreis(x+q[0],z+q[1],.8)});streu(x,z,4,14,(a,b)=>gras(a,b,.5))}],
+   ['rast',3.4,40,-100,140,(x,z)=>{tisch(x,z,0);bankW(x,z+1.7,Math.PI);bankW(x,z-1.7,0);kanne(x+2.2,z+.4);streu(x,z,3.4,8,(a,b)=>arnika(a,b))}],
+   ['holz',3.2,38,-90,90,(x,z)=>{holzstapel(x,z,nr()*3);stumpf(x+2.6,z+1.2,1);stumpf(x-2.4,z-1.4,.8)}],
+   ['felsen',4,22,TORZ,40,(x,z)=>{block(x,z,1.6+nr()*.9);block(x+2.3,z+.9,.9+nr()*.4);latsche(x-2.2,z+1.4,1);steinhaufen(x+.4,z-2.4,1.5);streu(x,z,4,7,(a,b)=>edelweiss(a,b))}],
+   ['hain',4.6,19,-120,145,(x,z)=>{const g=z>70;if(g)baum(x,z,nr()<.5?0:1,1.15);else laerche(x,z,1.25);fichte(x+2.8,z+1.2,.8+nr()*.4);if(g)busch(x-2.5,z+1,.9,0x4a8a3a);else fichte(x-2.4,z+1.8,.65+nr()*.3);busch(x+.6,z-2.6,.7,0x5a9a46);streu(x,z,4.4,8,(a,b)=>blumeI(a,b))}],
+   ['beeren',3,24,-80,145,(x,z)=>{arose(x,z,1.5);arose(x+1.8,z+.7,1.1);busch(x-1.5,z+.9,.8,0x3f7a34);streu(x,z,3,9,(a,b)=>glocke(a,b))}],
+   ['wiese',3.8,17,-60,145,(x,z,k)=>{const f=BLF[k%6];streu(x,z,3.8,34,(a,b,i)=>{if(i%4)inst('blm',a,.3,b,.16,.13,.16,i%7?f:0xffffff);else gras(a,b,.6)})}],
+   ['latschen',3.2,14,TORZ,-70,(x,z)=>{latsche(x,z,1.2);latsche(x+2,z+1,.8);steinhaufen(x-1.6,z-1.2,1.1);streu(x,z,3.2,8,(a,b)=>enzian(a,b))}]];
+  let k=0;
+  for(const[name,r,ab,z0,z1,fn] of T){zaehl[name]=[];for(let z=z0+4;z<z1;z+=5.5)for(let x=-166;x<150;x+=5.5){const xx=x+(nr()-.5)*4,zz=z+(nr()-.5)*4;if(zz<z0||zz>z1||!platz(xx,zz,r)||zaehl[name].some(q=>Math.hypot(q[0]-xx,q[1]-zz)<ab))continue;fn(xx,zz,k++);belegt.push([xx,zz,r]);zaehl[name].push([xx,zz])}}
+  /* Blumen und Gras an den Wegrändern */
+  NETZ.forEach((q,w)=>{for(let i=3;i<q.s.length-3;i+=4){const a=q.s[i-1],b=q.s[i+1],p=q.s[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,sd=(i/4+w)%2?1:-1,x=p[0]-(b[1]-a[1])/l*sd*(q.w/2+1),z=p[1]+(b[0]-a[0])/l*sd*(q.w/2+1);
+    if(z<TORZ+4||wegAbstand(x,z)<.4||Math.hypot(x,z-114)<13||imW(x,z)||BACH1.concat(BACH2).some(m=>Math.hypot(m[0]-x,m[1]-z)<3))continue;for(let j=0;j<3;j++){const a2=x+(nr()-.5)*1.3,b2=z+(nr()-.5)*1.3;if(j)blumeI(a2,b2,(w+Math.floor(i/20))%6);else gras(a2,b2,.5)}}});
 }
 /* ==================== Etappe 5: Bewegung, Besucher, Finale ==================== */
 function etappe5(){
@@ -946,17 +978,17 @@ function etappe5(){
   [[-60,60,36,34,0,.09,0xe0302a,0xf6f6f2],[60,-20,30,40,2,.1,0x3b8fc4,0xf2c230],[-100,-120,34,38,4,.08,0xf59e3f,0xe0302a],[110,40,30,36,1,.11,0x4caf6a,0xf6f6f2]].forEach(a=>gleitschirm(a[0],a[1],a[2],a[3],a[4],a[5],a[6],a[7]));
   (function(){const h=heli(scene);h.userData.keep=1;lebendig.push({o:{userData:{anim:t=>{const a=t*.08,x=Math.cos(a)*110,z=-40+Math.sin(a)*90;h.position.set(x,32+Math.sin(t*.3)*2,z);h.rotation.y=Math.atan2(-Math.cos(a)*90,-Math.sin(a)*110);h.rotation.z=-.08}}},ph:0})})();
   /* ---- Wege für Spaziergänger ---- */
-  const sp=(pts,f)=>spl(pts,2.5).filter(f),hw=z0=>sp(Array.from({length:30},(_,i)=>[wegX(112-i*10),112-i*10]),q=>q[1]<=z0[0]&&q[1]>=z0[1]),rd=(r,x0,x1)=>sp(strasse(r),q=>q[0]>=x0&&q[0]<=x1);
-  const hwW=spl([[-146,94],[-152,60],[-146,20],[-150,-20],[-144,-60],[-150,-110],[-146,-160]],2.5),hwO=spl([[146,94],[150,50],[144,8],[148,-30],[142,-70],[146,-110],[142,-160]],2.5);
+  /* Teilstücke des Netzes: nur trockene Stücke südlich des Tors */
+  const H=NETZ[0].s,teil=(s,a,b)=>s.slice(Math.floor(s.length*a),Math.ceil(s.length*b)).filter(q=>q[1]>TORZ+6),rd=i=>teil(NETZ[i].s,.03,.97);
   const JK=[0xe0605a,0x4caf6a,0xb06ae0,0xf59e3f,0x2fb5a8,0xffd45e,0x3b8fc4,0x9b6fd0,0xf2c230],HR=[0x6b4626,0xe8c24a,0x2a1d14,0xb5651d,0x1b1410,0x8a6a4a],ST=['kurz','zoepfe','cap','pferd'],RU=[0xb83a2e,0x3b6fc4,0x4a6a3a,null,0xe0a030,null];
-  const routen=[[hw([108,64]),1.2],[hw([64,6]),1.2],[hw([6,-60]),1.2],[hw([-60,-120]),1.2],[hw([-120,-168]),1.2],[rd(94,-140,-14),1.3],[rd(94,14,140),1.3],[rd(44,-140,-14),1.3],[rd(44,14,140),1.3],[rd(-8,-140,-14),1.3],[rd(-8,14,140),1.3],[rd(-58,-140,-14),1.3],[rd(-58,14,140),1.3],[rd(-110,-140,-14),1.3],[rd(-110,14,140),1.3],[rd(-160,-140,-14),1.3],[rd(-160,14,140),1.3],[hwW,1.1],[hwO,1.1]];
+  const routen=[[teil(H,.1,.26),1.2],[teil(H,.26,.42),1.2],[teil(H,.42,.58),1.2],[teil(H,.58,.74),1.2],[teil(H,.74,.9),1.2]].concat(RINGE.map((r,i)=>[rd(i+1),1.1]),[[teil(NETZ[1].s,.5,.95),1.2],[teil(NETZ[4].s,.5,.95),1.2],[teil(NETZ[2].s,.4,.9),1.2],[teil(NETZ[3].s,.4,.9),1.2]]);
   let k=0;routen.forEach((r,i)=>{if(r[0].length<4)return;const B=pendel(r[0],r[1]);const anz=i<5?2:(i%3?1:2);for(let j=0;j<anz;j++){const av={jacke:JK[(k*3+j)%9],haar:HR[(k+j*2)%6],stil:ST[(k+j)%4],rucksack:RU[(k+j)%6]};wanderer(B,2+((k+j)%3)*.4,j*2.1+i,av,(k+j)%5===0?0xe8c850:null);k++}});
-  [[hw([108,-20]),1.3],[hw([-20,-168]),1.3],[rd(94,-140,140),1.2],[rd(44,-140,140),1.2],[rd(-8,-140,140),1.2],[rd(-58,-140,140),1.2]].forEach((r,i)=>{if(r[0].length<4)return;const B=pendel(r[0],r[1]);for(let j=0;j<(i<2?2:1);j++)radler(B,4.2+j*.6,j*3+i,JK[(i*2+j)%9],[0xe0302a,0x3b6fc4,0x4caf6a,0xf59e3f][(i+j)%4],HR[(i+j)%6])});
+  [[teil(H,.08,.5),1.3],[teil(H,.5,.92),1.3],[rd(1),1.2],[rd(2),1.2],[rd(4),1.2],[rd(7),1.2]].forEach((r,i)=>{if(r[0].length<4)return;const B=pendel(r[0],r[1]);for(let j=0;j<(i<2?2:1);j++)radler(B,4.2+j*.6,j*3+i,JK[(i*2+j)%9],[0xe0302a,0x3b6fc4,0x4caf6a,0xf59e3f][(i+j)%4],HR[(i+j)%6])});
   /* Hirten, Bergführerin, Traktor, Kuhherde auf der Straße */
-  wanderer(pendel(rd(44,-130,-20),.9),1.2,0,{jacke:0x4a6a3a,hose:0x5a4a3a,haar:0x6b4626},0x5a3a22);const HB=pendel(rd(44,-130,-20),1.4);for(let i=0;i<3;i++)streif(kuh,HB,1.2,i*5+2.5,1.1);
-  wanderer(pendel(rd(-110,14,100),.9),1.4,0,{jacke:0xd8302a,hose:0x3a3a4a,haar:0xb0b0b0},0xe0302a);wanderer(pendel(rd(-110,14,100),.9),1.4,1.4,{jacke:0xf59e3f,hose:0x3a4a6a,haar:0x6b4626},0xf2c230);
-  (function(){const T=pendel(rd(-58,-120,150),2.4);const t=trecker(scene);fahren(t,T,3.4,0)})();
-  streif(hundM,pendel(rd(94,-60,-10),.8),2.2,0,1.2);streif(hundM,pendel(rd(-8,40,100),.8),2.2,6,1.2);
+  wanderer(pendel(teil(NETZ[2].s,.05,.45),.9),1.2,0,{jacke:0x4a6a3a,hose:0x5a4a3a,haar:0x6b4626},0x5a3a22);const HB=pendel(teil(NETZ[2].s,.05,.45),1.4);for(let i=0;i<3;i++)streif(kuh,HB,1.2,i*5+2.5,1.1);
+  wanderer(pendel(teil(NETZ[7].s,.05,.6),.9),1.4,0,{jacke:0xd8302a,hose:0x3a3a4a,haar:0xb0b0b0},0xe0302a);wanderer(pendel(teil(NETZ[7].s,.05,.6),.9),1.4,1.4,{jacke:0xf59e3f,hose:0x3a4a6a,haar:0x6b4626},0xf2c230);
+  (function(){const T=pendel(teil(NETZ[4].s,.05,.95),1.6);const t=trecker(scene);fahren(t,T,3.4,0)})();
+  streif(hundM,pendel(teil(NETZ[1].s,.1,.5),.8),2.2,0,1.2);streif(hundM,pendel(teil(NETZ[3].s,.1,.5),.8),2.2,6,1.2);
   /* ---- Falter und Libellen ---- */
   [[-100,60,0xf6d030],[-70,-20,0xf08a2a],[-20,30,0xffffff],[40,40,0xf6d030],[60,-10,0xf08a2a],[-10,-60,0xffffff],[30,-70,0xf6d030],[-40,-100,0xf08a2a],[80,-120,0xffffff],[-110,-110,0xf6d030],[-60,60,0xf47ab0],[100,80,0xf6d030],[-130,20,0xffffff],[140,0,0xf08a2a]].forEach((f,i)=>{falter(f[0],f[1],5,1.5+(i%3)*.4,i*1.7,f[2]);if(i%3===0)falter(f[0]+3,f[1]-2,4,1.9,i+1,0xf47ab0)});
   for(let i=0;i<3;i++)libelle(-96+(i-1)*8,-92+(i%2)*6,4,1.3+i*.4,i*2,[0x2a5ac8,0x1a9a6a,0xc0302a][i])
@@ -967,6 +999,9 @@ function paradeBauen(){
   liste.forEach((f,i)=>{const o=f[0](scene);o.position.set(-20-i*3.8,0,FEST.z+2);o.scale.setScalar(f[1]);parade.push({o,i})})}
 /*@@F@@*/
 function weltBauen(){
+/* Spazierpunkte der Besucher und Hauptweg-Verlauf aus dem Netz */
+NETZ.slice(0,1+RINGE.length).forEach(q=>q.s.forEach((p,i)=>{if(i%9===0&&p[1]>TORZ+6&&!BPTS.some(b=>Math.hypot(b[0]-p[0],b[1]-p[1])<9))BPTS.push([p[0],p[1]])}));
+{const H=NETZ[0].s;wegX=z=>{if(z>=H[0][1])return H[0][0];for(let i=1;i<H.length;i++){const a=H[i-1],b=H[i];if(z<=a[1]&&z>=b[1])return a[0]+(b[0]-a[0])*((a[1]-z)/((a[1]-b[1])||1))}return 0}}
 /* Leistung: gröbere Grundformen (Kugel 9x6, Zylinder 8, Kegel 7) für alle Teile dieser Welt */
 gSph.copy(new THREE.SphereGeometry(1,8,5));gCyl.copy(new THREE.CylinderGeometry(1,1,1,8));gCone.copy(new THREE.ConeGeometry(1,1,7));
 FARBEN={boden:0x72ad4e,pfad:0xd0c2a0,platz:0xe6dcc0,gehege:0x9ccb66};
@@ -976,6 +1011,7 @@ etappe2();
 etappe3();
 etappe3b();
 etappe4();
+fuellen();
 etappe5();
 /*@@ENDE@@*/
 instFlush();
