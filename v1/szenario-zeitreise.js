@@ -176,10 +176,10 @@ abschluss:"Super! Du hast alle Aufgaben zum Thema <b>{titel}</b> gelöst. Du bis
 raeume:[
 {titel:"Die Höhle aus der Stein-Zeit",intro:"Es ist früh am Morgen. Ihr steht vor einer Höhle. An der Wand sind Tiere gemalt. Hinten im Fels leuchtet ein Zeit-Kreis. Findet die Zahlen!",introDu:"Es ist früh am Morgen. Du stehst vor einer Höhle. An der Wand sind Tiere gemalt. Hinten im Fels leuchtet ein Zeit-Kreis. Finde die Zahlen!",
 objekte:[{name:"Tier-Bild",fund:"Am Bild klebt:"},{name:"Hände-Bild",fund:"Am Bild klebt:"},{name:"Fell-Zelt",fund:"Im Zelt liegt:"},{name:"Stein-Tisch",fund:"Auf dem Tisch liegt:"},{name:"Stein-Kreis",fund:"Im Kreis liegt:"}],
-infoObjekte:[{name:"Fell-Bild",fund:"Am Fell klebt:"},{name:"Knochen-Hütte",fund:"In der Hütte liegt:"},{name:"Beeren-Korb",fund:"Im Korb liegt:"}]},
+infoObjekte:[{name:"Fell-Bild",fund:"Am Fell klebt:"},{name:"Beeren-Korb",fund:"Im Korb liegt:"},{name:"Knochen-Hütte",fund:"In der Hütte liegt:"}]},
 {titel:"Das alte Griechen-Land",intro:"Die Sonne scheint. Der Himmel ist blau. Ihr seht weiße Säulen und das Meer. Zwischen zwei Säulen ist ein Tor. Öffnet das Tor!",introDu:"Die Sonne scheint. Der Himmel ist blau. Du siehst weiße Säulen und das Meer. Zwischen zwei Säulen ist ein Tor. Öffne das Tor!",
 objekte:[{name:"Buchstaben-Tafel",fund:"An der Tafel klebt:"},{name:"Delfin-Bild",fund:"Am Bild klebt:"},{name:"Krüge",fund:"Im Krug liegt:"},{name:"Oliven-Baum",fund:"Am Baum hängt:"},{name:"Ziel-Band",fund:"Am Band hängt:"}],
-infoObjekte:[{name:"Sport-Tafel",fund:"An der Tafel klebt:"},{name:"Sieger-Treppe",fund:"Auf der Treppe liegt:"},{name:"Brunnen",fund:"Am Brunnen liegt:"}]},
+infoObjekte:[{name:"Sport-Tafel",fund:"An der Tafel klebt:"},{name:"Brunnen",fund:"Am Brunnen liegt:"},{name:"Sieger-Treppe",fund:"Auf der Treppe liegt:"}]},
 {titel:"Die Schreib-Stube",intro:"Hier ist es still. Mönche und Nonnen schreiben Bücher mit der Hand. Kleine Lampen geben Licht. Hinter der Bücher-Wand ist ein Tor. Findet die Zahlen!",introDu:"Hier ist es still. Mönche und Nonnen schreiben Bücher mit der Hand. Kleine Lampen geben Licht. Hinter der Bücher-Wand ist ein Tor. Finde die Zahlen!",
 objekte:[{name:"Fenster",fund:"Am Fenster klebt:"},{name:"Schöner Buchstabe",fund:"Am Blatt klebt:"},{name:"Schreib-Tisch",fund:"Auf dem Tisch liegt:"},{name:"Lese-Pult",fund:"Im Buch liegt:"},{name:"Truhe",fund:"In der Truhe liegt:"}],
 infoObjekte:[{name:"Zahlen-Tafel",fund:"An der Tafel klebt:"},{name:"Farb-Regal",fund:"Im Regal liegt:"},{name:"Laterne",fund:"An der Laterne klebt:"}]},
@@ -188,7 +188,7 @@ objekte:[{name:"Bau-Plan",fund:"Am Plan klebt:"},{name:"Pendel-Uhr",fund:"An der
 infoObjekte:[{name:"Erfinder-Tafel",fund:"An der Tafel klebt:"},{name:"Lampen-Kiste",fund:"In der Kiste liegt:"},{name:"Globus",fund:"Am Globus klebt:"}]},
 {titel:"Die Zentrale",intro:"Der Raum ist hell. Ihr seht eine Tafel aus Licht und die Stadt. Das letzte Tor summt. Findet die Zahlen! Dann seid ihr wieder im Museum.",introDu:"Der Raum ist hell. Du siehst eine Tafel aus Licht und die Stadt. Das letzte Tor summt. Finde die Zahlen! Dann bist du wieder im Museum.",
 objekte:[{name:"Licht-Tafel",fund:"An der Tafel klebt:"},{name:"Runde Uhr",fund:"An der Uhr klebt:"},{name:"Steuer-Pult",fund:"Auf dem Pult liegt:"},{name:"Roboter",fund:"Der Roboter hält:"},{name:"Sessel",fund:"Auf dem Sessel liegt:"}],
-infoObjekte:[{name:"Zeit-Strahl",fund:"Am Zeit-Strahl klebt:"},{name:"Glas-Kasten",fund:"Im Kasten liegt:"},{name:"Sternen-Tisch",fund:"Auf dem Tisch liegt:"}]}
+infoObjekte:[{name:"Zeit-Strahl",fund:"Am Zeit-Strahl klebt:"},{name:"Sternen-Tisch",fund:"Auf dem Tisch liegt:"},{name:"Glas-Kasten",fund:"Im Kasten liegt:"}]}
 ]
 },
 welt:{w:1600,h:780},

@@ -184,7 +184,7 @@ objekte:[{name:"Laterne",fund:"An der Laterne klebt:"},{name:"Schubkarre",fund:"
 infoObjekte:[{name:"Zwergen-Tafel",fund:"Hinter der Tafel klebt:"},{name:"Kristalle",fund:"Zwischen den Kristallen liegt:"},{name:"Erz-Steine",fund:"Bei den Steinen liegt:"}]},
 {titel:"Die Drachenhöhle",intro:"Der kleine Drache hütet hier den Schatz. Er ist freundlich. Das Drachen-Maul ist das nächste Tor.",
 objekte:[{name:"Goldhaufen",fund:"Im Gold liegt:"},{name:"Drachen-Ei",fund:"Am Ei klebt:"},{name:"Truhe",fund:"In der Truhe liegt:"},{name:"Zauberstab",fund:"Am Stab klebt:"},{name:"Kerze",fund:"An der Kerze klebt:"}],
-infoObjekte:[{name:"Drachen-Nest",fund:"Im Nest liegt:"},{name:"Krone",fund:"Bei der Krone liegt:"},{name:"Reim-Zettel",fund:"Am Zettel klebt:"}]},
+infoObjekte:[{name:"Reim-Zettel",fund:"Am Zettel klebt:"},{name:"Drachen-Nest",fund:"Im Nest liegt:"},{name:"Krone",fund:"Bei der Krone liegt:"}]},
 {titel:"Das Schlosstor",intro:"Es ist Abend. Das Schloss ist ganz nah. Hier ist das letzte Schloss. Öffnet es!",introDu:"Es ist Abend. Das Schloss ist ganz nah. Hier ist das letzte Schloss. Öffne es!",
 objekte:[{name:"Wappen",fund:"Am Wappen klebt:"},{name:"Fahnen",fund:"An den Fahnen hängt:"},{name:"Turm-Uhr",fund:"An der Uhr klebt:"},{name:"Schloss-Brunnen",fund:"Im Brunnen liegt:"},{name:"Wächter-Bank",fund:"Auf der Bank liegt:"}],
 infoObjekte:[{name:"Karte",fund:"Hinter der Karte klebt:"},{name:"Kutsche",fund:"In der Kutsche liegt:"},{name:"Laternen",fund:"An der Laterne klebt:"}]}

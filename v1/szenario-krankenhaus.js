@@ -163,7 +163,7 @@ abschluss:"Super! Du hast alle Aufgaben zum Thema <b>{titel}</b> gelöst. Alle T
 },
 raeume:[
 {titel:"Der Empfang",intro:"Die Halle ist hell. Hier warten Kinder mit ihren Teddys. Die Glas-Tür ist zu. Findet die Zahlen!",introDu:"Die Halle ist hell. Hier warten Kinder mit ihren Teddys. Die Glas-Tür ist zu. Finde die Zahlen!",
-objekte:[{name:"Info-Tafel",fund:"An der Tafel klebt:"},{name:"Wand-Uhr",fund:"An der Uhr klebt:"},{name:"Empfangs-Tresen",fund:"Auf dem Tresen liegt:"},{name:"Warte-Stühle",fund:"Auf dem Stuhl liegt:"},{name:"Große Pflanze",fund:"Im Blumen-Topf liegt:"}],
+objekte:[{name:"Info-Tafel",fund:"An der Tafel klebt:"},{name:"Wand-Uhr",fund:"An der Uhr klebt:"},{name:"Warte-Stühle",fund:"Auf dem Stuhl liegt:"},{name:"Empfangs-Tresen",fund:"Auf dem Tresen liegt:"},{name:"Große Pflanze",fund:"Im Blumen-Topf liegt:"}],
 infoObjekte:[{name:"Hände-Plakat",fund:"Am Plakat klebt:"},{name:"Spiel-Kiste",fund:"In der Kiste liegt:"},{name:"Wasser-Spender",fund:"Am Wasser-Spender klebt:"}]},
 {titel:"Der Röntgen-Raum",intro:"Das Licht ist leise und blau. Am Leucht-Kasten seht ihr die Knochen von einem Teddy. Röntgen tut nicht weh. Über der Tür ist eine rote Lampe.",introDu:"Das Licht ist leise und blau. Am Leucht-Kasten siehst du die Knochen von einem Teddy. Röntgen tut nicht weh. Über der Tür ist eine rote Lampe.",
 objekte:[{name:"Leucht-Kasten",fund:"Am Kasten klebt:"},{name:"Hand-Bild",fund:"Am Bild klebt:"},{name:"Schutz-Wand",fund:"An der Wand klebt:"},{name:"Röntgen-Tisch",fund:"Auf dem Tisch liegt:"},{name:"Schürzen-Ständer",fund:"An der Schürze hängt:"}],
@@ -172,7 +172,7 @@ infoObjekte:[{name:"Knochen-Plakat",fund:"Am Plakat klebt:"},{name:"Teddy-Rollst
 objekte:[{name:"Fieber-Tafel",fund:"An der Tafel klebt:"},{name:"Mobile",fund:"Am Mobile hängt:"},{name:"Kinder-Bett",fund:"Im Bett liegt:"},{name:"Bücher-Regal",fund:"Im Regal liegt:"},{name:"Spiel-Ecke",fund:"In der Spiel-Ecke liegt:"}],
 infoObjekte:[{name:"Essens-Plakat",fund:"Am Plakat klebt:"},{name:"Kinder-Waage",fund:"Auf der Waage liegt:"},{name:"Hasen-Bett",fund:"Im Bett liegt:"}]},
 {titel:"Das Labor",intro:"Hier ist alles weiß und sauber. In den Gläsern ist buntes Wasser. Die Glas-Tür hat ein rotes Rad. Die Tür ist zu.",
-objekte:[{name:"Röhrchen-Regal",fund:"Im Regal steckt:"},{name:"Labor-Kittel",fund:"Im Kittel steckt:"},{name:"Mikroskop",fund:"Am Mikroskop liegt:"},{name:"Labor-Waage",fund:"Auf der Waage liegt:"},{name:"Schleuder-Maschine",fund:"An der Maschine klebt:"}],
+objekte:[{name:"Röhrchen-Regal",fund:"Im Regal steckt:"},{name:"Labor-Kittel",fund:"Im Kittel steckt:"},{name:"Labor-Waage",fund:"Auf der Waage liegt:"},{name:"Mikroskop",fund:"Am Mikroskop liegt:"},{name:"Schleuder-Maschine",fund:"An der Maschine klebt:"}],
 infoObjekte:[{name:"Lupen-Plakat",fund:"Am Plakat klebt:"},{name:"Mess-Becher",fund:"Am Becher klebt:"},{name:"Kühl-Schrank",fund:"Im Kühl-Schrank liegt:"}]},
 {titel:"Das Dach",intro:"Ihr seid oben auf dem Dach. Der Himmel ist orange. Der Hubschrauber wartet. Öffnet seine Tür!",introDu:"Du bist oben auf dem Dach. Der Himmel ist orange. Der Hubschrauber wartet. Öffne seine Tür!",
 objekte:[{name:"Wind-Sack",fund:"Am Wind-Sack hängt:"},{name:"Wetter-Station",fund:"An der Station klebt:"},{name:"Trage",fund:"Auf der Trage liegt:"},{name:"Not-Rucksack",fund:"Im Rucksack steckt:"},{name:"Funk-Pult",fund:"Auf dem Pult liegt:"}],
