@@ -160,7 +160,7 @@ abschluss:"Super! Du hast alle Aufgaben zum Thema <b>{titel}</b> gelöst. Die Po
 },
 raeume:[
 {titel:"Die Polizei-Wache",intro:"Hier ist es hell und freundlich. Die Polizei hilft allen Menschen. Die Tür zum Flur ist zu. Findet die Zahlen!",introDu:"Hier ist es hell und freundlich. Die Polizei hilft allen Menschen. Die Tür zum Flur ist zu. Finde die Zahlen!",
-objekte:[{name:"Pinn-Wand",fund:"An der Pinn-Wand klebt:"},{name:"Notruf-Tafel",fund:"An der Tafel klebt:"},{name:"Empfangs-Tisch",fund:"Auf dem Tisch liegt:"},{name:"Wach-Buch",fund:"Im Buch liegt:"},{name:"Warte-Stühle",fund:"Auf dem Stuhl liegt:"}],
+objekte:[{name:"Pinn-Wand",fund:"An der Pinn-Wand klebt:"},{name:"Notruf-Tafel",fund:"An der Tafel klebt:"},{name:"Warte-Stühle",fund:"Auf dem Stuhl liegt:"},{name:"Empfangs-Tisch",fund:"Auf dem Tisch liegt:"},{name:"Wach-Buch",fund:"Im Buch liegt:"}],
 infoObjekte:[{name:"Stadt-Plan",fund:"Am Plan klebt:"},{name:"Wasser-Spender",fund:"Am Spender klebt:"},{name:"Grün-Pflanze",fund:"Bei der Pflanze liegt:"}]},
 {titel:"Der Übungs-Platz",intro:"Die Sonne scheint. Hier gibt es kleine Straßen und Ampeln. Die Schranke ist zu. Findet die Zahlen!",introDu:"Die Sonne scheint. Hier gibt es kleine Straßen und Ampeln. Die Schranke ist zu. Finde die Zahlen!",
 objekte:[{name:"Tafel am Zaun",fund:"An der Tafel klebt:"},{name:"Vorfahrt-Schild",fund:"Am Schild klebt:"},{name:"Fußgänger-Ampel",fund:"An der Ampel klebt:"},{name:"Tret-Auto",fund:"Im Auto liegt:"},{name:"Warn-Kegel",fund:"Unter dem Kegel liegt:"}],
