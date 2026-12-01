@@ -7,33 +7,33 @@ const MASKOTTCHEN='Burgfalke Falko';
 const START={x:0,z:128};
 const VERTEXFARBEN=true,MERGEZELLE=70,FERNBESUCHER=65,FERNLEBEN=92;
 const ZOOMMAX=45;
-/* Sammelstücke: mögliche Verstecke der 5 Edelsteine (abseits der Wege, hinter Häusern und in Ecken). Die Engine lost bei jedem neuen Spiel 5 davon aus. */
+/* Sammelstücke: mögliche Verstecke der 5 Edelsteine (abseits der Wege, hinter Häusern und in Ecken; neu gesucht am 01.12.2026 nach dem neuen Wegenetz mit werkzeuge/_verstecke.js). Die Engine lost bei jedem neuen Spiel 5 davon aus. */
 const SAMMELPOOL=[
-  {x:-99,z:134,ort:'Schafweide'},
-  {x:-70,z:118,ort:'Bauerndorf'},
-  {x:58,z:107,ort:'Weinberg'},
-  {x:103,z:104,ort:'Windmühle'},
-  {x:-121,z:106,ort:'Fischerhafen'},
-  {x:155,z:44,ort:'Wassermühle'},
-  {x:-162,z:11,ort:'Pilger-Rastplatz'},
-  {x:164,z:0,ort:'Spielplatz'},
-  {x:-19,z:-116,ort:'Falknerei'},
-  {x:-102,z:31,ort:'Waschbrunnen'},
-  {x:24,z:27,ort:'Gaukler-Platz'},
-  {x:83,z:35,ort:'Gasthaus'},
-  {x:-36,z:1,ort:'Rathaus'},
-  {x:32,z:3,ort:'Stadtkirche'},
-  {x:-102,z:-26,ort:'Bäckerei'},
-  {x:-71,z:-32,ort:'Schmiede'},
-  {x:48,z:-21,ort:'Weberei'},
-  {x:-97,z:-47,ort:'Zimmerei'},
-  {x:101,z:-45,ort:'Kloster'},
-  {x:29,z:-105,ort:'Burgküche'},
-  {x:-45,z:-124,ort:'Stall'},
-  {x:-60,z:-158,ort:'Burggarten'},
-  {x:45,z:-135,ort:'Rittersaal'},
-  {x:113,z:-154,ort:'Turnierplatz'},
-  {x:-119,z:-125,ort:'Zeltlager'}
+  {x:-85,z:110,ort:'Schäfer mit Schafweide'},
+  {x:138,z:-150,ort:'Turnierplatz'},
+  {x:-118,z:-145,ort:'Ritter-Zeltlager'},
+  {x:145,z:64,ort:'Wassermühle am Mühlbach'},
+  {x:-38,z:-35,ort:'Töpferei'},
+  {x:-162,z:-27,ort:'Kräuterfrau am Waldrand'},
+  {x:19,z:68,ort:'Stadttor und Stadtmauer'},
+  {x:95,z:-32,ort:'Apotheke und Kräuterhaus'},
+  {x:-11,z:-130,ort:'Burghof'},
+  {x:-108,z:35,ort:'Waschbrunnen mit Waschfrauen'},
+  {x:14,z:143,ort:'Dorfeingang'},
+  {x:82,z:108,ort:'Windmühle und Getreidefeld'},
+  {x:160,z:-4,ort:'Mittelalter-Spielplatz'},
+  {x:-43,z:40,ort:'Marktstände'},
+  {x:54,z:-108,ort:'Burgkapelle'},
+  {x:45,z:-2,ort:'Stadtkirche'},
+  {x:-93,z:-20,ort:'Bäckerei'},
+  {x:48,z:-53,ort:'Spielleute-Bühne'},
+  {x:-135,z:108,ort:'Fischerhafen am Fluss'},
+  {x:-60,z:-137,ort:'Burggarten'},
+  {x:-38,z:125,ort:'Bauerndorf'},
+  {x:107,z:33,ort:'Gasthaus „Zum Bären“'},
+  {x:-160,z:19,ort:'Pilger-Rastplatz mit Kreuz'},
+  {x:-8,z:15,ort:'Marktplatz mit Brunnen'},
+  {x:41,z:34,ort:'Gaukler-Platz'}
 ];
 const BEREICHE={
   eingang:{name:'Dorfeingang',x:0,z:134,plaetze:[]}
@@ -69,6 +69,40 @@ const TORZ=-190, FEST={x:0,z:-212};
 let FARBEN,WASSER,ausgang;
 const BPTS=[[0,128],[0,100],[0,60],[0,20],[0,-20]];
 const ZN=n=>EXTRAZONEN.find(e=>e.name===n);
+/* Neues Wegenetz (01.12.2026, Entwurf 3D-Welten/entwuerfe/mittelalter-karte.py): Hauptweg wie vorher (WEGBOGEN, geht durch alle Tore), verwinkelte Gassen in der Stadt (GASSEN, durch die sechs Seitentore), Rundwege draußen (RINGE, über die drei Brücken), Stichwege zu den Orten (STICH). Fluss, Mauern, Tore, Burg und Graben bleiben. SEITENWEGE dient nur noch zone() für die Eingangsseite an der alten Lage. */
+const ALTPOS={"Schäfer mit Schafweide":[-96,116],"Bauerndorf":[-50,118],"Weinberg und Obstgarten":[50,118],"Windmühle und Getreidefeld":[98,114],"Pilger-Rastplatz mit Kreuz":[-158,14],"Mittelalter-Spielplatz":[158,-6],"Kräuterfrau am Waldrand":[-158,-44],"Waschbrunnen mit Waschfrauen":[-92,32],"Marktstände":[-36,32],"Gaukler-Platz":[36,34],"Gasthaus „Zum Bären“":[92,32],"Rathaus":[-38,10],"Stadtkirche":[44,8],"Bäckerei":[-96,-24],"Schmiede":[-68,-24],"Töpferei":[-42,-24],"Weberei und Färberei":[42,-24],"Schusterei und Gerberei":[68,-24],"Apotheke und Kräuterhaus":[96,-24],"Zimmerei und Holzfällerplatz":[-88,-48],"Glockengießerei":[-50,-48],"Spielleute-Bühne":[50,-48],"Kloster mit Schreibstube":[88,-50],"Turnierplatz":[120,-138],"Ritter-Zeltlager":[-118,-138]};
+const NEUPOS={"Schäfer mit Schafweide":[-100.1,114.4],"Bauerndorf":[-54.8,119.8],"Weinberg und Obstgarten":[57.1,119.3],"Windmühle und Getreidefeld":[87.7,114.1],"Pilger-Rastplatz mit Kreuz":[-161,12.9],"Mittelalter-Spielplatz":[155.7,-8.9],"Kräuterfrau am Waldrand":[-159,-38.8],"Waschbrunnen mit Waschfrauen":[-100,27.6],"Marktstände":[-32.7,38.0],"Gaukler-Platz":[37.8,35.6],"Gasthaus „Zum Bären“":[100,24.7],"Rathaus":[-29.4,6.6],"Stadtkirche":[35.8,5.0],"Bäckerei":[-100.6,-18.9],"Schmiede":[-77.8,-18.7],"Töpferei":[-39.6,-26.5],"Weberei und Färberei":[39.9,-31.5],"Schusterei und Gerberei":[56.7,-29.0],"Apotheke und Kräuterhaus":[100.3,-25.2],"Zimmerei und Holzfällerplatz":[-87.6,-48.1],"Glockengießerei":[-51.0,-50.3],"Spielleute-Bühne":[57.0,-46.0],"Kloster mit Schreibstube":[86.6,-54.2],"Turnierplatz":[120.6,-132.0],"Ritter-Zeltlager":[-112.5,-141.4]};
+const GASSEN=[[[8.4,44],[-10,46],[-24,51.5],[-40,51],[-52,46],[-70,50],[-88,44],[-104,44.2],[-112,44.2]],[[-88,44],[-82,26],[-90,12],[-96,4],[-104,-4.6],[-112,-4.6]],[[-96,4],[-72,8],[-58,-2],[-40,-8],[-22,-4],[-12,6]],[[-58,-2],[-62,-20],[-80,-32],[-96,-40],[-104,-60.8],[-112,-60.8]],[[-80,-32],[-70,-50],[-52,-62],[-36,-63],[-18,-64],[-4.3,-64]],[[-40,-8],[-30,-24],[-26,-40],[-31,-63]],[[10.0,52],[26,46],[44,50],[66,44],[84,50],[100,44],[104,40.6],[112,40.6]],[[84,50],[76,30],[82,14],[98,0],[104,-8.0],[112,-8.0]],[[98,0],[74,-6],[60,-8],[46,-13],[32,-10],[22,-4],[10,6]],[[74,-6],[66,-24],[84,-36],[100,-40],[104,-50],[104,-56.5],[112,-56.5]],[[84,-36],[70,-44],[68,-56],[52,-63],[30,-61],[16,-64],[-4.3,-64]],[[40,-11.5],[30,-26],[26,-42],[30,-61]],[[76,30],[56,24],[30,24],[16,18]]];
+const RINGE=[[[2.9,104],[-20,96],[-40,104],[-72,100],[-104,98],[-126,94.5],[-137.6,93.5],[-137.6,86],[-137.6,80],[-137.6,72],[-140,62]],[[-20,96],[-28,122],[-30,138],[-52,142],[-66,139.5],[-80,140],[-108,134],[-117,116],[-118,96.5]],[[2.9,104],[22,96],[44,100],[74,96],[104,93],[126,88],[139,80],[139,72],[139,64]],[[22,96],[30,122],[40,136],[54,143],[84,140.5],[116,130],[128,108],[126,88]],[[-140,62],[-132,50],[-120,44.2],[-112,44.2]],[[-132,50],[-146,34],[-146,14],[-134,2],[-120,-4.6],[-112,-4.6]],[[-134,2],[-146,-14],[-146,-32],[-134,-48],[-120,-60.8],[-112,-60.8]],[[-134,-48],[-148,-62],[-140,-84],[-150,-104],[-146,-126],[-152,-150],[-134,-172],[-108,-166],[-92,-150],[-96,-124],[-90,-100],[-110,-80]],[[-140,-84],[-110,-80],[-86,-78],[-58,-82],[-30,-78],[1.5,-80]],[[139,64],[134,50],[120,40.6],[112,40.6]],[[134,50],[146,34],[146,16],[134,2],[120,-8.0],[112,-8.0]],[[134,2],[146,-20],[146,-36],[134,-50],[120,-56.5],[112,-56.5]],[[134,-50],[148,-66],[140,-86],[152,-106],[156,-130],[152,-156],[132,-174],[104,-170],[90,-150],[94,-124],[88,-100],[110,-80]],[[140,-86],[110,-80],[86,-78],[58,-82],[30,-78],[1.5,-80]]];
+const STICH=[[[-104.0,98.0],[-103.1,99.7],[-100.1,107.7]],[[-51.1,103.3],[-51.8,104.2],[-54.8,112.6]],[[54.7,102.6],[54.1,103.7],[57.1,112.1]],[[89.5,97.1],[87.7,98.5],[87.7,106.9]],[[-131.6,89.8],[-132.0,88.7],[-132.0,95.0]],[[-146.0,14.0],[-149.7,12.9],[-156.1,12.9]],[[141.9,-11.2],[143.5,-11.9],[150.3,-8.9]],[[-142.5,-38.3],[-145.9,-41.8],[-153.2,-38.8]],[[-98.7,43.9],[-100.0,37.2],[-100.0,31.6]],[[-32.5,49.7],[-32.7,48.5],[-32.7,42.5]],[[34.6,48.0],[34.8,46.1],[37.8,40.1]],[[104.0,40.6],[103.0,34.4],[100.0,28.8]],[[-15.9,1.2],[-18.0,3.6],[-24.4,6.6]],[[20.1,-3.0],[23.6,2.0],[30.4,5.0]],[[-105.1,-5.0],[-103.6,-10.1],[-100.6,-15.3]],[[-81.3,7.3],[-76.6,-0.2],[-77.8,-9.1],[-77.8,-14.7]],[[-33.8,-17.3],[-36.6,-17.7],[-39.6,-22.9]],[[33.8,-18.6],[39.9,-21.9],[39.9,-27.5]],[[65.8,-21.9],[59.7,-19.4],[56.7,-25.0]],[[105.0,-8.4],[103.3,-16.4],[100.3,-21.6]],[[-101.4,-54.0],[-95.1,-54.3],[-90.6,-58.6],[-87.6,-52.6]],[[-52.0,-60.0],[-51.0,-59.1],[-51.0,-53.9]],[[62.6,-58.2],[60.0,-55.7],[57.0,-50.1]],[[102.0,-54.1],[97.9,-62.1],[89.6,-65.6],[86.6,-59.2]],[[93.9,-127.2],[99.3,-126.2],[104.2,-129.0],[113.0,-132.0]],[[-93.4,-137.5],[-97.7,-138.4],[-105.7,-141.4]]];
+/* alte Lage der versetzten Orte: sie werden dort gebaut und mit amOrt() als Ganzes verschoben (Eingangsseite bleibt) */
+for(const n in NEUPOS){const e=ZN(n);e.x=NEUPOS[n][0];e.z=NEUPOS[n][1]}
+const HPTS=[];for(let z=148;z>TORZ;z-=4){const a=TORZ+20,b=START.z-16;HPTS.push([z<=a||z>=b?0:WEGBOGEN*Math.sin(3*Math.PI*(z-a)/(b-a)),z])}HPTS.push([0,TORZ]);
+/* Stichwege beginnen genau am nächsten Punkt von Hauptweg, Gassen und Rundwegen */
+(function(){const N=[HPTS].concat(GASSEN,RINGE).flatMap(r=>spl(r,1));STICH.forEach(s=>{const e=s[s.length-1],P=EXTRAZONEN.filter(o=>!['Fluss','Graben','Bach'].includes(o.name)).reduce((m,o)=>Math.hypot(o.x-e[0],o.z-e[1])-o.r<Math.hypot(m.x-e[0],m.z-e[1])-m.r?o:m),dx=e[0]-P.x,dz=e[1]-P.z,ax=Math.abs(dx)>Math.abs(dz)?[Math.sign(dx),0]:[0,Math.sign(dz)];/* letzte Stücke genau auf der Mittelachse des Orts (wie früher ast) */s[s.length-2]=[P.x+ax[0]*(P.r*.85+2),P.z+ax[1]*(P.r*.85+2)];s[s.length-1]=[P.x+ax[0]*P.r*.45,P.z+ax[1]*P.r*.45]});
+STICH.forEach(s=>{let b=null,m=1e9;N.forEach(p=>{const d=Math.hypot(p[0]-s[0][0],p[1]-s[0][1]);if(d<m){m=d;b=p}});if(m>.3)s[0]=[b[0],b[1]]})})();
+/* Fischerhafen: der Rundweg führt selbst hindurch (wie früher die Querstraße), daher kein Stichweg */
+STICH.splice(STICH.findIndex(q=>Math.hypot(q[q.length-1][0]+132,q[q.length-1][1]-95)<3),1);
+const NETZ=[{s:spl(HPTS,1.5),w:5}].concat(GASSEN.map(r=>({s:spl(r,1.5),w:3.8,g:1})),RINGE.map(r=>({s:spl(r,1.5),w:3.8})),STICH.map(r=>({s:spl(r,1.5),w:3,st:1})));
+const RASTER=new Map();NETZ.forEach(q=>q.s.forEach(p=>{const k=Math.floor(p[0]/10)+'|'+Math.floor(p[1]/10);if(!RASTER.has(k))RASTER.set(k,[]);RASTER.get(k).push([p[0],p[1],q.w])}));
+function wegAbstand(x,z){let m=20;const i=Math.floor(x/10),j=Math.floor(z/10);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const l=RASTER.get((i+a)+'|'+(j+b));if(l)for(const p of l){const d=Math.hypot(p[0]-x,p[1]-z)-p[2]/2;if(d<m)m=d}}return m}
+/* nächster Punkt im Wegenetz */
+function wegNah(x,z){let m=1e9,b=null;const i=Math.floor(x/10),j=Math.floor(z/10);for(let a=-3;a<=3;a++)for(let c=-3;c<=3;c++){const l=RASTER.get((i+a)+'|'+(j+c));if(l)for(const p of l){const d=Math.hypot(p[0]-x,p[1]-z);if(d<m){m=d;b=p}}}return b}
+/* alte Koordinate eines Orts auf die neue Lage umrechnen */
+function nO(n,x,z){const a=ALTPOS[n],e=NEUPOS[n];return a?[x+e[0]-a[0],z+e[1]-a[1]]:[x,z]}
+let OFF=[0,0];
+function versetzt(dx,dz,fn){const n0=scene.children.length,l0=lebendig.length,c0=colliders.length,li=sperrLinien.length,ka=sperrKaesten.length,w0=WEGE.length,ws0=WS.length,ir={};for(const k in IR)ir[k]=IR[k].length;fn();
+  for(let i=w0;i<WEGE.length;i++)WEGE[i]=WEGE[i].map(p=>[p[0]+dx,p[1]+dz]);
+  for(let i=ws0;i<WS.length;i++){WS[i][0]+=dx;WS[i][1]+=dz}
+  const N=scene.children.slice(n0);N.forEach(o=>{o.position.x+=dx;o.position.z+=dz});
+  for(const k in IR)for(let i=ir[k]||0;i<IR[k].length;i++){IR[k][i][0]+=dx;IR[k][i][2]+=dz}
+  for(let i=c0;i<colliders.length;i++){colliders[i].x+=dx;colliders[i].z+=dz}
+  for(let i=li;i<sperrLinien.length;i++){const q=sperrLinien[i];q.x1+=dx;q.x2+=dx;q.z1+=dz;q.z2+=dz}
+  for(let i=ka;i<sperrKaesten.length;i++){sperrKaesten[i].x+=dx;sperrKaesten[i].z+=dz}
+  const beweglich=N.filter(o=>o.userData.keep);
+  lebendig.slice(l0).forEach(e=>{const o=e.o,alt=o.userData&&o.userData.anim;if(!alt)return;const L=o.isObject3D?(N.indexOf(o)>=0?[o]:[]):beweglich;if(!L.length)return;
+    o.userData.anim=function(t){L.forEach(q=>{q.position.x-=dx;q.position.z-=dz});alt.apply(this,arguments);L.forEach(q=>{q.position.x+=dx;q.position.z+=dz})}})}
+function amOrt(n,fn){const e=ZN(n),a=ALTPOS[n];if(!a)return fn();const nx=e.x,nz=e.z;e.x=a[0];e.z=a[1];OFF=[nx-a[0],nz-a[1]];versetzt(OFF[0],OFF[1],fn);e.x=nx;e.z=nz;OFF=[0,0]}
 
 function pfad(x1,z1,x2,z2,w,farbe){weg(wellen(x1,z1,x2,z2),w,farbe)}
 const gDisc=new THREE.CylinderGeometry(1,1,1,28);
@@ -136,7 +170,7 @@ function steg(x1,z1,x2,z2,w,farbe){farbe=farbe||0x9a6a3a;const dx=x2-x1,dz=z2-z1
   const c=Math.cos(th),s=Math.sin(th),W=(lx,lz)=>[(x1+x2)/2+lx*c+lz*s,(z1+z2)/2-lx*s+lz*c];
   [-1,1].forEach(sg=>{const p=W(-L/2,sg*(w/2+.1)),q=W(L/2,sg*(w/2+.1));sperrLinie(p[0],p[1],q[0],q[1],.1)});const a=W(L/2,-(w/2+.1)),b2=W(L/2,w/2+.1);sperrLinie(a[0],a[1],b2[0],b2[1],.1);return g}
 let BAUMZ=0,KREISE=true;
-function baum(x,z,art,s,kol){s=s||1;const c=a=>a[Math.floor(rnd()*a.length)];BAUMZ++;
+function baum(x,z,art,s,kol){s=s||1;if(wegAbstand(x+OFF[0],z+OFF[1])<.9*s+.4)return;const c=a=>a[Math.floor(rnd()*a.length)];BAUMZ++;
   if(art===0){inst('cyl',x,1.5*s,z,.42*s,3*s,.42*s,0x6a4a30);const k=c([0x3f8a3a,0x468f3e,0x3a8036]);inst('sph',x,4.8*s,z,2.7*s,2.1*s,2.7*s,k);inst('blm',x+1.4*s,4.2*s,z+.7*s,1.9*s,1.6*s,1.9*s,0x4a9a44);inst('blm',x-1.2*s,4.4*s,z-.7*s,1.8*s,1.5*s,1.8*s,0x358030)}
   else if(art===1){inst('cyl',x,1.8*s,z,.3*s,3.6*s,.3*s,0x8c8a82);inst('sph',x,5.4*s,z,2.9*s,2.4*s,2.9*s,c([0x4a9a44,0x52a248]));inst('blm',x+.9*s,6.9*s,z-.3*s,1.9*s,1.5*s,1.9*s,0x5aaa50)}
   else if(art===2){inst('cyl',x,1.2*s,z,.26*s,2.4*s,.26*s,0x5a3a26);inst('con',x,3.2*s,z,2.3*s,3.6*s,2.3*s,0x2a5e3a);inst('con',x,5.3*s,z,1.85*s,3.2*s,1.85*s,0x2f6b44);inst('con',x,7.2*s,z,1.3*s,2.9*s,1.3*s,0x357a4e)}
@@ -402,7 +436,8 @@ const lay=b=>({x:d=>b.x+d,z:d=>b.z+b.dir*d,r:b.dir>0?0:Math.PI});
 function strasse(r,x0,x1){const p=[];x0=x0==null?-150:x0;x1=x1==null?150:x1;for(let x=x0;x<x1;x+=19)p.push([x,roadZ(x,r)]);p.push([x1,roadZ(x1,r)]);return p}
 /* Ort suchen und mit der nächsten Querstraße verbinden (r0 erzwingt eine Straße) */
 function zone(n,r0){const b=ZN(n);if(!b)throw new Error('Zone fehlt: '+n);let best=94,bd=1e9;SEITENWEGE.forEach(r=>{const d=Math.abs(r-b.z);if(d<bd){bd=d;best=r}});if(r0!=null)best=r0;b.road=best;b.dir=best>b.z?1:-1;b.gap=b.dir>0?Math.PI/2:-Math.PI/2;return b}
-function ast(b,w,bend,farbe){const x=b.x,z0=roadZ(x,b.road),bd=bend==null?(x>0?-2.4:2.4):bend;weg([[x,z0],[x+bd,(z0+b.z)/2],[x,b.z+b.dir*1.5]],w||3.2,farbe)}
+/* Stichwege kommen aus STICH (Wegenetz) */
+function ast(){}
 function hauptSeg(z0,z1,w,farbe){const r=[];for(let z=z0;z>z1+.5;z-=10)r.push([gx(z),z]);r.push([gx(z1),z1]);weg(r,w,farbe)}
 const COB=0xb3ada0,ERDE=0xcdb284;
 /* Wasser im Burggraben (Rechteck mit Loch), Uferrand */
@@ -420,12 +455,11 @@ function etappe1(){
   bandFl(160,95,0x7db652,.02);bandFl(66,-70,0x6fa84a,.02);bandFl(-95,-150,0x80b858,.02);bandFl(-150,-250,0x70a64c,.02);
   [[-150,40,26],[160,-60,24],[-150,-110,24],[150,-150,22],[-100,100,20],[110,138,20]].forEach(p=>inst('sphT',p[0],0,p[1],p[2],.05,p[2]*.7,0x86bc5a));
   /* Stadtboden (Pflaster) und Burghof-Boden */
-  [[0,-6,224,132,0xb9b2a0],[0,-136,140,80,0xb8ad92]].forEach(f=>{const b=box(f[2],.07,f[3],f[4],f[0],.035,f[1],scene);b.receiveShadow=true});
+  [[0,-6,224,132,0xb9b2a0],[0,-136,140,80,0xb8ad92]].forEach(f=>{const b=box(f[2],.03,f[3],f[4],f[0],.015,f[1],scene);b.receiveShadow=true});/* flach, damit Gassen (y .05) darüber sichtbar sind */
   /* Hauptweg: Erde, in der Stadt und in der Burg Pflaster */
   hauptSeg(148,66,5,ERDE);hauptSeg(66,-74,5,COB);hauptSeg(-74,-96,5,ERDE);hauptSeg(-96,-176,5,COB);hauptSeg(-176,TORZ+2,5,ERDE);
-  SEITENWEGE.forEach(r=>{const innen=r===44||r===-8||r===-58;if(innen){weg(strasse(r,-112,112),4,COB);weg(strasse(r,-150,-110),4,ERDE);weg(strasse(r,110,150),4,ERDE)}else weg(strasse(r),4,ERDE);const px=gx(r);kreuzplatz(px,roadZ(px,r),7.5)});
-  /* Ringwege West und Ost (Erde) */
-  weg(spl([[-136,94],[-140,60],[-134,20],[-138,-20],[-134,-58],[-140,-84],[-138,-110],[-142,-150],[-138,-176]],10),3.4,ERDE);weg(spl([[136,94],[140,62],[134,20],[138,-20],[134,-58],[140,-84],[138,-110],[142,-150],[138,-176]],10),3.4,ERDE);
+  /* Gassen (Pflaster), Rundwege und Stichwege (Erde, in der Stadt Pflaster) */
+  NETZ.slice(1).forEach(q=>{const p=q.s.filter((p,i)=>i%2===0||i===q.s.length-1),m=p[Math.floor(p.length/2)];weg(p,q.w,q.g||(q.st&&inTown(m[0],m[1]))?0x9a9182:ERDE)});
   scheibe(0,114,12,COB,.07);weg([[0,TORZ+2],[0,TORZ-24]],5,FARBEN.platz);scheibe(FEST.x,FEST.z,17,FARBEN.platz,.08);
   /* Fluss mit Brücken (Hauptweg, Ringwege), Mühlbach mit Brücke */
   (function(){const s=spl(RIO,2.5),br=[bruecke(gx(76),76,s,RW),bruecke(-137.6,80,s,RW),bruecke(139,72,s,RW)];/* am Fischerhafen (x -130 bis -114,5) Ufer einzeln sperren, damit die Stege begehbar sind */
@@ -597,7 +631,7 @@ function ort28(){const b=ZN('Wassermühle am Mühlbach'),bx=158,bz=54.3;pfad(152
   /* Entenfamilie auf dem Bach */
   for(let i=0;i<3;i++){const d=ente(scene);d.position.set(bx+8+i*1.4,.2,60.4);d.scale.setScalar(1.2);d.rotation.y=2.1;lebendig.push({o:d,ph:i})}
   [[bx+3,bz-8],[bx-9,bz-6],[bx+12,bz-4]].forEach((p,i)=>baum(p[0],p[1],i%2?0:1,1.1))}
-function ort36(){const b=ZN('Pilger-Rastplatz mit Kreuz'),bx=-158,bz=14;pfad(bx+4,bz+4,-136,bz+6,3.2);scheibe(bx,bz,9,0xc8b890,.09);
+function ort36(){const b=ZN('Pilger-Rastplatz mit Kreuz'),bx=-158,bz=14;scheibe(bx,bz,9,0xc8b890,.09);
   /* Wegkreuz auf Steinsockel */
   inst('box',bx,.6,bz,3.2,1.2,3.2,0x9a948a);inst('box',bx,1.5,bz,2.2,.6,2.2,0x8a847a);inst('box',bx,5,bz,.7,7,.7,0x7a5230);inst('box',bx,6.4,bz,3.6,.7,.7,0x7a5230);inst('sph',bx,8.7,bz,.45,.35,.45,0xe0c040);kreis(bx,bz,1.9);
   for(let i=0;i<4;i++)inst('cyl',bx+Math.cos(i*1.57)*2.3,.35,bz+Math.sin(i*1.57)*2.3,.2,.5,.2,[0xf8e040,0xe0504a][i%2]);
@@ -609,7 +643,7 @@ function ort36(){const b=ZN('Pilger-Rastplatz mit Kreuz'),bx=-158,bz=14;pfad(bx+
   /* Pilger: Mantel, breiter Hut, Stab, Jakobsmuschel */
   [[bx+2.6,bz+3.4,2.4,0x6a5a4a],[bx-2.2,bz-3.4,.6,0x5a4a3a],[bx+2,bz-4.4,3.9,0x7a6a52]].forEach((p,i)=>{figK(p[0],p[1],p[2],i%2?3:0,1.3,{j:p[3],h:0x4a3a2a,typ:'hut',hut:0x2a2a2e,umhang:dk(p[3],.8)});const g=grp(p[0]+.9*Math.cos(p[2]),0,p[1]-.9*Math.sin(p[2]));cyl(.06,4,0x6a4a2e,0,2,0,g,true);sph(.25,0xf0e4c8,0,3.2,.1,g,1,.8,.4);vm(g)});
   for(let i=0;i<10;i++)blumeI(bx+(nr()-.5)*16,bz+(nr()-.5)*14,i%6);[[bx-10,bz+3],[bx+10,bz+2],[bx-8,bz-11]].forEach((p,i)=>baum(p[0],p[1],i%2?0:1,1.1))}
-function ort37(){const b=ZN('Mittelalter-Spielplatz'),bx=158,bz=-6;pfad(bx-4,bz+2,136,bz-2,3.2);scheibe(bx,bz,10,0x9ccb66,.08);
+function ort37(){const b=ZN('Mittelalter-Spielplatz'),bx=158,bz=-6;scheibe(bx,bz,10,0x9ccb66,.08);
   /* Ringelreihen (Kinder drehen sich im Kreis) */
   (function(){const g=grp(bx-6,0,bz-3);const n=6;for(let i=0;i<n;i++){const a=i/n*6.28,f=kostFig(Object.assign({},KOST[i%KOST.length],{typ:i%2?'haube':'hut',hut:KOLOR[i%6],rock:i%2?KOLOR[(i+2)%6]:undefined,umhang:undefined,kragen:undefined}),g,.95);f.w.position.set(Math.cos(a)*2.6,0,Math.sin(a)*2.6);f.w.rotation.y=-a-Math.PI/2+1.57;f.m.g.rotation.y=0;vmVerschm(f.m.g);vmVerschm(f.w)}
     inst('cylT',bx-6,.05,bz-3,3.7,.1,3.7,0x8ab85a);bewegt(g,t=>{g.rotation.y=t*.5});kreis(bx-6,bz-3,4)})();
@@ -624,7 +658,7 @@ function ort37(){const b=ZN('Mittelalter-Spielplatz'),bx=158,bz=-6;pfad(bx-4,bz+
   (function(){const g=grp(bx-9,0,bz+1);box(.2,1.6,.3,0x8a5a32,0,.8,0,g,true);sph(.5,0x8a5a32,.5,1.9,0,g,1.3,.9,.7);cone(.12,.3,0x8a5a32,.8,2.3,.2,g);cone(.12,.3,0x8a5a32,.8,2.3,-.2,g);box(1.8,.1,.3,0x6a4a2e,0,1.6,0,g);vm(g);kreis(bx-9,bz+1,1)})();
   schaukel(bx+9,bz-8,1.6);figK(bx+6,bz+3,3.5,8,.9);figK(bx-1,bz-8,.5,1,.95);figK(bx+8.5,bz+4,2,5,.9);
   for(let i=0;i<10;i++)blumeI(bx+(nr()-.5)*22,bz+(nr()-.5)*20,i%6)}
-function ort35(){const b=ZN('Kräuterfrau am Waldrand'),bx=-158,bz=-44;pfad(bx+6,bz+2,-136,bz+4,3);scheibe(bx,bz,10,0x7aa84a,.08);
+function ort35(){const b=ZN('Kräuterfrau am Waldrand'),bx=-158,bz=-44;scheibe(bx,bz,10,0x7aa84a,.08);
   /* Wald dahinter und daneben */
   for(let i=0;i<26;i++){const a=nr()*6.28,r=9+nr()*8;const x=bx-4+Math.cos(a)*r,z=bz+Math.sin(a)*r;if(x>bx+5||x<-176||(x>bx-9&&x<bx+6&&z>bz-10&&z<bz+13))continue;baum(x,z,i%3===0?2:(i%3===1?0:5),1+nr()*.5)}
   /* Hütte mit Mooshaube, schiefem Schornstein */
@@ -988,7 +1022,7 @@ function reiter(x,z,rot,fn,k,banner){const p=fn(scene);p.position.set(x,0,z);p.r
   const f=kostFig(Object.assign({},KOST[6],{umhang:banner[0],fed:banner[1],kragen:0xb0b8c0}),null,1.05);f.m.g.rotation.y=0;f.w.position.set(x,2.55,z);f.w.rotation.y=rot;vmVerschm(f.m.g);vmVerschm(f.w);
   const g=grp(x,0,z);g.rotation.y=rot;cyl(.07,5.4,0x6a4a2e,.4,2.7,.9,g,true);box(1.5,1.1,.08,banner[0],1.2,4.9,.9,g);box(1.5,.3,.1,banner[1],1.2,4.9,.9,g);sph(.14,0xe0c040,.4,5.55,.9,g);
   const dk2=box(1.9,1.6,.06,banner[0],.0,1.7,1.42,g);box(1.9,.4,.08,banner[1],0,1.7,1.44,g);vm(g)}
-function ort10(){const bx=120,bz=-138;pfad(bx-13,bz+4,138,bz+10,3.2);scheibe(bx,bz,16,0x9ccb66,.08);
+function ort10(){const bx=120,bz=-138;scheibe(bx,bz,16,0x9ccb66,.08);
   /* Turnierbahn aus Sand mit Schranke in der Mitte (Zaun, zwei Zugänge) */
   {const L=LG(bx,bz,0);L.b(0,.05,0,30,.1,9.4,0xe0cc98);[-1,1].forEach(s=>{inst('box',bx,.8,bz+s*4.9,31,.12,.1,0x8a6a42);inst('box',bx,.4,bz+s*4.9,31,.12,.1,0x8a6a42);sperrLinie(bx-15.5,bz+s*4.9,bx-2.4,bz+s*4.9,.2);sperrLinie(bx+2.4,bz+s*4.9,bx+15.5,bz+s*4.9,.2);for(let i=-7;i<=7;i++)if(Math.abs(i*2.1)>2.2)inst('box',bx+i*2.1,.65,bz+s*4.9,.2,1.3,.2,0x8a6a42)});
     sperrLinie(bx-15.5,bz-4.9,bx-15.5,bz+4.9,.2);sperrLinie(bx+15.5,bz-4.9,bx+15.5,bz+4.9,.2);inst('box',bx-15.5,.65,bz,.2,1.3,9.8,0x8a6a42);inst('box',bx+15.5,.65,bz,.2,1.3,9.8,0x8a6a42);
@@ -1006,7 +1040,7 @@ function ort10(){const bx=120,bz=-138;pfad(bx-13,bz+4,138,bz+10,3.2);scheibe(bx,
   figK(bx-2,bz-8.4,0,6,1.3,{umhang:0xe8b830,typ:'krone'});{const g=grp(bx-2.4,3.4,bz-7.4);cone(.35,2.4,0xe0c040,0,0,.6,g).rotation.x=Math.PI/2;cyl(.07,1.6,0xe0c040,0,0,-.6,g).rotation.x=Math.PI/2;vm(g)}
   figK(bx+3,bz+7.6,3,3,1.2);figK(bx-6,bz+7.2,1,8,1.2);[[-15,-12],[15,-12],[-15,12],[15,12]].forEach(p=>baum(bx+p[0],bz+p[1],p[0]>0?0:5,1.1));
   for(let i=0;i<8;i++){const a=i*.8;blumeI(bx-14+Math.cos(a)*3,bz-14+Math.sin(a)*2,i%6)}}
-function ort38(){const bx=-118,bz=-138;pfad(bx+12,bz+4,-136,bz-6,3.2);scheibe(bx,bz,14,0x9ccb66,.08);
+function ort38(){const bx=-118,bz=-138;scheibe(bx,bz,14,0x9ccb66,.08);
   /* Fünf Zelte (gestreift) um die Feuerstelle, Banner, Rüstungsständer, Feldküche */
   [[-9,-7,0,0xc03a3a],[8,-8,.4,0x3a5ea8],[-10,6,-.3,0xe8b830],[9,7,-.5,0x3a8a4a],[0,-12,0,0x8a4a9a]].forEach((p,i)=>{zelt(bx+p[0],bz+p[1],6.6,5.2,4.8,p[2]+(i===4?0:Math.atan2(-p[0],p[1])*.0),p[3],0xf2f2ea);flagge(bx+p[0],4.8,bz+p[1],3.6,p[3],0xf2f2ea,1.2)});
   {const x=bx,z=bz;for(let i=0;i<8;i++)inst('sph',x+Math.cos(i*.785)*1.3,.3,z+Math.sin(i*.785)*1.3,.4,.3,.4,0x7a7a80);flamme(x,.3,z,1.1);rauch(scene,x,3,z);kreis(x,z,1.6);[[-3.4,0],[3.4,0],[0,-3.4]].forEach((p,i)=>{inst('cylT',x+p[0],.4,z+p[1],.6,.8,.6,0x8a5a32);kreis(x+p[0],z+p[1],.7)})}
@@ -1041,13 +1075,22 @@ function sgRect(x0,z0,x1,z1){for(let x=x0;x<=x1;x+=2)for(let z=z0;z<=z1;z+=2)sgM
 function etappe4(){
   WEGE.forEach(s=>s.forEach((q,i)=>{if(i%2===0)sgMark(q[0],q[1],4.8)}));EXTRAZONEN.forEach(e=>sgMark(e.x,e.z,e.r+2.5));
   sgMark(0,120,22);sgMark(0,90,14);sgMark(FEST.x,FEST.z,28);for(let z=TORZ-30;z<TORZ+12;z+=2)sgMark(0,z,7);sgMark(0,-188,10);
-  sgRect(-84,-190,84,-84);sgMark(27,8,9);sgMark(-22,10,9);sgMark(0,60,10);sgMark(44,38,8);sgMark(-37,21,8);sgMark(0,-70,9);sgMark(86,-42,8);sgMark(54,-106,8);
+  sgRect(-84,-190,84,-84);[['Stadtkirche',27,8,9],['Rathaus',-22,10,9],[0,0,60,10],['Gaukler-Platz',44,38,8],['Rathaus',-37,21,8],['Marktstände',-37,21,8],[0,0,-70,9],['Kloster mit Schreibstube',86,-42,8],[0,54,-106,8]].forEach(q=>{const p=nO(q[0],q[1],q[2]);sgMark(p[0],p[1],q[3])});
   /* Stadtviertel: Bürgerhäuser, die zur nächsten Gasse schauen */
-  (function(){const RD=[44,-8,-58];let n=0;
+  (function(){let n=0;
+    /* zuerst Häuserzeilen entlang der Gassen (Giebel zur Gasse), dann Lücken im Raster füllen */
+    const ZO=EXTRAZONEN.filter(e=>!['Fluss','Graben','Bach'].includes(e.name));
+    GASSEN.forEach((g,gi)=>{const q=spl(g,1);for(let i=5;i<q.length-5;i+=8){const A=q[i-2],B=q[i+2],p=q[i],tx=B[0]-A[0],tz=B[1]-A[1],l=Math.hypot(tx,tz)||1;[-1,1].forEach(sd=>{
+      const w=6+((i+gi)%3)*.8,d=5.2+((i*3+gi)%3)*.6,off=1.9+d/2+1.3,jx=p[0]-tz/l*sd*off,jz=p[1]+tx/l*sd*off,m=Math.hypot(w,d)/2;
+      if(!inTown(jx,jz)||Math.abs(jx)>106-m*.7||jz>57-m*.7||jz<-69+m*.7||!thFrei(jx,jz,7.4))return;
+      const rot=Math.atan2(tz/l*sd,-tx/l*sd),c=Math.cos(rot),sn=Math.sin(rot);
+      if([[-w/2,-d/2],[w/2,-d/2],[-w/2,d/2],[w/2,d/2],[0,0]].some(k=>{const x=jx+k[0]*c+k[1]*sn,z=jz-k[0]*sn+k[1]*c;return wegAbstand(x,z)<.5}))return;
+      if(ZO.some(e=>Math.hypot(e.x-jx,e.z-jz)<e.r+m)||colliders.some(o=>Math.hypot(o.x-jx,o.z-jz)<o.r+m+.3)||sperrKaesten.some(o=>Math.hypot(o.x-jx,o.z-jz)<Math.max(o.hb||1,o.ht||1)+m+.3))return;
+      const hh=fachwerk(jx,jz,w,d,rot,{og:((n*7)%5)<3,dach:DACH[n%7],s:Math.abs(jx)>60});thSet(jx,jz);sgMark(jx,jz,m+.6);n++;if(n%8===0){const r=hh.L.P(w*.28,-hh.dO*.16);rauch(scene,r[0],hh.H+hh.hr+1.3,r[1])}})}});
     for(let x=-104;x<=104;x+=9)for(let z=-70;z<=56;z+=8.5){const jx=x+((x*7+z*3)%5)-2,jz=z+((x*5+z*11)%4)-1.5;if(!inTown(jx,jz)||Math.abs(jx)>106||jz>56||jz<-68)continue;
       const w=5.8+((jx*3+jz)%3+3)%3*.9,d=5+((jx+jz*2)%3+3)%3*.7,m=Math.max(w,d)/2+1.2;
       if(!frei(jx,jz)||!frei(jx-m,jz)||!frei(jx+m,jz)||!frei(jx,jz-m)||!frei(jx,jz+m)||!thFrei(jx,jz,9.6))continue;
-      let br=RD[0],bd=1e9;RD.forEach(r=>{const dd=Math.abs(jz-roadZ(jx,r));if(dd<bd){bd=dd;br=r}});const rot=roadZ(jx,br)>jz?0:Math.PI;
+      const wn=wegNah(jx,jz);let rot=wn?Math.atan2(wn[0]-jx,wn[1]-jz):0;rot=Math.round(rot/(Math.PI/4))*(Math.PI/4);
       const hh=fachwerk(jx,jz,w,d,rot,{og:((n*7)%5)<3,dach:DACH[n%7],s:Math.abs(jx)>60});thSet(jx,jz);sgMark(jx,jz,m+.6);n++;if(n%8===0){const q=hh.L.P(w*.28,-hh.dO*.16);rauch(scene,q[0],hh.H+hh.hr+1.3,q[1])}}
     n=0;for(let x=-100;x<=100;x+=14)for(let z=-66;z<=52;z+=12){const jx=x+((x*3+z)%7)-3,jz=z+((x+z*5)%5)-2;if(!inTown(jx,jz)||!frei(jx,jz)||!thFrei(jx,jz,6)||Math.abs(jx-gx(jz))<7)continue;n++;if(n%3===0)baum(jx,jz,n%2?0:5,.8);else if(n%3===1)busch(jx,jz,.9,0x5a8a3a);else {blumeI(jx,jz);blumeI(jx+.8,jz+.4)}thSet(jx,jz)}})();
   /* Straßenlaternen (Fackeln) in der Stadt und an den Wegen */
@@ -1055,7 +1098,7 @@ function etappe4(){
   /* Bewuchs im Land */
   const ausser=(x,z)=>!inTown(x,z)&&!inBurg(x,z);
   /* Alleen am Weg im Süden */
-  for(let z=104;z>88;z-=8){baum(gx(z)+6.4,z,0,1.2);baum(gx(z)-6.4,z-3,0,1.2)}
+  for(let z=104;z>88;z-=8){[[gx(z)+6.4,z],[gx(z)-6.4,z-3]].forEach(q=>{if(wegAbstand(q[0],q[1])>2.5)baum(q[0],q[1],0,1.2)})}
   /* Waldstücke */
   [[-160,-100,16,46],[-166,-165,14,40],[-166,66,10,30],[-165,130,14,34],[160,-100,14,38],[166,-162,14,36],[168,40,10,26],[160,128,16,36],[-120,-186,12,20],[120,-186,12,20],[0,142,10,16]].forEach(w=>{for(let i=0;i<w[3];i++){const a=nr()*6.28,d=Math.sqrt(nr())*w[2],x=w[0]+Math.cos(a)*d,z=w[1]+Math.sin(a)*d;if(!frei(x,z)||!thFrei(x,z,4.6))continue;baum(x,z,[0,2,2,5,1][Math.floor(nr()*5)],.9+nr()*.7);thSet(x,z)}});
   zuf((x,z)=>{if(thFrei(x,z,10)){baum(x,z,[0,5,1][Math.floor(nr()*3)],.9+nr()*.6);thSet(x,z)}},70,ausser);
@@ -1065,24 +1108,24 @@ function etappe4(){
   /* Felder und Weiden im Land (begehbar) */
   [[-130,66,22,12,.1,0],[-96,64,20,12,0,1],[-60,66,16,10,.05,2],[134,100,22,14,.1,0],[-150,94,14,10,0,1],[40,86,18,10,.15,3],[-80,84,18,8,0,1]].forEach(f=>{const c=[[0xdcb94a,0xe6c85c],[0x9ac24a,0xaed25a],[0x6ab04a,0x7ac05a],[0xc8a040,0xd8b44a]][f[5]];if(frei(f[0],f[1])&&frei(f[0]+f[2]/2-2,f[1])&&frei(f[0]-f[2]/2+2,f[1]))acker(f[0],f[1],f[2],f[3],f[4],c)});
   /* Kühe auf der Weide am Fluss (Westen), Zaun mit Lücke */
-  (function(){const cx=-152,cz=44;ringI(cx,cz,8,0,4,0x8a6a42);for(let i=0;i<4;i++){const k=kuh(scene);k.position.set(cx+Math.cos(i*1.7)*3.4,0,cz+Math.sin(i*1.7)*3.4);k.rotation.y=i*1.9;k.scale.setScalar(1.5);lebendig.push({o:k,ph:i});kreis(k.position.x,k.position.z,1.2)}})();
+  (function(){const cx=-152,cz=44;if(wegAbstand(cx,cz)<10||EXTRAZONEN.some(e=>e.r<20&&Math.hypot(e.x-cx,e.z-cz)<e.r+9))return;ringI(cx,cz,8,0,4,0x8a6a42);for(let i=0;i<4;i++){const k=kuh(scene);k.position.set(cx+Math.cos(i*1.7)*3.4,0,cz+Math.sin(i*1.7)*3.4);k.rotation.y=i*1.9;k.scale.setScalar(1.5);lebendig.push({o:k,ph:i});kreis(k.position.x,k.position.z,1.2)}})();
   /* Weiden mit Ziegen im Osten */
-  (function(){const cx=116,cz=70;if(!frei(cx,cz))return;ringI(cx,cz,7,Math.PI,3.6,0x8a6a42);for(let i=0;i<4;i++){const k=ziege(scene);k.position.set(cx+Math.cos(i*1.7)*3,0,cz+Math.sin(i*1.7)*3);k.rotation.y=i*1.9;k.scale.setScalar(1.5);lebendig.push({o:k,ph:i});kreis(k.position.x,k.position.z,.8)}})();
+  (function(){const cx=116,cz=70;if(!frei(cx,cz)||wegAbstand(cx,cz)<9)return;ringI(cx,cz,7,Math.PI,3.6,0x8a6a42);for(let i=0;i<4;i++){const k=ziege(scene);k.position.set(cx+Math.cos(i*1.7)*3,0,cz+Math.sin(i*1.7)*3);k.rotation.y=i*1.9;k.scale.setScalar(1.5);lebendig.push({o:k,ph:i});kreis(k.position.x,k.position.z,.8)}})();
   /* Ufer: Schilf, Weiden, Steine */
   RIO.forEach((q,i)=>{if(i%1!==0)return;[-1,1].forEach(s=>{const z=q[1]+s*(RW/2+1.6);for(let k=0;k<5;k++){const x=q[0]+(k-2)*3.4+nr()*2;const zz=z+s*nr()*1.4;if(Math.abs(x-gx(76))<8||Math.abs(x+137.6)<8||Math.abs(x-139)<8||(x>-135&&x<-114)||(s<0&&x>143&&x<156))continue;for(let m=0;m<4;m++)inst('cyl',x+m*.3,.9,zz,.04,1.8+nr()*.6,.04,0x4a8a3a);if(k===0&&nr()<.5)inst('sph',x+1,.2,zz,.6,.35,.5,0x8d9097)}})});
   [[-60,88],[40,88],[-100,66],[90,88],[-20,66],[60,66]].forEach((p,i)=>{if(frei(p[0],p[1]))baum(p[0],p[1],3,1.4)});
-  /* Kleinteile an den Landstraßen */
-  SEITENWEGE.forEach((r,ri)=>{for(let x=-146;x<=146;x+=17){if(Math.abs(x-gx(r))<12||inTown(x,roadZ(x,r)))continue;const z=roadZ(x,r),side=((Math.round(x/17)+ri)%2)?1:-1,zz=z+side*4.4;if(!frei(x,zz)&&!sgFrei(x,zz+side*3))continue;const f=Math.round(x/17+ri*3)%8;
-    if(f===0)bank(x,zz,side>0?Math.PI:0);else if(f===1)fassI(x,zz,1);else if(f===2)kistenI(x,zz,3);else if(f===3)heuI(x,zz);else if(f===4)holzstapel(x,zz,.4);else if(f===5)fackel(x,zz,3.6);else if(f===6)karren(x,zz,side*1.2,'heu');else{kuebel(x,zz)}}});
-  /* Ringwege: Bänke, Wegkreuze, Fackeln */
-  [[-137,1],[137,-1]].forEach(rw=>{for(let z=90;z>-174;z-=19){const x=rw[0]+rw[1]*(-3.6)+Math.sin(z*.04)*3,f=Math.round(z/19)%4;if((z>62&&z<90)||(x>0&&z>40&&z<=62)||EXTRAZONEN.some(e=>e.r<20&&Math.hypot(x-e.x,z-e.z)<e.r+3)||inTown(x,z))continue;if(f===0)bankW(x,z,rw[1]>0?Math.PI/2:-Math.PI/2);else if(f===1)fackel(x,z,3.6);else if(f===2)fassI(x,z,1);else heuI(x,z)}});
+  /* Kleinteile an den Rundwegen draußen: Bänke, Fässer, Kisten, Heu, Holz, Fackeln, Karren, Wegkreuze */
+  (function(){let n=0;RINGE.forEach((r,ri)=>{const q=spl(r,1.5);for(let i=8;i<q.length-8;i+=12){const A=q[i-2],B=q[i+2],p=q[i],tx=B[0]-A[0],tz=B[1]-A[1],l=Math.hypot(tx,tz)||1,sd=n%2?1:-1,x=p[0]-tz/l*sd*3.9,z=p[1]+tx/l*sd*3.9;n++;
+    if(inTown(x,z)||inBurg(x,z)||Math.hypot(x,z-120)<20||Math.abs(z-(76+4*Math.sin(x*.035)))<RW/2+4||wegAbstand(x,z)<1.6||!sgFrei(x,z)||EXTRAZONEN.some(e=>e.r<20&&Math.hypot(x-e.x,z-e.z)<e.r+2)||colliders.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+1.2))continue;
+    const f=(n*5+ri)%9,rot=Math.atan2(-sd*tz,sd*tx);
+    if(f===0)bank(x,z,Math.atan2(p[0]-x,p[1]-z)+Math.PI);else if(f===1)fassI(x,z,1);else if(f===2)kistenI(x,z,3);else if(f===3)heuI(x,z);else if(f===4)holzstapel(x,z,rot);else if(f===5||f===7)fackel(x,z,3.6);else if(f===6)karren(x,z,rot,'heu');else kuebel(x,z);sgMark(x,z,1.5)}})})();
   /* Gruppen von Schafen (frei) auf der Wiese im Süden */
   [[-20,138],[24,138]].forEach(p=>{for(let i=0;i<3;i++){const s=schaf(scene);s.position.set(p[0]+Math.cos(i*2.1)*3,0,p[1]+Math.sin(i*2.1)*2.4);s.rotation.y=i*1.7;s.scale.setScalar(1.55);lebendig.push({o:s,ph:i});kreis(s.position.x,s.position.z,.9)}});
   /* Burg: Nebengebäude, Hecken, Kleinteile im Hof */
   [[-26,-160,8,6,0],[26,-166,8,6,Math.PI],[-62,-100,6,5,.3],[62,-130,6,5,-1.57],[-62,-128,6,5,1.57]].forEach((p,i)=>fachwerk(p[0],p[1],p[2],p[3],p[4],{og:i%2===0,dach:0x8a5a3a,wand:0xd8d0c0,s:true}));
   [[-30,-128],[-34,-100],[30,-170],[-16,-170],[60,-172],[-60,-172],[28,-128]].forEach((p,i)=>{if(i%2)kistenI(p[0],p[1],3);else fassI(p[0],p[1],1);});
   [[165,100,14],[110,-100,13],[120,-118,9],[150,0,13],[-150,-10,8]].forEach((w,i)=>{wiese(w[0],w[1],w[2],55,.45);for(let k=0;k<5;k++){const a=k*1.3+i,x=w[0]+Math.cos(a)*w[2]*.6,z=w[1]+Math.sin(a)*w[2]*.6;if(!frei(x,z))continue;if(k%2)heuI(x,z,.9);else busch(x,z,1,0x5a8a3a);if(k===3)steinhaufen(x+2,z,1)}});
-  [[-90,-8],[-96,-12],[-84,-4]].forEach((p,i)=>{if(i===0){fassI(p[0],p[1],1);fassI(p[0]+1.2,p[1]+.4,1)}else if(i===1)kistenI(p[0],p[1],3);else karren(p[0],-1,.5,'kohl')});for(let i=0;i<4;i++){const h=huhn(scene);h.position.set(-92+i*1.4,0,-9+(i%2));h.rotation.y=i*1.7;h.scale.setScalar(1.3);lebendig.push({o:h,ph:i});kreis(h.position.x,h.position.z,.35)}[[-94,-2],[-86,-12]].forEach((p,i)=>{inst('box',p[0],.4,p[1],1.4,.5,.6,0x7a4a2e);inst('blm',p[0],.8,p[1],.4,.35,.35,[0xe0504a,0xf47ab0][i])});
+  [[-90,-8],[-96,-12],[-84,-4]].forEach((p,i)=>{if(i===0){fassI(p[0],p[1],1);fassI(p[0]+1.2,p[1]+.4,1)}else if(i===1)kistenI(p[0],p[1],3);else {if(wegAbstand(p[0],-1)>3)karren(p[0],-1,.5,'kohl')}});for(let i=0;i<4;i++){const h=huhn(scene);h.position.set(-92+i*1.4,0,-9+(i%2));h.rotation.y=i*1.7;h.scale.setScalar(1.3);lebendig.push({o:h,ph:i});kreis(h.position.x,h.position.z,.35)}[[-94,-2],[-86,-12]].forEach((p,i)=>{inst('box',p[0],.4,p[1],1.4,.5,.6,0x7a4a2e);inst('blm',p[0],.8,p[1],.4,.35,.35,[0xe0504a,0xf47ab0][i])});
   fassI(20,-161,1);kistenI(23,-159,3);heuI(17,-163,1);fassI(9,121,1);kistenI(-9,122,2);heuI(12,123,.9);
   /* Kleine Hügel mit Bäumen vor der Welt, damit die Ränder lebendig wirken */
   [[-172,100,9,8],[172,90,10,9],[-172,-10,10,9],[172,-20,9,8],[-172,-120,10,9],[172,-130,10,10]].forEach((h,i)=>{huegel(h[0],h[1],h[2],h[3],i);kreis(h[0],h[1],h[2]*.85)})}
@@ -1103,19 +1146,19 @@ function etappe5(){
   [[-80,40,50,22,0,.12],[80,-40,56,24,2,.1],[0,-120,60,26,4,.09],[-110,-100,40,20,1,.13]].forEach(a=>falkeFlug(a[0],a[1],a[2],a[3],a[4],a[5],1.9));
   /* ---- Wege für Spaziergänger ---- */
   const sp=(pts,f)=>spl(pts,2.5).filter(f),hw=z0=>sp(Array.from({length:40},(_,i)=>[gx(140-i*10),140-i*10]),q=>q[1]<=z0[0]&&q[1]>=z0[1]),rd=(r,x0,x1)=>sp(strasse(r,x0,x1),q=>q[0]>=x0&&q[0]<=x1);
-  const rW=spl([[-136,94],[-140,60],[-134,20],[-138,-20],[-134,-58],[-140,-84],[-138,-110],[-142,-150],[-138,-176]],2.5),rO=spl([[136,94],[140,62],[134,20],[138,-20],[134,-58],[140,-84],[138,-110],[142,-150],[138,-176]],2.5);
-  const routen=[[hw([132,90]),1.2],[hw([70,30]),1.2],[hw([54,-6]),1.2],[hw([-6,-40]),1.2],[hw([-40,-72]),1.2],[hw([-100,-130]),1.2],[hw([-130,-176]),1.2],[rd(94,-130,-14),1.3],[rd(94,14,130),1.3],[rd(44,-104,-14),1.3],[rd(44,14,104),1.3],[rd(-8,-104,-14),1.3],[rd(-8,14,104),1.3],[rd(-58,-104,-14),1.3],[rd(-58,14,104),1.3],[rd(-80,-130,-14),1.3],[rd(-80,14,130),1.3],[rW,1.1],[rO,1.1],[rd(44,-146,-116),1.2],[rd(-8,116,146),1.2]];
+  /* Spaziergänger auf Gassen und Rundwegen (nicht auf Brücken und durch Tore pendeln: Stücke reichen bis an die Tore) */
+  const routen=[[hw([132,90]),1.2],[hw([70,30]),1.2],[hw([54,-6]),1.2],[hw([-6,-40]),1.2],[hw([-40,-72]),1.2],[hw([-100,-130]),1.2],[hw([-130,-176]),1.2]].concat(GASSEN.map(g=>[spl(g,2.5),1.3]),RINGE.map(g=>[spl(g,2.5).filter(q=>Math.abs(q[1]-(76+4*Math.sin(q[0]*.035)))>RW/2+1),1.2]));
   let k=0;routen.forEach((r,i)=>{if(r[0].length<4)return;const B=pendel(r[0],r[1]);const anz=i<7?2:(i%3?1:2);for(let j=0;j<anz;j++){lauf(B,2+((k+j)%3)*.4,j*2.1+i,k*5+j*3+i);k++}});
   /* Mönche im Kloster, Handwerker unterwegs, Wachen am Burgtor ohne Waffen */
-  lauf(pendel(spl([[80,-46],[96,-46],[96,-54],[80,-54]],1.5),1),1.1,0,2);
+  lauf(pendel(spl([[80,-46],[96,-46],[96,-54],[80,-54]].map(q=>nO('Kloster mit Schreibstube',q[0],q[1])),1.5),1),1.1,0,2);
   /* Kutschen und Karren auf den Straßen */
-  [[rd(94,-130,130),'heu',pferd1,3.4],[rd(44,-100,100),'kohl',pferd4,3.2],[rd(-80,-130,130),'faesser',pferd2,3.6],[hw([132,106]),'faesser',pferd3,3.2]].forEach((q,i)=>{if(q[0].length<4)return;const B=pendel(q[0],2.2),g=kutsche(scene,q[1],q[2]);fahren(g,B,q[3],i*20)});
+  [[spl(RINGE[1],2.5),'heu',pferd1,3.4],[spl(RINGE[3],2.5),'kohl',pferd4,3.2],[spl(RINGE[8],2.5),'faesser',pferd2,3.6],[hw([132,106]),'faesser',pferd3,3.2]].forEach((q,i)=>{if(q[0].length<4)return;const B=pendel(q[0],2.2),g=kutsche(scene,q[1],q[2]);fahren(g,B,q[3],i*20)});
   /* Kähne auf dem Fluss */
   [[0x8a5a32,0x3a5ea8,-104,-68,1.4,0],[0x6a8a9a,0xc03a3a,22,62,1.6,30],[0x8a4a2e,0xe8b830,76,127,1.5,10],[0x8a5a32,0x3a8a4a,-56,-16,1.3,50]].forEach((q,i)=>{/* Kähne wenden vor den Brücken und Stegen */const s=spl([q[2],(q[2]+q[3])/2,q[3]].map(x=>[x,76+4*Math.sin(x*.035)]),2),B=pendel(s,1.7),g=kahnM(scene,q[0],q[1]);g.userData.anim=t=>{g.position.y=.05+Math.sin(t*1.4+i)*.07;g.rotation.z=Math.sin(t*1.1+i)*.04};fahren(g,B,q[4],q[5])});
   /* Enten und Gänse auf Fluss und Mühlbach */
   for(let i=0;i<8;i++){const d=(i%3?ente:gans)(scene),q=[[-165,6],[-95,13],[-70,16],[-35,16],[-13,12],[45,16],[90,16],[162,10]][i],x0=q[0],z0=76+4*Math.sin(x0*.035)+(i%2?2:-2);d.scale.setScalar(i%3?1.3:1.3);d.userData.keep=1;lebendig.push({o:{userData:{anim:t=>{d.position.set(x0+Math.sin(t*.12+i)*q[1],.12,z0+Math.sin(t*.3+i)*.7);d.rotation.y=Math.cos(t*.12+i)>0?0:Math.PI}}},ph:0})}
   /* Hunde und Katzen in der Stadt */
-  streif(hundM,pendel(rd(-8,-100,-20),.8),2.2,0,1.2);streif(hundM,pendel(rd(44,20,100),.8),2.2,5,1.2);streif(hundM,pendel(rd(94,20,100),.8),2.2,8,1.2);
+  streif(hundM,pendel(spl(GASSEN[2],2.5),.8),2.2,0,1.2);streif(hundM,pendel(spl(GASSEN[8],2.5),.8),2.2,5,1.2);streif(hundM,pendel(spl(GASSEN[12],2.5),.8),2.2,8,1.2);
   /* Schmetterlinge, Libellen am Fluss */
   [[-100,100,0xf6d030],[-70,70,0xf08a2a],[-20,110,0xffffff],[40,100,0xf6d030],[100,90,0xf08a2a],[-130,30,0xffffff],[130,-30,0xf6d030],[-130,-80,0xf08a2a],[130,-100,0xffffff],[-30,70,0xf47ab0],[70,66,0xf6d030],[-160,0,0xffffff]].forEach((f,i)=>{falter(f[0],f[1],5,1.5+(i%3)*.4,i*1.7,f[2]);if(i%3===0)falter(f[0]+3,f[1]-2,4,1.9,i+1,0xf47ab0)});
   for(let i=0;i<4;i++)libelle(-100+i*55,76+4*Math.sin((-100+i*55)*.035)+(i%2?6:-6),4,1.3+i*.3,i*2,[0x2a5ac8,0x1a9a6a,0xc0302a,0x2a5ac8][i])}
@@ -1131,12 +1174,12 @@ gSph.copy(new THREE.SphereGeometry(1,8,5));gCyl.copy(new THREE.CylinderGeometry(
 NEBEL_TAG.set(0xdcecf7);
 etappe1();
 kulisse();
-ort27();ort29();ort30();ort31();ort32();
-ort11();ort28();ort36();ort37();ort35();
-ort17();ort16();ort18();ort15();ort13();ort12();ort14();
-ort19();ort20();ort21();ort22();ort23();ort24();ort25();ort26();ort34();ort33();
+amOrt('Windmühle und Getreidefeld',ort27);ort29();amOrt('Bauerndorf',ort30);amOrt('Weinberg und Obstgarten',ort31);amOrt('Schäfer mit Schafweide',ort32);
+ort11();ort28();amOrt('Pilger-Rastplatz mit Kreuz',ort36);amOrt('Mittelalter-Spielplatz',ort37);amOrt('Kräuterfrau am Waldrand',ort35);
+amOrt('Waschbrunnen mit Waschfrauen',ort17);amOrt('Marktstände',ort16);amOrt('Gaukler-Platz',ort18);amOrt('Gasthaus „Zum Bären“',ort15);amOrt('Rathaus',ort13);ort12();amOrt('Stadtkirche',ort14);
+amOrt('Schmiede',ort19);amOrt('Bäckerei',ort20);amOrt('Töpferei',ort21);amOrt('Weberei und Färberei',ort22);amOrt('Schusterei und Gerberei',ort23);amOrt('Zimmerei und Holzfällerplatz',ort24);amOrt('Apotheke und Kräuterhaus',ort25);amOrt('Glockengießerei',ort26);amOrt('Spielleute-Bühne',ort34);amOrt('Kloster mit Schreibstube',ort33);
 ort1();ort2();ort3();ort4();ort5();ort6();ort7();ort8();ort9();
-ort10();ort38();
+amOrt('Turnierplatz',ort10);amOrt('Ritter-Zeltlager',ort38);
 etappe4();
 etappe5();
 instFlush();
