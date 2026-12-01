@@ -9,31 +9,31 @@ const VERTEXFARBEN=true,MERGEZELLE=85,FERNBESUCHER=65,FERNLEBEN=95;
 const ZOOMMAX=45;
 /* Sammelstücke: mögliche Verstecke der 5 Edelsteine (abseits der Wege, in Ecken). Gefunden und geprüft mit werkzeuge/_verstecke.js; die Engine lost je Spiel 5 aus. */
 const SAMMELPOOL=[
-  {x:-79,z:110,ort:'Wetterstation'},
-  {x:80,z:-181,ort:'Pilzlichtung'},
-  {x:-140,z:-121,ort:'Sumpf'},
-  {x:158,z:24,ort:'Kakaoplantage'},
-  {x:-36,z:-23,ort:'Faultier-Allee'},
-  {x:46,z:65,ort:'Käferwiese'},
-  {x:161,z:-96,ort:'Wasserfall mit Becken'},
-  {x:-28,z:-132,ort:'Baumkronenpfad-Turm'},
-  {x:59,z:-70,ort:'Piranha-Steg'},
-  {x:-118,z:25,ort:'Tukan-Wald'},
+  {x:-144,z:109,ort:'Forscherlager'},
+  {x:122,z:-129,ort:'Baumhausdorf'},
+  {x:126,z:112,ort:'Bananen und Kautschuk'},
+  {x:-114,z:-138,ort:'Sumpf'},
+  {x:-19,z:-6,ort:'Faultier-Allee'},
   {x:-16,z:137,ort:'Eingangstor'},
-  {x:-130,z:-41,ort:'Brüllaffen-Bäume'},
-  {x:-83,z:-97,ort:'Krokodilfluss'},
-  {x:87,z:110,ort:'Schmetterlingshaus'},
-  {x:132,z:-26,ort:'Wildkamera-Station'},
-  {x:119,z:-127,ort:'Baumhausdorf'},
-  {x:-56,z:67,ort:'Blattschneiderameisen-Straße'},
-  {x:132,z:65,ort:'Dorf der Waldbewohner'},
-  {x:-50,z:-174,ort:'Regenbogenlichtung'},
-  {x:-110,z:76,ort:'Baumfrosch-Teich'},
-  {x:81,z:-38,ort:'Ameisenbär-Pfad'},
-  {x:113,z:26,ort:'Kolibri-Blüten'},
-  {x:-78,z:-32,ort:'Kapuzineräffchen'},
-  {x:31,z:104,ort:'Orchideengarten'},
-  {x:-61,z:8,ort:'Papageienfelsen'}
+  {x:-134,z:-16,ort:'Brüllaffen-Bäume'},
+  {x:124,z:-33,ort:'Wildkamera-Station'},
+  {x:-27,z:-135,ort:'Baumkronenpfad-Turm'},
+  {x:41,z:74,ort:'Käferwiese'},
+  {x:49,z:-68,ort:'Piranha-Steg'},
+  {x:52,z:-149,ort:'Kapok-Riesenbaum'},
+  {x:-43,z:60,ort:'Blattschneiderameisen-Straße'},
+  {x:99,z:32,ort:'Kolibri-Blüten'},
+  {x:-50,z:-77,ort:'Kanu-Anleger'},
+  {x:-133,z:-81,ort:'Hängebrücken'},
+  {x:-66,z:107,ort:'Wetterstation'},
+  {x:27,z:10,ort:'Baumschule'},
+  {x:143,z:26,ort:'Kakaoplantage'},
+  {x:140,z:-74,ort:'Wasserfall mit Becken'},
+  {x:-92,z:-29,ort:'Kapuzineräffchen'},
+  {x:-72,z:-126,ort:'Tempelruine'},
+  {x:-116,z:77,ort:'Baumfrosch-Teich'},
+  {x:60,z:-27,ort:'Tapir-Lichtung'},
+  {x:-106,z:13,ort:'Tukan-Wald'}
 ];
 const BEREICHE={
   eingang:{name:'Eingangstor',x:0,z:134,plaetze:[]}
@@ -43,28 +43,51 @@ const RW=12;
 const RIO=spl([[150,-84],[134,-82],[114,-84],[96,-88],[78,-87],[58,-83],[40,-81],[22,-82],[4,-85],[-14,-88],[-34,-88],[-54,-85],[-74,-82],[-94,-84],[-114,-88],[-134,-90],[-154,-88],[-184,-85]],2);
 const KARTENFLUSS={pts:RIO,w:RW};
 function rioZ(x){let b=0,bd=1e9;for(let i=0;i<RIO.length;i++){const d=Math.abs(RIO[i][0]-x);if(d<bd){bd=d;b=i}}return RIO[b][1]}
-/* 37 Orte (dazu der Eingang) und Wasserflächen (Namen 'Fluss' kommen oft vor und zählen nicht als Ort, halten nur die Rätsel aus dem Wasser) */
+/* 37 Orte (dazu der Eingang), verschlungenes Wegenetz (01.12.2026, Entwurf entwuerfe/regenwald-karte.py); die Orte am Rio bleiben an ihrem Platz. und Wasserflächen (Namen 'Fluss' kommen oft vor und zählen nicht als Ort, halten nur die Rätsel aus dem Wasser) */
 const EXTRAZONEN=[
-  {name:'Forscherlager',x:-128,z:104,r:12},{name:'Wetterstation',x:-84,z:106,r:11},{name:'Heilpflanzengarten',x:-34,z:106,r:12},{name:'Orchideengarten',x:40,z:106,r:11},{name:'Schmetterlingshaus',x:100,z:104,r:14},{name:'Bananen und Kautschuk',x:148,z:104,r:12},
-  {name:'Baumfrosch-Teich',x:-116,z:68,r:12},{name:'Blattschneiderameisen-Straße',x:-62,z:68,r:12},{name:'Käferwiese',x:36,z:68,r:12},{name:'Chamäleon-Busch',x:98,z:70,r:11},{name:'Dorf der Waldbewohner',x:146,z:64,r:16},
-  {name:'Tukan-Wald',x:-110,z:22,r:14},{name:'Papageienfelsen',x:-56,z:22,r:12},{name:'Baumschule',x:50,z:22,r:13},{name:'Kolibri-Blüten',x:106,z:20,r:13},{name:'Kakaoplantage',x:148,z:18,r:14},
-  {name:'Brüllaffen-Bäume',x:-122,z:-30,r:13},{name:'Kapuzineräffchen',x:-84,z:-30,r:12},{name:'Faultier-Allee',x:-44,z:-30,r:12},{name:'Tapir-Lichtung',x:40,z:-30,r:12},{name:'Ameisenbär-Pfad',x:84,z:-30,r:12},{name:'Wildkamera-Station',x:126,z:-30,r:12},
+  {name:'Forscherlager',x:-130,z:105,r:12},{name:'Wetterstation',x:-70,z:105,r:11},{name:'Heilpflanzengarten',x:-33,z:112,r:12},{name:'Orchideengarten',x:29,z:109,r:11},{name:'Schmetterlingshaus',x:104,z:111,r:14},{name:'Bananen und Kautschuk',x:135,z:103,r:12},
+  {name:'Baumfrosch-Teich',x:-129,z:75,r:12},{name:'Blattschneiderameisen-Straße',x:-56,z:57,r:12},{name:'Käferwiese',x:51,z:79,r:12},{name:'Chamäleon-Busch',x:103,z:73,r:11},{name:'Dorf der Waldbewohner',x:135,z:57,r:16},
+  {name:'Tukan-Wald',x:-109,z:11,r:14},{name:'Papageienfelsen',x:-66,z:16,r:12},{name:'Baumschule',x:35,z:21,r:13},{name:'Kolibri-Blüten',x:104,z:28,r:13},{name:'Kakaoplantage',x:149,z:21,r:14},
+  {name:'Brüllaffen-Bäume',x:-122,z:-26,r:13},{name:'Kapuzineräffchen',x:-85,z:-33,r:12},{name:'Faultier-Allee',x:-28,z:-18,r:12},{name:'Tapir-Lichtung',x:51,z:-25,r:12},{name:'Ameisenbär-Pfad',x:78,z:-36,r:12},{name:'Wildkamera-Station',x:117,z:-37,r:12},
   {name:'Wasserschwein-Ufer',x:-108,z:rioZ(-108)+15,r:11},{name:'Kanu-Anleger',x:-58,z:rioZ(-58)+15,r:10},{name:'Piranha-Steg',x:50,z:rioZ(50)+15,r:10},{name:'Flussdelfin-Bucht',x:106,z:rioZ(106)-1,r:16},{name:'Wasserfall mit Becken',x:152,z:-84,r:13},
   {name:'Krokodilfluss',x:-76,z:rioZ(-76)-15,r:11},{name:'Hängebrücken',x:-148,z:rioZ(-148),r:14},
-  {name:'Sumpf',x:-136,z:-134,r:15},{name:'Jaguar-Felsen',x:-96,z:-134,r:12},{name:'Tempelruine',x:-56,z:-134,r:14},{name:'Baumkronenpfad-Turm',x:-22,z:-134,r:10},{name:'Kapok-Riesenbaum',x:44,z:-134,r:14},{name:'Baumhausdorf',x:114,z:-134,r:15},
-  {name:'Pilzlichtung',x:76,z:-172,r:12},{name:'Regenbogenlichtung',x:-60,z:-172,r:16}
+  {name:'Sumpf',x:-127,z:-136,r:15},{name:'Jaguar-Felsen',x:-93,z:-138,r:12},{name:'Tempelruine',x:-65,z:-133,r:14},{name:'Baumkronenpfad-Turm',x:-21,z:-139,r:10},{name:'Kapok-Riesenbaum',x:57,z:-133,r:14},{name:'Baumhausdorf',x:129,z:-136,r:15},
+  {name:'Pilzlichtung',x:65,z:-157,r:12},{name:'Regenbogenlichtung',x:-50,z:-157,r:16}
 ];
 /* Wasserflächen (Kreise): Becken, Bucht, Teiche, Fluss. Alles Feste im Wasser sperrt die Figur. */
-const WS=[[152,-84,12],[106,-84,17],[-116,68,7.5]];
+const WS=[[152,-84,12],[106,-84,17],[-129,75,7.5]];
 for(let i=0;i<RIO.length;i+=4)EXTRAZONEN.push({name:'Fluss',x:RIO[i][0],z:RIO[i][1],r:6});
-const SEITENWEGE=[94,44,-8,-58,-110,-160];
-const WEGBOGEN=11;
+const SEITENWEGE=[94,44,-8,-58,-110,-160];/* nur noch für die Eingangsseite der Orte an ihrer alten Lage (zone) */
+const WEGBOGEN=0;
+/* Wegenetz (Stücke über den drei Brücken liegen genau auf der Brückenachse): Hauptweg (über die Holzbrücke bei x 3), Rundwege (über die Hängebrücken bei x -148 und 78), Stichwege zu den Orten */
+const HAUPTP=[[0,148],[0,122],[0,104],[10,88],[4,70],[-10,54],[-6,36],[8,18],[2,0],[-10,-18],[-6,-38],[2,-56],[-1,-67.6],[-0.3,-71.5],[2.2,-85.3],[4.7,-99.1],[5.4,-103],[-4,-114],[4,-132],[-6,-150],[2,-168],[0,-190]];
+const RINGE=[[[0,104],[-20,96],[-46,100],[-72,92],[-100,98],[-128,90],[-154,86],[-162,62],[-152,40],[-128,44],[-104,40],[-84,48],[-60,42],[-36,48],[-10,54]],[[-152,40],[-162,16],[-156,-6],[-162,-30],[-150,-50],[-128,-46],[-106,-52],[-84,-46],[-66,-54],[-44,-48],[-24,-54],[-6,-38]],[[-84,48],[-80,24],[-84,0],[-70,-8],[-46,-2],[-24,6],[2,0]],[[-150,-50],[-145.5,-70.8],[-146,-74.8],[-147.8,-88.7],[-149.6,-102.6],[-150.1,-106.6],[-148,-112]],[[0,104],[22,96],[48,100],[72,92],[100,96],[126,90],[154,88],[164,64],[156,42],[134,40],[112,46],[90,40],[70,48],[46,44],[22,50],[-6,36]],[[156,42],[166,18],[160,-6],[166,-30],[154,-52],[132,-46],[110,-54],[92,-46],[78,-56]],[[78,-56],[58,-48],[36,-52],[18,-44],[-6,-38]],[[90,40],[84,18],[80,0],[62,-8],[40,0],[20,-6],[2,0]],[[78,-56],[80.4,-69.1],[79.9,-73.1],[78,-87],[76.1,-100.9],[75.6,-104.9]],[[5.4,-103],[-16,-106],[-40,-114],[-62,-118],[-88,-116],[-112,-114],[-132,-116],[-148,-112],[-160,-130],[-156,-154],[-140,-170],[-118,-162],[-96,-172],[-78,-164],[-40,-178],[-20,-170],[0,-176]],[[-40,-114],[-40,-140],[-30,-158],[-20,-170]],[[-88,-116],[-80,-140],[-96,-172]],[[5.4,-103],[24,-106],[50,-108],[75.6,-104.9],[102,-110],[128,-112],[150,-108],[162,-128],[158,-152],[140,-168],[112,-162],[94,-176],[60,-170],[36,-178],[0,-176]],[[75.6,-104.9],[82,-122],[98,-142],[100,-158],[94,-176]]];
+const STICH=[[[-126.1,90.5],[-126.5,93.2],[-129.5,100.0]],[[-66.3,93.0],[-67.4,93.8],[-70.4,100.2]],[[-32.6,98.0],[-32.7,99.5],[-32.7,106.3]],[[29.2,96.6],[29.0,97.9],[29.0,104.3]],[[103.8,95.6],[104.2,97.1],[104.2,104.7]],[[138.8,90.0],[137.8,90.9],[134.8,97.7]],[[-128.0,44.0],[-125.1,53.8],[-129.1,63.2],[-129.1,70.0]],[[-54.9,42.5],[-55.8,44.8],[-55.8,51.6]],[[60.0,46.6],[53.5,55.8],[54.4,67.0],[51.4,73.8]],[[109.4,94.4],[105.8,89.9],[105.9,84.1],[102.9,77.7]],[[135.6,39.8],[135.5,41.2],[135.5,49.6]],[[-107.2,40.0],[-110.8,33.0],[-109.1,25.3],[-109.1,17.7]],[[-80.2,27.6],[-74.5,25.8],[-68.9,28.0],[-65.9,21.2]],[[39.3,45.6],[35.1,40.6],[35.0,34.2],[35.0,27.0]],[[100.9,42.9],[101.1,41.3],[104.1,34.1]],[[147.6,39.3],[148.6,35.3],[148.6,27.7]],[[-156.1,-7.7],[-139.9,-6.4],[-125.0,-13.1],[-122.0,-20.3]],[[-78.8,-5.9],[-84.7,-12.0],[-85.3,-20.5],[-85.3,-27.3]],[[-32.1,4.1],[-28.3,-0.2],[-28.1,-5.9],[-28.1,-12.7]],[[55.9,-6.5],[53.9,-12.8],[50.9,-19.6]],[[70.7,-6.2],[77.7,-13.9],[78.1,-24.3],[78.1,-31.1]],[[99.2,-49.0],[103.4,-34.8],[114.3,-24.8],[117.3,-31.6]],[[-107.6,-51.9],[-108,-60.7],[-108,-67.1]],[[-61.5,-53.4],[-61,-58.6],[-58,-64.6]],[[45.3,-50.5],[47,-56.5],[50,-62.5]],[[116.0,-52.5],[109,-57],[106,-61],[106,-63]],[[151.4,-52.5],[150,-60],[152,-66],[152,-68]],[[-76.8,-117.2],[-76,-108.3],[-76,-101.9]],[[-130.7,-116.0],[-130.5,-121.6],[-127.5,-129.6]],[[-95,-115.6],[-95.5,-121],[-95,-127],[-94,-132]],[[-62.0,-118.0],[-62.5,-118.9],[-65.5,-126.5]],[[-27.8,-110.2],[-23.8,-115.8],[-24.3,-122.7],[-21.3,-131.5]],[[53.9,-107.2],[57.5,-112.8],[56.7,-119.4],[56.7,-127.0]],[[128.0,-112.0],[126.9,-117.1],[129.4,-121.7],[129.4,-129.7]],[[87.4,-129.5],[78.3,-140.4],[64.8,-144.8],[64.8,-151.6]],[[-40.0,-140.0],[-45.4,-139.0],[-50.2,-141.6],[-50.2,-150.0]]];
+const NETZ=[{s:spl(HAUPTP,1.5),w:5}].concat(RINGE.map(r=>({s:spl(r,1.5),w:3.8})),STICH.map(r=>({s:spl(r,1.5),w:3})));
+const RASTER=new Map();NETZ.forEach(q=>q.s.forEach(p=>{const k=Math.floor(p[0]/10)+'|'+Math.floor(p[1]/10);if(!RASTER.has(k))RASTER.set(k,[]);RASTER.get(k).push([p[0],p[1],q.w])}));
+function wegAbstand(x,z){let m=20;const i=Math.floor(x/10),j=Math.floor(z/10);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const l=RASTER.get((i+a)+'|'+(j+b));if(l)for(const p of l){const d=Math.hypot(p[0]-x,p[1]-z)-p[2]/2;if(d<m)m=d}}return m}
+/* alte Lage der Orte (Schachbrett): sie werden dort gebaut und als Ganzes verschoben, Eingangsseite bleibt */
+const ALTPOS={"Forscherlager":[-128,104],"Wetterstation":[-84,106],"Heilpflanzengarten":[-34,106],"Orchideengarten":[40,106],"Schmetterlingshaus":[100,104],"Bananen und Kautschuk":[148,104],"Baumfrosch-Teich":[-116,68],"Blattschneiderameisen-Straße":[-62,68],"Käferwiese":[36,68],"Chamäleon-Busch":[98,70],"Dorf der Waldbewohner":[146,64],"Tukan-Wald":[-110,22],"Papageienfelsen":[-56,22],"Baumschule":[50,22],"Kolibri-Blüten":[106,20],"Kakaoplantage":[148,18],"Brüllaffen-Bäume":[-122,-30],"Kapuzineräffchen":[-84,-30],"Faultier-Allee":[-44,-30],"Tapir-Lichtung":[40,-30],"Ameisenbär-Pfad":[84,-30],"Wildkamera-Station":[126,-30],"Sumpf":[-136,-134],"Jaguar-Felsen":[-96,-134],"Tempelruine":[-56,-134],"Baumkronenpfad-Turm":[-22,-134],"Kapok-Riesenbaum":[44,-134],"Baumhausdorf":[114,-134],"Pilzlichtung":[76,-172],"Regenbogenlichtung":[-60,-172]};
+let OFF=[0,0];
 const GRENZE={x0:-180,x1:180,z0:-236,z1:148};
 const TORZ=-190, FEST={x:0,z:-212};
 let FARBEN,WASSER,ausgang;
-const BPTS=[[0,128],[0,100],[0,60],[0,20],[0,-20]];
+const BWEG=34;
+const BPTS=[];NETZ.forEach(q=>{for(let i=4;i<q.s.length-2;i+=9)if(q.s[i][1]>TORZ+3&&q.s[i][1]<GRENZE.z1-3&&Math.abs(q.s[i][1]-rioZ(q.s[i][0]))>RW/2+2)BPTS.push([q.s[i][0],q.s[i][1]])});
 const BLF=[0xe0302a,0xf59e3f,0xffd45e,0xf47ab0,0xb06ae0,0xffffff];
 const ZN=n=>EXTRAZONEN.find(e=>e.name===n);
+function versetzt(dx,dz,fn){const n0=scene.children.length,l0=lebendig.length,c0=colliders.length,li=sperrLinien.length,ka=sperrKaesten.length,w0=WEGE.length,ws0=WS.length,ir={};for(const k in IR)ir[k]=IR[k].length;fn();
+  for(let i=w0;i<WEGE.length;i++)WEGE[i]=WEGE[i].map(p=>[p[0]+dx,p[1]+dz]);
+  for(let i=ws0;i<WS.length;i++){WS[i][0]+=dx;WS[i][1]+=dz}
+  const N=scene.children.slice(n0);N.forEach(o=>{o.position.x+=dx;o.position.z+=dz});
+  for(const k in IR)for(let i=ir[k]||0;i<IR[k].length;i++){IR[k][i][0]+=dx;IR[k][i][2]+=dz}
+  for(let i=c0;i<colliders.length;i++){colliders[i].x+=dx;colliders[i].z+=dz}
+  for(let i=li;i<sperrLinien.length;i++){const q=sperrLinien[i];q.x1+=dx;q.x2+=dx;q.z1+=dz;q.z2+=dz}
+  for(let i=ka;i<sperrKaesten.length;i++){sperrKaesten[i].x+=dx;sperrKaesten[i].z+=dz}
+  const beweglich=N.filter(o=>o.userData.keep);
+  lebendig.slice(l0).forEach(e=>{const o=e.o,alt=o.userData&&o.userData.anim;if(!alt)return;const L=o.isObject3D?(N.indexOf(o)>=0?[o]:[]):beweglich;if(!L.length)return;
+    o.userData.anim=function(t){L.forEach(q=>{q.position.x-=dx;q.position.z-=dz});alt.apply(this,arguments);L.forEach(q=>{q.position.x+=dx;q.position.z+=dz})}})}
+function amOrt(n,fn){const e=ZN(n),a=ALTPOS[n];if(!a)return fn();const nx=e.x,nz=e.z;e.x=a[0];e.z=a[1];OFF=[nx-a[0],nz-a[1]];versetzt(OFF[0],OFF[1],fn);e.x=nx;e.z=nz;OFF=[0,0]}
 const HZ=0x9a6a3a,HD=0x6a4220,HW=0xa8743f;
 function pfad(x1,z1,x2,z2,w,farbe){weg(wellen(x1,z1,x2,z2),w,farbe)}
 const gDisc=new THREE.CylinderGeometry(1,1,1,28);
@@ -79,12 +102,13 @@ const IR={};
 function inst(k,x,y,z,sx,sy,sz,c,ry){(IR[k]=IR[k]||[]).push([x,y,z,sx,sy,sz,c,ry||0])}
 function instanziert(geo,farbe,liste){const k=geo===gCone?'con':geo===gCyl?'cyl':geo===gBox?'box':'sph';liste.forEach(a=>inst(k,a[0],a[1],a[2],a[3],a[4],a[5],farbe,a[6]||0))}
 function instFlush(){const G={sph:gSphL,sphT:gSphT,blm:gSphXL,con:gConL,cyl:gCylL,box:gBoxI,pyr:gPyr},M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),E=new THREE.Euler(),C=new THREE.Color(),CH=96,gr={},bl=[];
-  for(const k in IR)IR[k].forEach(a=>{const key=k+'|'+Math.floor((a[0]+260)/CH)+'|'+Math.floor((a[2]+320)/CH);(gr[key]=gr[key]||{k,l:[]}).l.push(a)});
+  /* je Größe eigene Blöcke: kleine Pflanzen werden nur in der Nähe gezeichnet (01.12.2026, wie im Wald) */
+  for(const k in IR)IR[k].forEach(a=>{const m=Math.max(a[3],a[4],a[5]),c=m<.7?0:(m<1.15?1:2),key=k+'|'+c+'|'+Math.floor((a[0]+260)/CH)+'|'+Math.floor((a[2]+320)/CH);(gr[key]=gr[key]||{k,c,l:[]}).l.push(a)});
   for(const key in gr){const q=gr[key],l=q.l;let x0=1e9,x1=-1e9,y1=0,z0=1e9,z1=-1e9,ms=0;l.forEach(a=>{x0=Math.min(x0,a[0]);x1=Math.max(x1,a[0]);z0=Math.min(z0,a[2]);z1=Math.max(z1,a[2]);y1=Math.max(y1,a[1]+a[4]);ms=Math.max(ms,a[3],a[4],a[5])});
     const geo=G[q.k].clone(),im=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:0xffffff}),l.length);geo.boundingSphere=new THREE.Sphere(new THREE.Vector3((x0+x1)/2,y1/2,(z0+z1)/2),Math.hypot(x1-x0,z1-z0,y1)/2+ms*1.6+2);
-    bl.push({im,x:geo.boundingSphere.center.x,z:geo.boundingSphere.center.z,r:geo.boundingSphere.radius});im.frustumCulled=true;if(q.k==='sphT')im.castShadow=true;
+    bl.push({im,x:geo.boundingSphere.center.x,z:geo.boundingSphere.center.z,r:geo.boundingSphere.radius,weit:[88,135,175][q.c]});im.frustumCulled=true;if(q.k==='sphT')im.castShadow=true;
     l.forEach((a,i)=>{P.set(a[0],a[1],a[2]);S.set(a[3],a[4],a[5]);Q.setFromEuler(E.set(0,a[7],0));M.compose(P,Q,S);im.setMatrixAt(i,M);im.setColorAt(i,C.set(a[6]))});im.instanceMatrix.needsUpdate=true;im.instanceColor.needsUpdate=true;scene.add(im)}
-  lebendig.push({o:{userData:{anim:t=>{const cx=camera.position.x,cz=camera.position.z;bl.forEach(c=>{const v=Math.hypot(c.x-cx,c.z-cz)-c.r<175;if(c.im.visible!==v)c.im.visible=v})}}},ph:0})}
+  lebendig.push({o:{userData:{anim:t=>{const cx=camera.position.x,cz=camera.position.z;bl.forEach(c=>{const v=Math.hypot(c.x-cx,c.z-cz)-c.r<c.weit;if(c.im.visible!==v)c.im.visible=v})}}},ph:0})}
 const VMAT2=new THREE.MeshLambertMaterial({vertexColors:true});
 let GLAS;
 function glas(w,h,d,x,y,z,par){GLAS=GLAS||new THREE.MeshLambertMaterial({color:0xcfeaf5,transparent:true,opacity:.28,depthWrite:false});const m=new THREE.Mesh(gBox,GLAS);m.position.set(x,y,z);m.scale.set(w,h,d);(par||scene).add(m);return m}
@@ -243,7 +267,8 @@ const lay=b=>({x:d=>b.x+d,z:d=>b.z+b.dir*d,r:b.dir>0?0:Math.PI});
 function strasse(r){const p=[];for(let x=-150;x<150;x+=19)p.push([x,roadZ(x,r)]);p.push([150,roadZ(150,r)]);return p}
 /* Ort suchen und mit der nächsten Querstraße verbinden (r0 erzwingt eine Straße) */
 function zone(n,r0){const b=ZN(n);if(!b)throw new Error('Zone fehlt: '+n);let best=94,bd=1e9;SEITENWEGE.forEach(r=>{const d=Math.abs(r-b.z);if(d<bd){bd=d;best=r}});if(r0!=null)best=r0;b.road=best;b.dir=best>b.z?1:-1;b.gap=b.dir>0?Math.PI/2:-Math.PI/2;return b}
-function ast(b,w,bend){const x=b.x,z0=roadZ(x,b.road),bd=bend==null?(x>0?-2.4:2.4):bend;weg([[x,z0],[x+bd,(z0+b.z)/2],[x,b.z+b.dir*1.5]],w||3.2)}
+/* Stichwege kommen aus STICH (Wegenetz) */
+function ast(){}
 /* Boden-Tricks: SG-Raster (belegte Flächen), Bäume-Abstand, Zufallsstreuung */
 const SGW=181,SGH=193,SG=new Uint8Array(SGW*SGH);
 function sgMark(x,z,r){const i0=Math.max(0,Math.floor((x-r+180)/2)),i1=Math.min(SGW-1,Math.ceil((x+r+180)/2)),j0=Math.max(0,Math.floor((z-r+236)/2)),j1=Math.min(SGH-1,Math.ceil((z+r+236)/2));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const cx=i*2-180,cz=j*2-236;if((cx-x)*(cx-x)+(cz-z)*(cz-z)<=r*r)SG[j*SGW+i]=1}}
@@ -450,10 +475,7 @@ function etappe1(){
   const boden=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat(0x3f7d33));boden.rotation.x=-Math.PI/2;boden.receiveShadow=true;scene.add(boden);
   bandFl(160,70,0x4a8a38,.02);bandFl(-60,-120,0x377530,.02);bandFl(-120,-250,0x2f6b2c,.02);
   [[-100,40,26],[60,0,22],[-30,-60,20],[120,-40,24],[-140,-110,22],[90,-130,20],[0,-170,26],[-60,90,18],[110,90,20]].forEach(p=>inst('sphT',p[0],0,p[1],p[2],.05,p[2]*.7,0x6a5a38));
-  hauptweg(5);
-  SEITENWEGE.forEach(r=>{weg(strasse(r),4);const px=wegX(r);kreuzplatz(px,roadZ(px,r),7.5)});
-  /* Ringwege West und Ost, Westweg führt über die Hängebrücke */
-  weg(spl([[-146,94],[-152,60],[-146,20],[-150,-20],[-148,-58],[-148,-72]],10),3);weg(spl([[-148,-104],[-150,-112],[-146,-136],[-150,-160]],10),3);weg(spl([[146,94],[150,50],[144,8],[148,-30],[144,-58]],10),3);
+  NETZ.forEach(q=>weg(q.s.filter((p,i)=>i%2===0||i===q.s.length-1),q.w));
   weg([[0,TORZ+2],[0,TORZ-24]],5,FARBEN.platz);scheibe(FEST.x,FEST.z,17,FARBEN.platz,.08);scheibe(0,114,12,FARBEN.platz,.07);
   const br=rioBauen();const hb=haengebruecke(-148),hb2=haengebruecke(78);
   const offen=[br[0],hb,hb2,[-58,rioZ(-58)+6,1],[50,rioZ(50)+6,1],[106,rioZ(106)+6,1]];
@@ -621,7 +643,7 @@ function ort10(){const b=zone('Chamäleon-Busch'),L=lay(b),X=L.x,Z=L.z,R=L.r,bx=
   [[-5.5,3.5,0],[-1.8,5,1],[2,3.8,2],[5.8,5.2,3]].forEach((q,i)=>{const x=X(q[0]),z=Z(q[1]);cyl(.09,1.5,0x6a4e34,x-1,.75,z,scene,true);cyl(.09,1.5,0x6a4e34,x+1,.75,z,scene,true);ast2(x,1.5,z,2.6,0,.1);kreis(x-1,z,.3);kreis(x+1,z,.3);const c=(i%2?stabschrecke:chamaeleon)(scene);c.position.set(x-.2,1.6,z);c.rotation.y=(R?Math.PI:0)+(i%2?0:-.6)+1.57*0+(R?0:Math.PI);c.scale.setScalar(i%2?2.8:3.4);lebendig.push({o:c,ph:i*1.3})});
   [[-5,-4],[6,-3.5],[-6,3],[6,4]].forEach((p,i)=>{const x=X(p[0]),z=Z(p[1]);cyl(.3,2,0x6a4e34,x,1,z,scene,true);ast2(x,1.9,z,2,i,.1);sph(1.3,tp(),x,2.6,z,scene,1,.8,1);kreis(x,z,.5);const c=i%2?stabschrecke(scene):chamaeleon(scene);c.position.set(x+.3,2.2,z);c.rotation.y=i*1.4;c.scale.setScalar(2.6);lebendig.push({o:c,ph:i+4})});
   forscher(X(-3),Z(5),R+3.3,2,1.3);dorfmensch(X(4),Z(6),R-2.9,3,1.25);bankW(X(-6),Z(6),R);for(let i=0;i<14;i++){const a=i/14*6.28;farn(bx+Math.cos(a)*10,bz+Math.sin(a)*10,1.1)}}
-function etappe2(){ort2();ort3();ort4();ort5();ort6();ort7();ort8();ort9();ort10()}
+function etappe2(){amOrt('Forscherlager',ort2);amOrt('Wetterstation',ort3);amOrt('Heilpflanzengarten',ort4);amOrt('Orchideengarten',ort5);amOrt('Schmetterlingshaus',ort6);amOrt('Baumfrosch-Teich',ort7);amOrt('Blattschneiderameisen-Straße',ort8);amOrt('Käferwiese',ort9);amOrt('Chamäleon-Busch',ort10)}
 
 /* ==================== Etappe 3: Tiere im Wald (Orte 11 bis 19) ==================== */
 /* Ast an einem Stamm (x,z) in Höhe y in Richtung a; darauf sitzt ein Tier (fn) */
@@ -639,7 +661,7 @@ function ort12(){const b=zone('Papageienfelsen'),L=lay(b),X=L.x,Z=L.z,R=L.r,bx=b
   felswand(...W(0,-9),22,5,10,R,0x8a7a6a);
   (function(){const g=grp(bx,0,bz);g.rotation.y=R;box(9,4.6,.5,LEHM,-2,2.6,-6.4,g);box(5,3,.55,0xb06238,5,2.2,-6.3,g);for(let i=0;i<14;i++)box(.5+(i%3)*.3,.06,.04,0x8a4a22,-6+(i*1.1)%9,1.2+(i%5)*.8,-6.1,g);[[-5.5,1.4],[-2,2.2],[1.5,1.6],[4.5,2.6],[0,3.6],[-4,3.5],[7,1.4]].forEach(p=>{box(2.2,.2,.8,0x6a5a4a,p[0],p[1],-6,g,true)});g.updateMatrixWorld()})();
   const sp=[[-5.5,1.4,0],[-4.6,1.4,1],[-2.2,2.2,0],[-1.2,2.2,2],[1.2,1.6,1],[1.9,1.6,0],[4.5,2.6,2],[5.2,2.6,1],[-.3,3.6,0],[-4,3.5,1],[7,1.4,0]];
-  sp.forEach((p,i)=>{const w=W(p[0],-6);const v=(p[2]===1?ara2:ara)(scene);v.position.set(w[0],p[1]+.25,w[1]);v.rotation.y=R?-1.57:1.57;v.scale.setScalar(1.7);lebendig.push({o:v,ph:i*.7})});
+  sp.forEach((p,i)=>{const w=W(p[0],-6);const v=(p[2]===1?ara2:ara)(scene);v.position.set(w[0],p[1]+.25,w[1]);v.rotation.y=R?1.57:-1.57;/* Kopf zeigt weg von der Wand, zu den Besuchern */v.scale.setScalar(1.7);lebendig.push({o:v,ph:i*.7})});
   [[-9,-4],[9,-4]].forEach(p=>{const w=W(p[0],p[1]);cyl(.45,9,0x6a4e34,w[0],4.5,w[1],scene,true);sph(3,tp(),w[0],9.5,w[1],scene,1,.6,1);kreis(w[0],w[1],.6)});
   (function(){const x=X(0),z=Z(7),g=grp(x,0,z);g.rotation.y=R;[-2.2,2.2].forEach(s=>[-1,1].forEach(q=>cyl(.1,2.4,0x6a4220,s,1.2,q,g,true)));box(5,.15,2.6,0x8a5a32,0,2.45,0,g,true).rotation.x=.12;box(4.6,.1,2,0x8a5a32,0,.5,0,g);box(4.4,.4,.1,0x7a4a2a,0,1.2,.95,g);sperrKasten(x,z,4.8,2.6,R)})();
   forscher(X(-1.2),Z(7),R+3.14,1,1.3);for(let i=0;i<10;i++){const a=i/10*6.28;if(Math.sin(a)*(R?1:-1)>.5)continue;farn(bx+Math.cos(a)*11,bz+Math.sin(a)*11,1.1)}}
@@ -706,7 +728,7 @@ function ort19(){const b=zone('Ameisenbär-Pfad'),L=lay(b),X=L.x,Z=L.z,R=L.r,bx=
   const a3=ameisenbaer(scene);a3.position.set(X(0),0,Z(-5.2));a3.rotation.y=R-1.2;a3.scale.setScalar(1.8);lebendig.push({o:a3,ph:2});kreis(X(0),Z(-5.2),1.4);
   stamm(X(-4),Z(7),3.8,.2,.5);bankW(X(4),Z(7.4),R);forscher(X(-1),Z(7),R+3,1,1.3);
   for(let i=0;i<14;i++){const a=i/14*6.28;farn(bx+Math.cos(a)*11.2,bz+Math.sin(a)*11.2,1.2)}for(let i=0;i<6;i++)palme(bx+Math.cos(i*1.05+.5)*10.4,bz+Math.sin(i*1.05+.5)*10.4,1.1)}
-function etappe3(){ort11();ort12();ort13();ort14();ort15();ort16();ort17();ort18();ort19()}
+function etappe3(){amOrt('Tukan-Wald',ort11);amOrt('Papageienfelsen',ort12);amOrt('Kolibri-Blüten',ort13);amOrt('Brüllaffen-Bäume',ort14);amOrt('Kapuzineräffchen',ort15);amOrt('Faultier-Allee',ort16);amOrt('Jaguar-Felsen',ort17);amOrt('Tapir-Lichtung',ort18);amOrt('Ameisenbär-Pfad',ort19)}
 
 /* ==================== Etappe 4: Fluss und Ufer (Orte 20 bis 27) ==================== */
 function schilf(x,z,h){h=h||2+nr()*1.2;inst('cyl',x,h/2,z,.035,h,.035,[0x7a9a4a,0x6a8a3a,0x8aaa52][Math.floor(nr()*3)]);if(nr()<.4)inst('cyl',x+.05,h*.9,z,.07,.3,.07,0x6a4a2e)}
@@ -769,11 +791,11 @@ function ort26(){const b=zone('Sumpf'),L=lay(b),X=L.x,Z=L.z,R=L.r,bx=b.x,bz=b.z;
   for(let i=0;i<24;i++){const a=nr()*6.28,r=11+nr()*3.2;const x=bx+Math.cos(a)*r,z=bz+Math.sin(a)*r;if(Math.abs(Math.atan2(Math.sin(a-1.57),Math.cos(a-1.57)))<.5)continue;for(let k=0;k<3;k++)inst('blm',x+Math.cos(k*2.1)*.35,.06,z+Math.sin(k*2.1)*.35,.4,.05,.14,0xc03a2a,k*2+i);inst('blm',x,.05,z,.3,.05,.12,0x8a3a2a,i)}
   [[-6,-6],[7,-7]].forEach((p,i)=>{const x=bx+p[0],z=bz+p[1];cyl(.25,4.4,0x4a3a2a,x,2.2,z,scene,true);ast2(x+.7,3.2,z,1.8,.5,.1);ast2(x-.6,2.6,z+.3,1.5,2.6,.09);liane(x+1.2,3,z,2.4);sph(.3,0x5a6a38,x,4.6,z,scene,1.4,.5,1.4)});
   schilfBand(bx,bz,13,12,60);for(let i=0;i<12;i++){const a=i/12*6.28;urw(bx+Math.cos(a)*18.5,bz+Math.sin(a)*18.5,1.1,i%2,false)}forscher(bx+2.8,bz+13,3.3,2,1.3);forscher(bx-2.2,bz+14,2.9,0,1.3)}
-function ort27(){weg([[78,roadZ(78,-58)],[78,rioZ(78)+13]],3);weg([[78,rioZ(78)-13],[78,roadZ(78,-110)]],3);const cx=-148;[-1,1].forEach(s=>{const z0=rioZ(cx)+s*13.5;scheibe(cx,z0,4,0xb8a678,.09)});
-  [[-148],[78]].forEach((q,i)=>{const x=q[0],rz=rioZ(x);[-1,1].forEach((s,k)=>{const z=rz+s*14;box(5,.2,4,0x9a6a3a,x,.2,z,scene,true);const v=(i?ara:ara2)(scene);v.position.set(x+2.8,6.9,rz+s*(6.4+.7));v.rotation.y=1.2*s+i;v.scale.setScalar(1.5);lebendig.push({o:v,ph:k+i})});forscher(x-2.4,rz+16,3.14,i?2:1,1.3);for(let j=0;j<5;j++){farn(x-6+j*2.6,rz+17.5,1.1);farn(x-6+j*2.6,rz-17.5,1.1)}});
+function ort27(){const cx=-148;[-1,1].forEach(s=>{const z0=rioZ(cx)+s*13.5;scheibe(cx,z0,4,0xb8a678,.09)});
+  [[-148],[78]].forEach((q,i)=>{const x=q[0],rz=rioZ(x);[-1,1].forEach((s,k)=>{const z=rz+s*14;box(5,.2,4,0x9a6a3a,x,.2,z,scene,true);const v=(i?ara:ara2)(scene);v.position.set(x+2.8,6.9,rz+s*(6.4+.7));v.rotation.y=1.2*s+i;v.scale.setScalar(1.5);lebendig.push({o:v,ph:k+i})});forscher(x-2.4,rz+16,3.14,i?2:1,1.3);for(let j=0;j<5;j++){if(j===2)continue;farn(x-6+j*2.6,rz+17.5,1.1);farn(x-6+j*2.6,rz-17.5,1.1)}});
   [[-148,1],[78,0]].forEach(q=>{const rz=rioZ(q[0]);const g=sitz(q[0]-3.4,.2,rz+12,3,q[1]?4:5,1.5);laterne(q[0]+4,rz+15);laterne(q[0]-4,rz-15)});
   bankW(-140,rioZ(-140)+19,0);bankW(85,rioZ(85)+19,0)}
-function etappe3a(){ort20();ort21();ort22();ort23();ort24();ort25();ort26();ort27()}
+function etappe3a(){ort20();ort21();ort22();ort23();ort24();ort25();amOrt('Sumpf',ort26);ort27()}
 
 /* ==================== Etappe 5: Kronendach, Ruinen, Dorf und Plantagen (Orte 28 bis 38) ==================== */
 /* Seilsteg zwischen zwei Punkten in Höhe y (nur zur Ansicht, in der Höhe), Seile und Pfosten */
@@ -897,12 +919,34 @@ function ort38(){const b=zone('Regenbogenlichtung'),L=lay(b),X=L.x,Z=L.z,R=L.r,b
   [0xe0302a,0xf2c230,0x3b8fc4,0x4caf6a].forEach((c,i)=>sph(.36,c,X(-1+i*1.1),.36,Z(1.4+(i%2)*.8),scene));tisch(X(10),Z(6),0);bankW(X(8),Z(8),R);bankW(X(12),Z(7),R);
   for(let i=0;i<24;i++){const a=i/24*6.28;const x=bx+Math.cos(a)*15.2,z=bz+Math.sin(a)*15.2;if(i%2)farn(x,z,1.2);else blumeI(x,z,i%6)}for(let i=0;i<30;i++){const a=nr()*6.28,r=3+nr()*11;if(i%3===0)blumeI(bx+Math.cos(a)*r,bz+Math.sin(a)*r,i%6)}}
 function sandbox(x,z,rot){const g=grp(x,0,z);g.rotation.y=rot||0;[[0,-1.3,3.2,.2],[0,1.3,3.2,.2],[-1.6,0,.2,2.8],[1.6,0,.2,2.8]].forEach(p=>box(p[2],.4,p[3]||.2,0x8a5a32,p[0],.2,p[1],g));box(3,.2,2.4,0xe8d090,0,.15,0,g);sph(.4,0xe8c870,.5,.4,.2,g,1.2,.7,1);sperrKasten(x,z,3.4,3,rot||0)}
-function etappe3b(){ort28();ort29();ort30();ort31();ort32();ort33();ort34();ort35();ort36();ort37();ort38()}
+function etappe3b(){amOrt('Baumkronenpfad-Turm',ort28);amOrt('Baumhausdorf',ort29);amOrt('Kapok-Riesenbaum',ort30);amOrt('Tempelruine',ort31);amOrt('Dorf der Waldbewohner',ort32);amOrt('Kakaoplantage',ort33);amOrt('Bananen und Kautschuk',ort34);amOrt('Baumschule',ort35);amOrt('Wildkamera-Station',ort36);amOrt('Pilzlichtung',ort37);amOrt('Regenbogenlichtung',ort38)}
 
 /* ==================== Etappe 6: Landschaft, dichter Urwald, Kleinteile ==================== */
+/* Gruppen in den Lücken zwischen Wegen und Orten (01.12.2026): je Art Mindestabstand, damit sich nichts oft wiederholt */
+function fuellen(){
+  let ns=1122031;const nr=()=>{ns=(ns*16807)%2147483647;return(ns-1)/2147483646};
+  const belegt=[],zaehl={},ORTE2=EXTRAZONEN.filter(e=>e.name!=='Fluss').concat([{x:0,z:120,r:24},{x:0,z:TORZ,r:12}]);
+  const platz=(x,z,r)=>z>TORZ+8+r&&z<GRENZE.z1-6-r&&Math.abs(x)<150-r&&Math.abs(z-rioZ(x))>RW/2+r+3&&!imW(x,z)&&wegAbstand(x,z)>r+.8&&!ORTE2.some(e=>Math.hypot(e.x-x,e.z-z)<e.r+r*.8)&&!belegt.some(b=>Math.hypot(b[0]-x,b[1]-z)<b[2]+r*.9)&&
+    !colliders.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+r*.75)&&!sperrKaesten.some(k=>Math.hypot(k.x-x,k.z-z)<Math.hypot(k.hb,k.ht)+r*.8);
+  const streu=(x,z,r,n,fn)=>{for(let i=0;i<n;i++){const a=nr()*6.283,q=Math.sqrt(nr())*r;fn(x+Math.cos(a)*q,z+Math.sin(a)*q,i)}};
+  const T=[
+   /* Name, Radius, Mindestabstand gleicher Art, Bauplan */
+   ['teich',6,120,(x,z)=>{teichBau(x,z,3.6,0x3a8a7a);WS.push([x,z,3.6]);for(let i=0;i<9;i++){const a=i/9*6.283+nr()*.3;schilf(x+Math.cos(a)*4.7,z+Math.sin(a)*4.7,1.4+nr()*.8)}const f=baumfroschM(scene);f.position.set(x+4.4,.05,z+1.2);f.scale.setScalar(1.5);leben(f);libelle(x,z,3,1.3,nr()*6,0x2a5ac8)}],
+   ['lager',5,150,(x,z,k)=>{const r=nr()*6,c=Math.cos(r),sn=Math.sin(r);zelt(x,z,r,[0xe0d4a8,0xc8d8a0,0xd8b878][k%3]);kiste(x+c*3.3,z-sn*3.3,0xf59e3f);kiste(x+c*3.3+sn*1.2,z-sn*3.3+c*1.2,0x8ac040);tonne(x-c*3,z+sn*3);streu(x,z,5,6,(a,b)=>farn(a,b,1))}],
+   ['rast',4,110,(x,z,k)=>{const r=nr()*3;haengematte(x,z,r,[0xe8785a,0x4a8aa8,0xf2c230][k%3]);tisch(x+Math.sin(r)*2.8,z+Math.cos(r)*2.8,r);kanne(x+Math.sin(r)*2.8+.5,z+Math.cos(r)*2.8);streu(x,z,4,5,(a,b)=>helico(a,b))}],
+   ['termiten',3.2,110,(x,z)=>{termitenhuegel(x,z,.8+nr()*.4);streu(x,z,3.4,5,(a,b)=>farn(a,b,.9))}],
+   ['felsen',4,75,(x,z)=>{felsgruppe(x,z,2.6,2.2,4,.7,1.4,.6);streu(x,z,3.6,4,(a,b)=>brom(a,.2,b,1,Math.floor(nr()*3)));streu(x,z,3.6,5,(a,b)=>moos(a,b,1.1))}],
+   ['pilze',3.2,80,(x,z,k)=>{stamm(x,z,4+nr()*2,nr()*6,.45);for(let i=0;i<9;i++){const a=i/9*6.283;pilz(x+Math.cos(a)*2.4,z+Math.sin(a)*2.4,.5+nr()*.3,.5+nr()*.25,k+i)}}],
+   ['riesen',7,60,(x,z)=>{urw(x,z,1.25,2);thSet(x,z);streu(x,z,6,8,(a,b)=>farn(a,b,1+nr()*.4))}],
+   ['bluete',3.4,34,(x,z,k)=>{streu(x,z,3.4,9,(a,b,i)=>{if(i%3===0)helico(a,b);else if(i%3===1)orch(a,b,k+i);else hibiskus(a,b,.7+nr()*.3)})}]];
+  let k=0;
+  for(const[name,r,ab,fn] of T){zaehl[name]=[];const off=nr()*5;for(let z=TORZ+8+off;z<GRENZE.z1;z+=5)for(let x=GRENZE.x0+4+off;x<GRENZE.x1;x+=5){const xx=x+(nr()-.5)*3.6,zz=z+(nr()-.5)*3.6;if(zaehl[name].some(q=>Math.hypot(q[0]-xx,q[1]-zz)<ab)||!platz(xx,zz,r))continue;fn(xx,zz,k++);belegt.push([xx,zz,r]);zaehl[name].push([xx,zz]);sgMark(xx,zz,r)}}
+  window.__fuellen=Object.fromEntries(Object.entries(zaehl).map(e=>[e[0],e[1].length]));
+}
 function etappe4(){
   WEGE.forEach(s=>s.forEach((q,i)=>{if(i%2===0)sgMark(q[0],q[1],4.8)}));EXTRAZONEN.forEach(e=>{if(e.name!=='Fluss')sgMark(e.x,e.z,e.r+2.5)});WS.forEach(w=>sgMark(w[0],w[1],w[2]+4));RIO.forEach((q,i)=>{if(i%2===0)sgMark(q[0],q[1],RW/2+3.2)});
   sgMark(0,120,22);sgMark(0,90,14);sgMark(-20,126,12);sgMark(FEST.x,FEST.z,26);for(let z=TORZ-30;z<TORZ+12;z+=2)sgMark(0,z,6);sgMark(0,-190,8);
+  fuellen();
   /* Randwald: dicht, mit Riesenbäumen */
   for(let z=-232;z<144;z+=3.6)[[-178,-152],[152,178]].forEach(rg=>{for(let k=0;k<2;k++){const x=rg[0]+nr()*(rg[1]-rg[0]),zz=z+nr()*3.4;if(!frei(x,zz)||!thFrei(x,zz,3.6))continue;const q=nr();if(q<.3){urw(x,zz,1.2,2);thSet(x,zz)}else if(q<.5){urw(x,zz,1,1);thSet(x,zz)}else if(q<.75){urw(x,zz,.9+nr()*.4,0);thSet(x,zz)}else if(q<.88)palme(x,zz,1.1);else bambus(x,zz,1)}});
   for(let z=146;z>-236;z-=18)[-1,1].forEach(s=>{const x=s*(142+nr()*10);if(frei(x,z)&&thFrei(x,z,5)){urw(x,z,1.3,2);thSet(x,z)}});
@@ -915,7 +959,8 @@ function etappe4(){
   /* Unterwuchs: Farne, große Blätter, Heliconien, Orchideen, Bromelien */
   zuf((x,z)=>farn(x,z,.8+nr()*.6),1900);zuf((x,z)=>blatt(x,z,.9+nr()*.7),600);zuf((x,z)=>helico(x,z),230);zuf((x,z)=>orch(x,z),160);
   zuf((x,z)=>{const q=nr();if(q<.5)brom(x,.2,z,1,Math.floor(nr()*3));else stumpf(x,z,.8+nr()*.5)},60);
-  zuf((x,z)=>bodenfl(x,z,1),230);zuf((x,z)=>moos(x,z,1+nr()),90);
+  /* flache Bodenflecken entfernt (01.12.2026: sechseckige Flecken gefallen nicht) */
+  zuf((x,z)=>moos(x,z,1+nr()),90);
   zuf((x,z)=>{if(thFrei(x,z,2.6)&&!EXTRAZONEN.some(e=>e.name!=='Fluss'&&Math.hypot(x-e.x,z-e.z)<e.r+2)){fels(x,z,.9+nr()*1.2);thSet(x,z)}},30);
   zuf((x,z)=>{stamm(x,z,3+nr()*3,nr()*3,.4+nr()*.2)},16,(x,z)=>thFrei(x,z,3));
   /* Ufer des Rio: Schilf, Farne, Riesenblätter, Palmen */
@@ -924,9 +969,10 @@ function etappe4(){
   WEGE.forEach((s,wi)=>{for(let i=2;i<s.length-2;i+=8){const a=s[i-1],c=s[i+1],tx=c[0]-a[0],tz=c[1]-a[1],l=Math.hypot(tx,tz)||1,sd=((i/5+wi)%2)?1:-1,x=s[i][0]-tz/l*sd*4.1,z=s[i][1]+tx/l*sd*4.1;if(Math.abs(x)>176||z<-233||z>145)continue;if(imW(x,z))continue;if((i/8)%3<2)helico(x,z);else blatt(x,z,.8)}});
   /* Kleinteile an Wegen */
   (function(){const nahe=(x,z)=>EXTRAZONEN.some(e=>e.name!=='Fluss'&&Math.hypot(x-e.x,z-e.z)<e.r+4)||imW(x,z);
-    SEITENWEGE.forEach((r,ri)=>{for(let x=-130;x<=142;x+=17){if(Math.abs(x-wegX(r))<12)continue;const z=roadZ(x,r),side=((Math.round(x/17)+ri)%2)?1:-1,zz=z+side*4.8;if(nahe(x,zz))continue;const f=Math.round(x/17+ri*3)%8;
-      if(f===0)bankW(x,zz,side>0?0:Math.PI);else if(f===1)laterne(x,zz);else if(f===2)haengematte(x,zz,0,[0xe8785a,0x4a8aa8,0xf2c230][ri%3]);else if(f===3)kanne(x,zz);else if(f===4)tonne(x,zz);else if(f===5){tisch(x,zz,0);bankW(x,zz+1.6,Math.PI);bankW(x,zz-1.6,0)}else if(f===6){kiste(x,zz,0xf59e3f);kiste(x+1.2,zz+.4,0x8ac040)}else{korb(x,zz,0xf2c230);sack(x+1,zz,0xd8c090)}}});
-    for(let z=GRENZE.z1-34;z>TORZ+6;z-=14){if(SEITENWEGE.some(r=>Math.abs(z-r)<12)||Math.abs(z-114)<16||Math.abs(z-rioZ(wegX(z)))<14)continue;const x=wegX(z),side=(Math.round(z/14)%2)?1:-1,xx=x+side*4.6,f=Math.round(z/14)%5;if(nahe(xx,z)||!sgFrei(xx,z)&&false)continue;if(f===0)bankW(xx,z,side>0?-Math.PI/2:Math.PI/2);else if(f===1)laterne(xx,z);else if(f===2)holzstapel(xx+side*1.6,z,1.57);else if(f===3){kiste(xx,z,0xf59e3f)}else{fahrrad(xx,z,1.57,0xe0302a)}}})();
+    let n=0;NETZ.slice(0,1+RINGE.length).forEach((q,w)=>{for(let i=8;i<q.s.length-8;i+=(w?15:11)){const A=q.s[i-2],B=q.s[i+2],p=q.s[i],tx=B[0]-A[0],tz=B[1]-A[1],l=Math.hypot(tx,tz)||1,sd=n%2?1:-1,x=p[0]-tz/l*sd*(q.w/2+1.7),z=p[1]+tx/l*sd*(q.w/2+1.7);n++;
+      if(z<TORZ+5||z>GRENZE.z1-6||nahe(x,z)||Math.hypot(x,z-120)<22||Math.abs(z-rioZ(x))<RW/2+5||wegAbstand(x,z)<1||colliders.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+1))continue;const rot=Math.atan2(-tz,tx)+(sd>0?Math.PI:0),f=n%9;
+      if(f===0||f===5)bankW(x,z,rot);else if(f===1||f===6)laterne(x,z);else if(f===2)haengematte(x-tz/l*sd*2.2,z+tx/l*sd*2.2,rot,[0xe8785a,0x4a8aa8,0xf2c230][w%3]);else if(f===3)kanne(x,z);else if(f===4)tonne(x,z);else if(f===7){kiste(x,z,0xf59e3f);kiste(x+tx/l*1.2,z+tz/l*1.2,0x8ac040)}else{korb(x,z,0xf2c230);sack(x+tx/l*1,z+tz/l*1,0xd8c090)}}});
+  })();
   /* Ruheplätze und Lagerstellen im Wald */
   [[-150,60],[150,40],[-150,-40],[150,-60],[-20,-60],[30,-60],[-100,-60],[0,92],[60,0],[-20,40]].forEach((p,i)=>{if(!frei(p[0],p[1]))return;haengematte(p[0],p[1],i*.7,[0xe8785a,0x4a8aa8,0xf2c230,0x6aa86a][i%4]);bankW(p[0]+3,p[1]+2,.4)});
   /* Lichtstrahlen und Dunst */
@@ -948,17 +994,17 @@ function etappe5(){
   [[-100,90,30,13,0,.3,0xd8281e,0x2a6ac0],[60,100,34,14,2,.28,0x2a6ac0,0xf2c820],[-120,-20,28,12,4,.33,0xd8281e,0xf2c820],[110,-20,26,15,1,.35,0x1a1a1e,0xf2a020],[0,20,40,16,3,.25,0xd8281e,0x2a6ac0],[-60,-110,24,11,5,.32,0x2a6ac0,0xf2c820],[100,60,22,13,2,.3,0x1a1a1e,0xf2a020],[-130,60,26,14,4.4,.34,0x3a9a3a,0xf2c820],[30,-80,32,15,1.6,.27,0xd8281e,0x2a6ac0],[0,-150,30,17,3.7,.26,0x2a6ac0,0xf2c820],[-80,-170,26,13,2.2,.3,0x1a1a1e,0xf2a020],[90,-150,24,14,.7,.31,0xd8281e,0xf2c820]].forEach(f=>flieger(f[0],f[1],f[2],f[3],f[4],f[5],f[6],f[7]));
   /* ---- Falter und Libellen ---- */
   [[-100,60],[-70,-20],[-20,30],[40,40],[60,-10],[-10,-60],[30,-70],[-40,-100],[80,-120],[-110,-110],[-60,70],[100,80],[-130,20],[140,0],[10,90],[-30,-160],[100,-165],[130,-75]].forEach((f,i)=>faltervolk(f[0],f[1],7,10,[[0x2a6adf,0xffffff],[0xf08a2a,0xffd45e],[0xf47ab0,0xb06ae0],[0xf2d030,0x3a8a3a]][i%4].concat([0x2a6adf,0xf08a2a][i%2]),1.6+(i%3)*.4));
-  [[-30,-85,0x2a5ac8],[60,-84,0xc0302a],[-120,-88,0x1a9a6a],[-116,68,0x2a5ac8],[-136,-134,0x1a9a6a],[106,-85,0x2a5ac8]].forEach((l,i)=>libelle(l[0],l[1],5,1.1+(i%3)*.4,i*2,l[2]));
+  [[-30,-85,0x2a5ac8],[60,-84,0xc0302a],[-120,-88,0x1a9a6a],[ZN('Baumfrosch-Teich').x,ZN('Baumfrosch-Teich').z,0x2a5ac8],[ZN('Sumpf').x,ZN('Sumpf').z,0x1a9a6a],[106,-85,0x2a5ac8]].forEach((l,i)=>libelle(l[0],l[1],5,1.1+(i%3)*.4,i*2,l[2]));
   /* ---- Wege für Spaziergänger ---- */
-  const sp=(pts,f)=>spl(pts,2.5).filter(f),hw=z0=>sp(Array.from({length:30},(_,i)=>[wegX(112-i*10),112-i*10]),q=>q[1]<=z0[0]&&q[1]>=z0[1]),rd=(r,x0,x1)=>sp(strasse(r),q=>q[0]>=x0&&q[0]<=x1);
+  const NS=NETZ.slice(0,1+RINGE.length).map(q=>q.s.filter(p=>p[1]>TORZ+4&&p[1]<GRENZE.z1-8));
+  const hw=z0=>NS[0].filter(q=>q[1]<=z0[0]&&q[1]>=z0[1]),rg=(i,a,b)=>NS[i].slice(Math.floor(a*NS[i].length),Math.floor(b*NS[i].length));
   const JK=[0xc8b27a,0xe0d8b8,0x8aa070,0xd8c898,0xe8785a,0x4a8aa8,0xf2c230,0xb06ae0,0x6aa86a],HR=[0x6b4626,0xe8c24a,0x2a1d14,0xb5651d,0x1b1410,0x8a6a4a],ST=['kurz','zoepfe','cap','pferd'],RU=[0x6a5a3a,0x8a3a2a,0x3a5a7a,null,0xe0a030,null];
-  const routen=[[hw([108,70]),1.2],[hw([60,6]),1.2],[hw([6,-60]),1.2],[hw([-100,-128]),1.2],[hw([-130,-176]),1.2],[rd(94,-140,-14),1.3],[rd(94,14,140),1.3],[rd(44,-140,-14),1.3],[rd(44,14,140),1.3],[rd(-8,-140,-14),1.3],[rd(-8,14,140),1.3],[rd(-58,-140,-14),1.3],[rd(-58,14,140),1.3],[rd(-110,-140,-14),1.3],[rd(-110,14,140),1.3],[rd(-160,-140,-14),1.3],[rd(-160,14,140),1.3]];
-  let k=0;routen.forEach((r,i)=>{if(r[0].length<4)return;const B=pendel(r[0],r[1]);const anz=i<5?2:(i%3?1:2);for(let j=0;j<anz;j++){const av={jacke:JK[(k*3+j)%9],haar:HR[(k+j*2)%6],stil:ST[(k+j)%4],rucksack:RU[(k+j)%6]};wanderer(B,2+((k+j)%3)*.4,j*2.1+i,av,[HUTK,0x8a7a4a,0xe8e0c0,null][(k+j)%4]);k++}});
-  [[hw([108,-70]),1.3],[hw([-100,-168]),1.3],[rd(-58,-140,140),1.2],[rd(-110,-140,140),1.2]].forEach((r,i)=>{if(r[0].length<4)return;const B=pendel(r[0],r[1]);for(let j=0;j<(i<2?2:1);j++)wanderer(B,1.6+j*.5,j*3+i,{jacke:JK[(i*2+j+3)%9],haar:HR[(i+j)%6],stil:ST[(i+j)%4],rucksack:RU[(i+j+2)%6]},HUTK)});
+  let k=0;NS.forEach((r,i)=>{if(r.length<8)return;const B=pendel(r,i?1.2:1.3);const anz=i===0?4:(r.length>140?2:1);for(let j=0;j<anz;j++){const av={jacke:JK[(k*3+j)%9],haar:HR[(k+j*2)%6],stil:ST[(k+j)%4],rucksack:RU[(k+j)%6]};wanderer(B,2+((k+j)%3)*.4,j*2.1+i,av,[HUTK,0x8a7a4a,0xe8e0c0,null][(k+j)%4]);k++}});
+  [[hw([108,-70]),1.3],[hw([-100,-168]),1.3],[rg(1,0,1),1.2],[rg(9,0,1),1.2]].forEach((r,i)=>{if(r[0].length<4)return;const B=pendel(r[0],r[1]);for(let j=0;j<(i<2?2:1);j++)wanderer(B,1.6+j*.5,j*3+i,{jacke:JK[(i*2+j+3)%9],haar:HR[(i+j)%6],stil:ST[(i+j)%4],rucksack:RU[(i+j+2)%6]},HUTK)});
   /* ---- Kanus auf dem Rio: Paddler */
   [[-130,-15,1.8,0xd8602a,0],[-60,40,2.2,0x2a8ad8,1],[10,90,1.6,0xe0c030,2],[-100,-30,2.4,0xe03a3a,3]].forEach(c=>{const B=pendel(RIO.filter(q=>q[0]>=c[0]&&q[0]<=c[1]+(c[1]-c[0])*0),1.8);if(B.L<20)return;const kn=kanu(scene,c[3]);const m=kindL({jacke:JK[c[4]*2],hose:0x3a4a5a,haut:0xe8b98f,haar:HR[c[4]],stil:'kurz',rucksack:null},kn);m.g.position.set(.2,.35,0);m.g.rotation.y=Math.PI/2;m.g.scale.setScalar(.9);vm(kn);kn.scale.setScalar(1.25);fahren(kn,B,c[2],c[4]*8)});
   /* ---- Tiere, die frei laufen ---- */
-  streif(wasserschwein,pendel(spl([[-150,20],[-140,40],[-146,60]],1.5),.5),.4,0,1.6);streif(tapir,pendel(spl([[148,-60],[150,-45],[146,-20]],1.5),.5),.4,0,1.7);streif(kapuziner,pendel(rd(-8,-140,-40),.6),1.2,0,1.5);streif(ameisenbaer,pendel(rd(44,40,120),.6),.6,0,1.7);
+  streif(wasserschwein,pendel(spl([[-150,20],[-140,40],[-146,60]],1.5),.5),.4,0,1.6);streif(tapir,pendel(spl([[148,-60],[150,-45],[146,-20]],1.5),.5),.4,0,1.7);streif(kapuziner,pendel(rg(2,0,1),.6),1.2,0,1.5);streif(ameisenbaer,pendel(rg(7,0,1),.6),.6,0,1.7);
   /* ---- Tropischer Regen nur im Finale ---- */
   (function(){const N=1500,pos=new Float32Array(N*3),off=new Float32Array(N);for(let i=0;i<N;i++){pos[i*3]=FEST.x+(nr()-.5)*70;pos[i*3+2]=FEST.z-8+(nr()-.5)*60;off[i]=nr()*30}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));const m=new THREE.PointsMaterial({color:0xc8e4f4,size:.28,transparent:true,opacity:0,depthWrite:false});const p=new THREE.Points(g,m);p.frustumCulled=false;p.visible=false;scene.add(p);p.userData.keep=1;
@@ -970,6 +1016,7 @@ function paradeBauen(){
   liste.forEach((f,i)=>{const o=f[0](scene);o.position.set(-20-i*3.8,0,FEST.z+2);o.scale.setScalar(f[1]);parade.push({o,i})})}
 /*@@F@@*/
 function weltBauen(){
+{const H=NETZ[0].s;wegX=z=>{if(z>=H[0][1])return H[0][0];for(let i=1;i<H.length;i++){const a=H[i-1],b=H[i];if(z<=a[1]&&z>=b[1])return a[0]+(b[0]-a[0])*((a[1]-z)/((a[1]-b[1])||1))}return 0}}
 /* Leistung: gröbere Grundformen (Kugel 8x5, Zylinder 8, Kegel 7) für alle Teile dieser Welt */
 gSph.copy(new THREE.SphereGeometry(1,8,5));gCyl.copy(new THREE.CylinderGeometry(1,1,1,8));gCone.copy(new THREE.ConeGeometry(1,1,7));
 /* Himmel und Luft: warmer, feuchter Dunst */
