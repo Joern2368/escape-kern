@@ -175,6 +175,18 @@ input.ein,select{font:inherit;font-size:1.05em;padding:7px 10px;border:2px solid
 .mappe-raster{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));margin-bottom:12px}
 .sk{background:#fff9e6;border:2px solid #b8945a;border-radius:10px;padding:8px 12px;box-shadow:2px 3px 0 rgba(120,80,20,.25)}
 .sk h3,.mr{margin:.1em 0 .3em;font-size:1em;color:#6b4517}.sk p{margin:0;font-size:.9em}
+.sk .skt{display:block;margin:.1em 0 .3em;font-size:1em;font-weight:800;color:#6b4517}.sk .skp{display:block;font-size:.9em}
+button.sk{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;width:100%;text-align:left;font:inherit;color:inherit;line-height:inherit;cursor:pointer;padding-right:34px;transition:transform .15s,box-shadow .15s}
+button.sk:hover,button.sk:focus-visible{transform:translateY(-2px);box-shadow:3px 6px 0 rgba(120,80,20,.3)}
+button.sk:active{transform:scale(.98)}
+.gkzoom{position:absolute;top:6px;right:8px;font-size:1.1em;opacity:.7}
+.gkhinweis{margin:0 0 8px;font-size:.95em}
+.gk{background:#fff9e6;border:3px solid #b8945a;border-radius:14px;padding:18px 22px 22px;box-shadow:3px 5px 0 rgba(120,80,20,.25);margin:6px 0 14px}
+.gk h3{margin:.1em 0 .4em;font-size:1.7em;line-height:1.25;color:#6b4517}
+.gk p{margin:0;font-size:1.35em;line-height:1.55}
+.gkraum{font-size:.95em;font-weight:700;color:#8a6a3a;margin-bottom:4px}
+.gkknoepfe .gkzur,.gkknoepfe .gkvor{min-width:64px;font-size:1.3em}
+@media (max-width:600px){.gk{padding:14px 14px 16px}.gk h3{font-size:1.4em}.gk p{font-size:1.15em}}
 .neukarte{background:#fff3c4;border:2px dashed #c9932c;border-radius:8px;padding:6px 12px;margin:6px 0;font-weight:700}
 .tafel .z{display:inline-block;animation:zpop .7s cubic-bezier(.3,1.6,.5,1)}
 @keyframes zpop{from{transform:scale(0) rotate(-30deg)}}

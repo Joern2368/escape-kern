@@ -387,14 +387,39 @@ e.preventDefault();laufe(st.pos.x+richt[0]*70,st.pos.y+richt[1]*45);
 });
 function zeigeInfo(k){antippen(`.obj[data-info="${k}"]`,()=>infoFenster(k));}
 const kartenZahl=()=>`🃏 ${st.karten.length}/${C.raeume.reduce((s,r)=>s+(r.infos||[]).length,0)}`;
-function zeigeMappe(){
-TON.spiele('klick');
-const teil=st.karten.length?C.raeume.map((R,r)=>{const ks=st.karten.filter(x=>x.raum===r);if(!ks.length)return'';
-return`<h3 class="mr">${R.name||raumDef(r).titel}</h3><div class="mappe-raster">${ks.map(x=>`<div class="sk"><h3>${x.titel}</h3><p>${x.text}</p></div>`).join('')}</div>`;}).join('')
+const mappeListe=()=>C.raeume.flatMap((R,r)=>st.karten.filter(x=>x.raum===r));
+function zeigeMappe(ton,zuletzt){
+if(ton!==false)TON.spiele('klick');
+const liste=mappeListe();
+const teil=liste.length?`<p class="center gkhinweis">👆 ${du?'Tippe eine Karte an. Dann siehst du sie groß.':'Tippt eine Karte an. Dann seht ihr sie groß.'}</p>`+C.raeume.map((R,r)=>{const ks=liste.map((x,i)=>({x,i})).filter(o=>o.x.raum===r);if(!ks.length)return'';
+return`<h3 class="mr">${R.name||raumDef(r).titel}</h3><div class="mappe-raster">${ks.map(o=>`<button type="button" class="sk" data-k="${o.i}"><span class="skt">${o.x.titel}</span><span class="skp">${o.x.text}</span><span class="gkzoom" aria-hidden="true">🔍</span></button>`).join('')}</div>`;}).join('')
 :`<p class="center">${du?'Du hast noch keine Karten. Tippe Gegenstände an, an denen kein Rätsel liegt: Dort findest du Wissenskarten.':'Ihr habt noch keine Karten. Tippt Gegenstände an, an denen kein Rätsel liegt: Dort findet ihr Wissenskarten.'}</p>`;
 const m=modal(`<div class="mkopf"><h2>🃏 ${du?'Deine':'Eure'} Wissensmappe</h2><button class="x" aria-label="Schließen">×</button></div>${teil}<div class="aktionen mitte"><button class="btn ok">Zurück zum Spiel</button></div>`);
 m.querySelector('.ok').onclick=schliesse;
+m.querySelectorAll('.sk').forEach(b=>b.onclick=()=>grosseKarte(+b.dataset.k));
+const alt=zuletzt==null?null:m.querySelector(`.sk[data-k="${zuletzt}"]`);
+if(alt){alt.focus({preventScroll:true});alt.scrollIntoView({block:'center'});}
 }
+function grosseKarte(i,knopf){
+const liste=mappeListe(),n=liste.length;if(!n)return;
+i=(i+n)%n;const x=liste[i];
+TON.spiele('klick');
+const raum=C.raeume[x.raum]||{},rname=raum.name||raumDef(x.raum).titel;
+const m=modal(`<div class="mkopf"><h2>🃏 Wissenskarte ${i+1} von ${n}</h2>${vorKnopf()}<button class="x" aria-label="Schließen">×</button></div>
+    <div class="gk"><div class="gkraum">${rname}</div><h3>${x.titel}</h3><p>${x.text}</p></div>
+    <div class="aktionen mitte gkknoepfe">${n>1?'<button class="btn zweit gkzur" aria-label="Vorige Karte">◀</button>':''}<button class="btn ok">Zur Mappe</button>${n>1?'<button class="btn zweit gkvor" aria-label="Nächste Karte">▶</button>':''}</div>`,
+{vorlesen:()=>nurText(x.titel+'. '+x.text)});
+m.dataset.gk=i;
+m.querySelector('.ok').onclick=()=>zeigeMappe(false,i);
+const z=m.querySelector('.gkzur'),v=m.querySelector('.gkvor');
+if(z)z.onclick=()=>grosseKarte(i-1,'gkzur');
+if(v)v.onclick=()=>grosseKarte(i+1,'gkvor');
+(m.querySelector('.'+(knopf||'ok'))||m.querySelector('.ok')).focus();
+}
+document.addEventListener('keydown',e=>{
+const m=document.querySelector('.modal[data-gk]');if(!m||e.repeat||(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'))return;
+e.preventDefault();grosseKarte(+m.dataset.gk+(e.key==='ArrowRight'?1:-1));
+});
 function zeigeKarte(){
 TON.spiele('klick');
 const n=C.raeume.length;
