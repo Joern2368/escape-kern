@@ -15,29 +15,41 @@ const FEUERWERK=false; /* auf dem Mond: Lichtershow und Raketenstart statt Feuer
 const WELTORT='auf der Mondbasis';
 /* Sammelstücke: mögliche Verstecke der 5 Edelsteine (abseits der Wege, in Ecken). Gefunden und geprüft mit werkzeuge/_verstecke.js; die Engine lost je Spiel 5 aus. */
 const SAMMELPOOL=[
-  {x:-136.4,z:-43.4,ort:'Batteriehaus'},{x:107,z:-180,ort:'Meteoriten-Feld'},{x:150,z:123,ort:'Erdblick-Plattform'},{x:-88.2,z:-78.6,ort:'Recyclingstation'},{x:30,z:13,ort:'Mondschule'},
-  {x:-42,z:-94,ort:'Roboterwerkstatt'},{x:157,z:-77,ort:'Rover-Teststrecke'},{x:-139.5,z:9.7,ort:'Wasserwerk'},{x:35,z:110,ort:'Empfangsschleuse'},{x:-42.5,z:57,ort:'Wohnkuppeln'},
-  {x:130,z:13,ort:'Trainingskarussell'},{x:37,z:-132,ort:'Satelliten-Werkstatt'},{x:-98,z:-31,ort:'Luftstation'},{x:80,z:67,ort:'Sporthalle mit Laufband'},{x:46.1,z:-182.4,ort:'Mondbeben-Messstation'},
-  {x:77,z:-80,ort:'Rover-Garage'},{x:47,z:118,ort:'Empfangsschleuse'},{x:-36.6,z:-44.7,ort:'Kontrollzentrum'},{x:-49,z:14,ort:'Krankenstation'},{x:-144,z:-80.7,ort:'Spiegelteleskop-Feld'},
-  {x:-85,z:67,ort:'Schlafkabinen'},{x:43,z:-44,ort:'Mondlabor'},{x:141,z:-123,ort:'Bohrturm'},{x:94,z:116,ort:'Museum der ersten Mondlandung'},{x:83,z:6,ort:'Schwebe-Übungshalle'}
+  {x:-147,z:116,ort:'Solarfeld'},{x:105,z:-172,ort:'Meteoriten-Feld'},{x:161,z:134,ort:'Erdblick-Plattform'},{x:-164,z:-161,ort:'Lavahöhle'},{x:18,z:21,ort:'Mondschule'},
+  {x:146,z:-28,ort:'Raumstations-Modell'},{x:-42,z:-119,ort:'Frachtlager'},{x:-164,z:-41,ort:'Batteriehaus'},{x:-46,z:137,ort:'Landeplatz mit Mondfähre'},{x:46,z:109,ort:'Empfangsschleuse'},
+  {x:-108,z:18,ort:'Algenzucht'},{x:139,z:62,ort:'Park-Kuppel'},{x:51,z:-46,ort:'Mondlabor'},{x:152,z:-115,ort:'Bohrturm'},{x:31,z:-126,ort:'Satelliten-Werkstatt'},
+  {x:-38,z:-25,ort:'Kontrollzentrum'},{x:83,z:26,ort:'Schwebe-Übungshalle'},{x:-167,z:56,ort:'Gewächshaus-Kuppel'},{x:-107,z:-54,ort:'Luftstation'},{x:95,z:-82,ort:'Rover-Garage'},
+  {x:-59,z:84,ort:'Wohnkuppeln'},{x:38,z:-179,ort:'Mondbeben-Messstation'},{x:-99,z:124,ort:'Raumanzug-Werkstatt'},{x:-157,z:9,ort:'Wasserwerk'},{x:-63,z:20,ort:'Krankenstation'}
 ];
 const BEREICHE={};
-/* 40 Orte in sieben Reihen, dazwischen Querwege (SEITENWEGE) */
 const EXTRAZONEN=[
-  {name:'Landeplatz mit Mondfähre',x:-42,z:119,r:13},{name:'Empfangsschleuse',x:42,z:118,r:12},{name:'Raumanzug-Werkstatt',x:-90,z:118,r:12},{name:'Museum der ersten Mondlandung',x:90,z:119,r:13},{name:'Erdblick-Plattform',x:141,z:118,r:12},{name:'Solarfeld',x:-142,z:118,r:14},
-  {name:'Wohnkuppeln',x:-42,z:69,r:14},{name:'Weltraumküche und Kantine',x:42,z:69,r:13},{name:'Schlafkabinen',x:-89,z:69,r:12},{name:'Sporthalle mit Laufband',x:89,z:69,r:12},{name:'Gewächshaus-Kuppel',x:-142,z:69,r:14},{name:'Park-Kuppel',x:142,z:69,r:14},
-  {name:'Krankenstation',x:-42,z:19,r:12},{name:'Mondschule',x:42,z:19,r:13},{name:'Algenzucht',x:-89,z:19,r:12},{name:'Wasserwerk',x:-141,z:19,r:13},{name:'Schwebe-Übungshalle',x:89,z:19,r:13},{name:'Trainingskarussell',x:141,z:19,r:13},
-  {name:'Kontrollzentrum',x:-42,z:-33,r:14},{name:'Mondlabor',x:42,z:-33,r:13},{name:'Luftstation',x:-89,z:-33,r:12},{name:'Batteriehaus',x:-141,z:-33,r:12},{name:'Planetenpark',x:89,z:-33,r:14},{name:'Raumstations-Modell',x:141,z:-33,r:13},
-  {name:'Roboterwerkstatt',x:-42,z:-84,r:13},{name:'Gesteinssammlung',x:42,z:-84,r:12},{name:'Recyclingstation',x:-89,z:-84,r:13},{name:'Rover-Garage',x:89,z:-84,r:13},{name:'Rover-Teststrecke',x:142,z:-84,r:14},{name:'Spiegelteleskop-Feld',x:-142,z:-84,r:13},
-  {name:'Funkschüsseln',x:-141,z:-132,r:13},{name:'Frachtlager',x:-42,z:-132,r:13},{name:'Satelliten-Werkstatt',x:42,z:-132,r:13},{name:'Startrampe mit großer Rakete',x:89,z:-131,r:14},{name:'Großer Krater mit Aussichtssteg',x:-88,z:-132,r:15},{name:'Bohrturm',x:141,z:-132,r:12},
-  {name:'Eiskrater',x:-87,z:-173,r:11},{name:'Lavahöhle',x:-139,z:-173,r:12},{name:'Mondbeben-Messstation',x:44,z:-173,r:11},{name:'Meteoriten-Feld',x:111,z:-173,r:12}
+  {name:'Landeplatz mit Mondfähre',x:-46,z:124,r:13}, {name:'Empfangsschleuse',x:55,z:108,r:12}, {name:'Raumanzug-Werkstatt',x:-97,z:113,r:12}, {name:'Museum der ersten Mondlandung',x:91,z:124,r:13}, {name:'Erdblick-Plattform',x:155,z:124,r:12}, {name:'Solarfeld',x:-153,z:106,r:14},
+  {name:'Wohnkuppeln',x:-51,z:81.5,r:14}, {name:'Weltraumküche und Kantine',x:52,z:51,r:13}, {name:'Schlafkabinen',x:-88,z:70,r:12}, {name:'Sporthalle mit Laufband',x:101,z:79,r:12}, {name:'Gewächshaus-Kuppel',x:-153,z:61,r:14}, {name:'Park-Kuppel',x:153,z:65,r:14},
+  {name:'Krankenstation',x:-55,z:20,r:12}, {name:'Mondschule',x:30,z:11,r:13}, {name:'Algenzucht',x:-98,z:20,r:12}, {name:'Wasserwerk',x:-151,z:20,r:13}, {name:'Schwebe-Übungshalle',x:96,z:30,r:13}, {name:'Trainingskarussell',x:151,z:21,r:13},
+  {name:'Kontrollzentrum',x:-29,z:-14,r:14}, {name:'Mondlabor',x:56,z:-35,r:13}, {name:'Luftstation',x:-98.5,z:-44,r:12}, {name:'Batteriehaus',x:-155,z:-36,r:12}, {name:'Planetenpark',x:105,z:-28,r:14}, {name:'Raumstations-Modell',x:154,z:-29,r:13},
+  {name:'Roboterwerkstatt',x:-31,z:-69,r:13}, {name:'Gesteinssammlung',x:29,z:-92,r:12}, {name:'Recyclingstation',x:-83,z:-92,r:13}, {name:'Rover-Garage',x:105,z:-81,r:13}, {name:'Rover-Teststrecke',x:148,z:-72,r:14}, {name:'Spiegelteleskop-Feld',x:-142,z:-90,r:13},
+  {name:'Funkschüsseln',x:-154,z:-128,r:13}, {name:'Frachtlager',x:-31,z:-119,r:13}, {name:'Satelliten-Werkstatt',x:39,z:-129.5,r:13}, {name:'Startrampe mit großer Rakete',x:81,z:-128,r:14}, {name:'Großer Krater mit Aussichtssteg',x:-83.5,z:-139.5,r:15}, {name:'Bohrturm',x:154,z:-126,r:12},
+  {name:'Eiskrater',x:-114,z:-173,r:11}, {name:'Lavahöhle',x:-155,z:-167,r:12}, {name:'Mondbeben-Messstation',x:38,z:-168,r:11}, {name:'Meteoriten-Feld',x:111,z:-170,r:12}
 ];
-const SEITENWEGE=[94,44,-8,-58,-108,-154];
-const WEGBOGEN=11;
+/* Neues Wegenetz (01.12.2026), Entwurf: entwuerfe/weltraum-karte.py; TUER = Seite, von der der Stichweg kommt (S: +z, N: -z) */
+const HAUPTP=[[0,146],[0,128],[0,112],[2,100],[-8,82],[-6,62],[8,44],[4,24],[-8,6],[-4,-12],[6,-30],[2,-50],[-6,-68],[4,-88],[0,-106],[-10,-124],[-4,-142],[6,-160],[0,-176],[0,-186]];
+const RINGE=[[[2,100],[-20,104],[-46,102],[-74,98],[-100,94],[-120,86],[-120,62],[-120,40],[-96,44],[-72,40],[-40,46],[-14,46],[8,44]],[[-120,40],[-116,18],[-130,-4],[-126,-36],[-112,-58],[-122,-82],[-110,-106],[-118,-130]],[[-130,-4],[-104,-10],[-80,-26],[-58,-28],[-34,-46],[6,-30]],[[-110,-106],[-90,-120],[-64,-104],[-48,-88],[-24,-98],[4,-88]],[[-4,-142],[-26,-158],[-58,-148],[-88,-168],[-112,-150],[-118,-130]],[[2,100],[22,86],[46,84],[74,92],[100,100],[126,98],[126,70],[122,48],[100,54],[76,56],[72,30],[66,6],[44,-10],[20,-14],[-4,-12]],[[122,48],[132,24],[120,0],[134,-30],[120,-56],[130,-82],[122,-108]],[[120,-56],[98,-52],[78,-62],[56,-58],[34,-68],[14,-64],[-6,-68]],[[4,-88],[22,-114],[48,-104],[66,-110],[96,-100],[122,-108],[126,-134],[112,-152],[90,-146],[62,-158],[36,-148],[6,-160]]];
+const STICH=[[[-47.9,101.8],[-48,108],[-46,121]],[[55.8,86.1],[53,93],[55,105]],[[-98.3,94.4],[-99,98],[-97,110]],[[92.6,98.4],[92.5,103.9],[89,108],[91,121]],[[126.8,96.8],[140.4,106.6],[157,109],[155,122]],[[-121,83.4],[-136.8,82.3],[-151,89],[-153,105]],[[-49.9,101.5],[-48.8,98.7],[-51,84.5]],[[49.8,84.6],[55.1,76.6],[54,67],[52,54]],[[-91.2,95.7],[-88.7,90.6],[-90,85],[-88,73]],[[101.9,100.2],[103,94],[101,82]],[[-121.5,78.5],[-138.2,74.3],[-155,78],[-153,66]],[[127.9,85.2],[138.9,79.7],[151,82],[153,71]],[[-58.5,42.2],[-57,35],[-55,23]],[[33.9,-12.9],[32,-5],[30,8]],[[-101.6,43.2],[-99.9,35],[-98,23]],[[-121.6,43],[-136.4,35.6],[-153,36],[-151,23]],[[96.5,54.7],[96.8,49.9],[94,46],[96,33]],[[130.5,31.6],[138.7,37.6],[149,37],[151,30.5]],[[-8.3,3.4],[-17.6,-0.1],[-27,3],[-29,-11]],[[49.1,-7.5],[53.6,-12.4],[54,-19],[56,-32]],[[-91.8,-18.2],[-94.2,-25.1],[-100.6,-28.8],[-98.5,-41]],[[-130.1,-17.5],[-142.1,-15.3],[-153,-21],[-155,-33]],[[120.9,-4],[110.7,-4.3],[103,-11],[105,-24]],[[132.4,-23.7],[140.3,-14.9],[152,-13],[154,-27]],[[-34,-46],[-33,-53],[-31,-66]],[[28.1,-67.6],[29.3,-72.5],[27,-77],[29,-89]],[[-76.8,-113.9],[-81,-108],[-83,-95]],[[110.2,-53.4],[110.7,-59.8],[107,-65],[105,-79]],[[129.7,-85.9],[138.4,-84.6],[145.9,-89],[148,-77]],[[-118.5,-90.6],[-126.9,-101.5],[-140,-106],[-142,-93]],[[-117.2,-134.3],[-137.6,-135.3],[-156,-144],[-154,-131]],[[-29.6,-96.7],[-33,-103],[-31,-116]],[[37,-109.1],[40.9,-113.4],[39,-126.5]],[[80.5,-104.9],[83.1,-111.1],[81,-123]],[[-79.9,-164.2],[-85.3,-157.6],[-83.5,-148.5]],[[126,-134],[141.9,-133.6],[156,-141],[154,-129]],[[-108.2,-154.7],[-111.8,-159.1],[-114,-169]],[[-115.7,-142.2],[-133.3,-151],[-153,-152],[-155,-165]],[[36,-148],[36,-154],[38,-165]],[[109.3,-152.2],[109.1,-155.1],[111,-167]]];
+const TUER={'Landeplatz mit Mondfähre':-1,'Empfangsschleuse':-1,'Raumanzug-Werkstatt':-1,'Museum der ersten Mondlandung':-1,'Erdblick-Plattform':-1,'Solarfeld':-1,'Wohnkuppeln':1,'Weltraumküche und Kantine':1,'Schlafkabinen':1,'Sporthalle mit Laufband':1,'Gewächshaus-Kuppel':1,'Park-Kuppel':1,'Krankenstation':1,'Mondschule':-1,'Algenzucht':1,'Wasserwerk':1,'Schwebe-Übungshalle':1,'Trainingskarussell':1,'Kontrollzentrum':1,'Mondlabor':1,'Luftstation':1,'Batteriehaus':1,'Planetenpark':1,'Raumstations-Modell':1,'Roboterwerkstatt':1,'Gesteinssammlung':1,'Recyclingstation':-1,'Rover-Garage':1,'Rover-Teststrecke':-1,'Spiegelteleskop-Feld':-1,'Funkschüsseln':-1,'Frachtlager':1,'Satelliten-Werkstatt':1,'Startrampe mit großer Rakete':1,'Großer Krater mit Aussichtssteg':-1,'Bohrturm':-1,'Eiskrater':1,'Lavahöhle':1,'Mondbeben-Messstation':1,'Meteoriten-Feld':1};
+function glatt2(P,ab){const s=[],n=P.length;for(let i=0;i<n-1;i++){const a=P[Math.max(0,i-1)],b=P[i],c=P[i+1],d=P[Math.min(n-1,i+2)],k=Math.max(1,Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1])/ab));
+  for(let j=0;j<k;j++){const t=j/k,f=(q,w,e,r)=>.5*(2*w+(-q+e)*t+(2*q-5*w+4*e-r)*t*t+(-q+3*w-3*e+r)*t*t*t);s.push([f(a[0],b[0],c[0],d[0]),f(a[1],b[1],c[1],d[1])])}}s.push(P[n-1]);return s}
+const NETZ=[{s:glatt2(HAUPTP,1.5),w:5}].concat(RINGE.map(r=>({s:glatt2(r,1.5),w:3.8})),STICH.map(r=>({s:glatt2(r,1.5),w:3})));
+const RASTER=new Map();NETZ.forEach(q=>q.s.forEach(p=>{const k=Math.floor(p[0]/10)+'|'+Math.floor(p[1]/10);if(!RASTER.has(k))RASTER.set(k,[]);RASTER.get(k).push([p[0],p[1],q.w])}));
+/* Abstand zum Rand des nächsten Wegs (höchstens 20 weit gesucht) */
+function wegAbstand(x,z){let m=20;const i=Math.floor(x/10),j=Math.floor(z/10);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const l=RASTER.get((i+a)+'|'+(j+b));if(l)for(const p of l){const d=Math.hypot(p[0]-x,p[1]-z)-p[2]/2;if(d<m)m=d}}return m}
+/* Kreuzungen: Anfang und Ende jedes Rundwegs (dort liegen kleine Plätze) */
+const KREUZ=RINGE.map(r=>[r[0],r[r.length-1]]).flat().filter((p,i,l)=>l.findIndex(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<4)===i);
+const BWEG=34;
+const WEGBOGEN=0;
 const GRENZE={x0:-180,x1:180,z0:-234,z1:148};
 const TORZ=-190, FEST={x:0,z:-212};
 let FARBEN,ausgang;
-const BPTS=[[0,128],[0,100],[0,60],[0,20],[0,-20]];
+const BPTS=[];NETZ.forEach(q=>{for(let i=4;i<q.s.length-2;i+=9)if(q.s[i][1]>TORZ+3&&q.s[i][1]<GRENZE.z1-3)BPTS.push([q.s[i][0],q.s[i][1]])});
 const STAUB=0x9a9eac,WEISS=0xe9ecf2,HELLGRAU=0xc9ced8,GRAU1=0x8b909c,DUNKEL=0x4a4f5e,METALL=0x9aa4b4,ORANGE=0xf59a2c,BLAU=0x3b8fd4,GELB=0xffd23e,ROT=0xe2564a,TUERKIS=0x2fc0c0,LILA=0x9a78d8,GOLD=0xdcae3c,PANEL=0x27407a;
 const FELSF=[0x8c909a,0x7b7f8a,0x9a9da6,0x858893,0x989aa0];
 const ANZUG=[0xf2f4f8,0xf59a2c,0x3b8fd4,0xe2564a,0xffd23e,0x9a78d8,0x2fc0c0,0xf07aa8];
@@ -101,10 +113,6 @@ function ohneSchatten(g){g.traverse(m=>{m.castShadow=false});return g}
 function fahren(g,B,v,ph,fn){g.userData.keep=1;const f=t=>{const p=B.at(t*v+ph);g.position.x=p[0];g.position.z=p[1];g.rotation.y=Math.atan2(-p[3],p[2]);if(fn)fn(t)};g.userData.anim=f;f(0);lebendig.push({o:g,ph:0});return g}
 function spl(pts,st){const n=pts.length,s=[];for(let i=0;i<n-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(n-1,i+2)],k=Math.max(2,Math.ceil(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])/(st||2.5)));
   for(let j=0;j<k;j++){const t=j/k,t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);s.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}s.push(pts[n-1]);return s}
-const roadZ=(x,r)=>r+3.2*Math.sin(x*.047+r*.7);
-function strasse(r){const e=r===-154?136:158,p=[];for(let x=-e;x<e-8;x+=19)p.push([x,roadZ(x,r)]);p.push([e,roadZ(e,r)]);return p}
-/* Ringweg: zwei lange Bögen im Westen und Osten, oben und unten durch die Querwege geschlossen */
-function ringseite(s){const p=[];[94,69,44,19,-8,-33,-58,-84,-108,-131,-154].forEach((z,i)=>{const x=s*115+(i%2?s*3.2:0);p.push([x,i%2?z:roadZ(x,z)])});return p}
 /* ==================== Instanzen (Landschaft, Wiederholtes) ==================== */
 const IR={};
 function inst(k,x,y,z,sx,sy,sz,c,ry,rx,rz){(IR[k]=IR[k]||[]).push([x,y,z,sx,sy,sz,c,ry||0,rx||0,rz||0])}
@@ -171,13 +179,10 @@ function roverFahrt(B,v,ph,farbe,s){const w=grp(0,0,0);roverBau(w,farbe,s||1);oh
 /* ==================== Bauteile der Basis ==================== */
 /* Ort: Gruppe in der Mitte, lokales +z zeigt zum Weg. K/S/L tragen Hindernisse in Ortskoordinaten ein. */
 function O(name,fn,o){o=o||{};const b=ZN(name);if(!b)throw new Error('Ort fehlt: '+name);
-  let road=SEITENWEGE[0];SEITENWEGE.forEach(r=>{if(Math.abs(r-b.z)<Math.abs(road-b.z))road=r});if(o.road!=null)road=o.road;
-  const d=o.dir||(road>b.z?1:-1),R=d>0?0:Math.PI,x0=b.x,z0=b.z;
+  /* Der Stichweg (STICH) kommt von der Seite TUER: 1 = Süden (+z), -1 = Norden. Der Ort ist dorthin gebaut. */
+  const d=TUER[name]||1,R=d>0?0:Math.PI,x0=b.x,z0=b.z;
   const W=(x,z)=>[x0+d*x,z0+d*z];
   const g=grp(x0,0,z0);g.rotation.y=R;
-  /* o.bogen: Der Weg kommt von der Straße im Norden seitlich herum zur Südseite */
-  if(o.bogen){const q=x0>0?-1:1;weg([[x0+q*13.5,roadZ(x0+q*13.5,road)],[x0+q*13.2,z0-2],[x0+q*12,z0+6.5],[x0+q*7,z0+10],[x0+q*1.5,z0+9],[x0,z0+(o.ende==null?3:o.ende)]],3.4)}
-  else weg([[x0,roadZ(x0,road)],[x0+(x0>0?-2.4:2.4),(roadZ(x0,road)+z0+d*6)/2],[x0,z0+d*(o.ende==null?3:o.ende)]],3.4);
   if(o.platz!==0)scheibeW(o.platz||b.r-1.5,.04,o.farbe||0xc6c9d2,x0,.02,z0,scene);
   const c={g,b,R,d,W,K:(x,z,r)=>{const p=W(x,z);kreis(p[0],p[1],r)},S:(x,z,w,t,rot)=>{const p=W(x,z);sperrKasten(p[0],p[1],w,t,(rot||0)+R)},L:(a,b2,c2,d2)=>{const p=W(a,b2),q=W(c2,d2);sperrLinie(p[0],p[1],q[0],q[1],.2)}};
   fn(c,g);if(c.wand)durchsicht(c,c.wand[0],c.wand[1])}
@@ -843,12 +848,9 @@ function kreisPlatz(x,z,r,mitte){scheibeW(r,.07,0xb4b0a2,x,.045,z,scene);scheibe
   if(mitte%3===0){felsK(x,z,.8,scene,0x6a6e80).position.y=1.1;glasK(1.5,1.7,x,.45,z)}else if(mitte%3===1){cyl(.14,2.6,METALL,x,1.7,z,scene);licht(.45,0xfff0b0,x,3.2,z,scene);for(let i=0;i<4;i++){const a=i*1.57;rohr(scene,[x,2.5,z],[x+Math.cos(a)*1.1,2.9,z+Math.sin(a)*1.1],.05,METALL);licht(.22,0x9ff4ff,x+Math.cos(a)*1.1,2.95,z+Math.sin(a)*1.1,scene)}}else{const g=grp(x,0,z);cyl(.12,1.2,METALL,0,1,0,g);const k=grp(0,2.3,0,g);mondkugel(k,.85);vm(k);leben(k,t=>{k.rotation.y=t*.4})}kreis(x,z,2.1)}
 function etappe1(){
   const boden=new THREE.Mesh(new THREE.PlaneGeometry(1300,1300),mat(STAUB));boden.rotation.x=-Math.PI/2;boden.receiveShadow=true;scene.add(boden);
-  hauptweg(5);
-  SEITENWEGE.forEach(r=>weg(strasse(r),4));
-  [-1,1].forEach(s=>weg(spl(ringseite(s),6),3.4));
+  NETZ.forEach(q=>weg(q.s.filter((p,i)=>i%2===0||i===q.s.length-1),q.w));
   weg([[0,129],[0,122]],6,FARBEN.platz,.004);scheibeW(9,.06,FARBEN.platz,0,.04,123,scene);
-  SEITENWEGE.forEach((r,i)=>{const px=wegX(r);kreisPlatz(px,roadZ(px,r),7.2,i)});
-  [-1,1].forEach(s=>[94,44,-8,-58,-108,-154].forEach(r=>kreisPlatz(s*115,roadZ(s*115,r),4.2,null)));
+  KREUZ.forEach(p=>kreisPlatz(p[0],p[1],5.2,null));
   weg([[0,TORZ+2],[0,TORZ-16]],6,FARBEN.platz);scheibeW(18,.09,FARBEN.platz,0,.05,FEST.z,scene);liegend(ring(13,.18,ORANGE,0,.11,FEST.z,scene,0,56));
   /* ---------- Ausgang: Schleusentor mit zwei Flügeln ---------- */
   ausgang=(function(){const g=grp(0,0,TORZ);g.userData.keep=1;[-1,1].forEach(s=>{cyl(1,6.4,WEISS,s*4.6,3.2,0,g,true);cyl(1.25,.5,DUNKEL,s*4.6,.25,0,g);[1.6,3.4,5.2].forEach(y=>cyl(1.04,.36,ORANGE,s*4.6,y,0,g));halbkugel(1.15,1,0x3b8fd4,s*4.6,6.4,0,g);licht(.34,0x7ff2ff,s*4.6,7.7,0,g)});
@@ -907,7 +909,7 @@ const SG=new Uint8Array(181*196);
 function sgMark(x,z,r){for(let j=Math.max(0,Math.floor((z-r+238)/2));j<=Math.min(195,Math.ceil((z+r+238)/2));j++)for(let i=Math.max(0,Math.floor((x-r+180)/2));i<=Math.min(180,Math.ceil((x+r+180)/2));i++){const cx=i*2-180,cz=j*2-238;if((cx-x)*(cx-x)+(cz-z)*(cz-z)<=r*r)SG[j*181+i]=1}}
 function frei(x,z,r){r=r||0;const P=[[0,0],[r,0],[-r,0],[0,r],[0,-r],[r*.7,r*.7],[-r*.7,r*.7],[r*.7,-r*.7],[-r*.7,-r*.7]];return P.every((q,k)=>{if(k&&!r)return true;const i=Math.round((x+q[0]+180)/2),j=Math.round((z+q[1]+238)/2);return i>=0&&i<181&&j>=0&&j<196&&!SG[j*181+i]})}
 function sgBauen(){WEGE.forEach(w=>{for(let k=0;k<w.length-1;k++){const a=w[k],b=w[k+1],n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/1.5));for(let i=0;i<=n;i++)sgMark(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,3.4)}});
-  EXTRAZONEN.forEach(e=>sgMark(e.x,e.z,e.r-.5));sgMark(0,123,13);sgMark(0,110,10);sgMark(0,TORZ,9);sgMark(0,FEST.z,23);sgMark(14.5,-229,7);SEITENWEGE.forEach(r=>sgMark(wegX(r),roadZ(wegX(r),r),9));[-1,1].forEach(s=>SEITENWEGE.forEach(r=>sgMark(s*115,roadZ(s*115,r),5.5)))}
+  EXTRAZONEN.forEach(e=>sgMark(e.x,e.z,e.r-.5));sgMark(0,123,13);sgMark(0,110,10);sgMark(0,TORZ,9);sgMark(0,FEST.z,23);sgMark(14.5,-229,7);KREUZ.forEach(p=>sgMark(p[0],p[1],6))}
 function zuf(fn,anz,r,x0,x1,z0,z1){let k=0,t=0;x0=x0==null?-176:x0;x1=x1==null?176:x1;z0=z0==null?TORZ+3:z0;z1=z1==null?144:z1;while(k<anz&&t++<anz*25){const x=x0+nr()*(x1-x0),z=z0+nr()*(z1-z0);if(!frei(x,z,r))continue;fn(x,z,k);k++}}
 /* kleine Stationen in den Zwischenräumen: damit nirgends eine leere Fläche bleibt */
 function kleinstation(x,z,art){const g=grp(x,0,z),rot=nr()*6.28,f=ANZUG[1+art%7];g.rotation.y=rot;
@@ -922,32 +924,64 @@ function kleinstation(x,z,art){const g=grp(x,0,z),rot=nr()*6.28,f=ANZUG[1+art%7]
   else if(art===8){const m=astro(g,Math.floor(nr()*8),1.15);m.al.rotation.x=-.9;box(.6,.5,.5,METALL,-.2,.25,.9,g);cyl(.05,1.2,METALL,1,.6,.4,g);box(.3,.25,.4,f,1,1.3,.4,g);licht(.07,0x7ff2ff,1,1.3,.63,g);kreis(x,z,1.35)}
   else{[[0,0,1.5],[-1.4,.6,.9],[1.2,.9,.75],[.4,-1.3,.85]].forEach(q=>felsK(q[0],q[1],q[2],g));[[.9,-.6],[-.8,-.8],[.2,1.4]].forEach((q,i)=>cone(.18,.9+i*.25,[0xd8c0ff,0xb0ecff,0xffd8b0][i],q[0],.45+i*.1,q[1],g));kreis(x,z,2)}}
 /* Verbindungsröhre über einem Querweg: Rippen zum Durchlaufen */
-function roehrenTunnel(x0,x1,r,farbe){const n=Math.round((x1-x0)/2.2),P=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n;P.push([x,roadZ(x,r)])}
+function roehrenTunnel(L,farbe){const n=L.length-1,P=L,nv=i=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return[-(b[1]-a[1])/l,(b[0]-a[0])/l]};
   P.forEach((p,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(n,i+1)],w=-Math.atan2(b[1]-a[1],b[0]-a[0]);const m=ring(3.1,i%n?.09:.24,i%n?0xd8e0f0:farbe,p[0],.1,p[1],scene,Math.PI,18);m.rotation.y=w+Math.PI/2;
-    if(i<n){const q=P[i+1];[[0,3.2],[1.9,2.55],[-1.9,2.55]].forEach(s=>rohr(scene,[p[0],s[1],p[1]+s[0]],[q[0],s[1],q[1]+s[0]],.07,s[0]?farbe:0xd8e0f0))}if(i%2===0)licht(.14,0xfff6c8,p[0],3.05,p[1],scene)});
-  [-3.15,3.15].forEach(dz=>{for(let i=0;i<n;i++)sperrLinie(P[i][0],P[i][1]+dz,P[i+1][0],P[i+1][1]+dz,.15)});sgMark((x0+x1)/2,roadZ((x0+x1)/2,r),5)}
+    if(i<n){const q=P[i+1],u=nv(i),v=nv(i+1);[[0,3.2],[1.9,2.55],[-1.9,2.55]].forEach(s=>rohr(scene,[p[0]+u[0]*s[0],s[1],p[1]+u[1]*s[0]],[q[0]+v[0]*s[0],s[1],q[1]+v[1]*s[0]],.07,s[0]?farbe:0xd8e0f0));
+      [-3.15,3.15].forEach(o=>sperrLinie(p[0]+u[0]*o,p[1]+u[1]*o,q[0]+v[0]*o,q[1]+v[1]*o,.15))}if(i%2===0)licht(.14,0xfff6c8,p[0],3.05,p[1],scene)});
+  P.forEach(p=>sgMark(p[0],p[1],5))}
+/* Stellen für Röhrentunnel: gerade genug, keine Kreuzung und kein Stichweg in der Nähe */
+function tunnelStellen(){const T=[],stA=STICH.map(q=>q[0]);
+  RINGE.forEach((r,ri)=>{const s=NETZ[1+ri].s;let best=null;for(let i=8;i<s.length-18;i+=2){const L=[];let len=0;L.push(s[i]);for(let k=i+1;k<s.length&&len<13;k++){len+=Math.hypot(s[k][0]-s[k-1][0],s[k][1]-s[k-1][1]);if(len>=L.length*2.2-1.1)L.push(s[k])}if(len<12)continue;
+    if(L.some(p=>stA.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<9)||KREUZ.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<12)||EXTRAZONEN.some(e=>Math.hypot(e.x-p[0],e.z-p[1])<e.r+4)||Math.hypot(p[0],p[1]-112)<20||NETZ.some((q,qi)=>qi!==1+ri&&qi<1+RINGE.length&&q.s.some(w=>Math.hypot(w[0]-p[0],w[1]-p[1])<8))))continue;
+    const m=Math.abs(i-s.length*.5);if(!best||m<best[0])best=[m,L]}if(best)T.push(best[1])});return T}
 /* niedrige Leitung auf Stützen, nur auf freien Stücken */
 function leitung(x1,z1,x2,z2,farbe){const n=Math.ceil(Math.hypot(x2-x1,z2-z1)/3);for(let i=0;i<=n;i++)if(!frei(x1+(x2-x1)*i/n,z1+(z2-z1)*i/n,1))return false;rohr(scene,[x1,.8,z1],[x2,.8,z2],.34,farbe);
   for(let i=0;i<=n;i++){const x=x1+(x2-x1)*i/n,z=z1+(z2-z1)*i/n;inst('box',x,.35,z,.3,.7,.5,0x6a7288,-Math.atan2(z2-z1,x2-x1));if(i%3===0)inst('kugel',x,.8,z,.5,.5,.5,0xdde4f0)}sperrLinie(x1,z1,x2,z2,.4);sgMark((x1+x2)/2,(z1+z2)/2,1.5);for(let i=0;i<=n;i++)sgMark(x1+(x2-x1)*i/n,z1+(z2-z1)*i/n,2.2);return true}
+/* Größere Gruppen in den Lücken zwischen den Wegen (01.12.2026, gegen kahle Flächen): je Art ein Mindestabstand, damit nichts gleich daneben noch einmal steht */
+function fuellen(){const belegt=[];
+  const platz=(x,z,r)=>Math.abs(x)<172-r&&z>TORZ+7+r&&z<139-r&&frei(x,z,r)&&wegAbstand(x,z)>r+1.4&&!EXTRAZONEN.some(e=>Math.hypot(e.x-x,e.z-z)<e.r+r+1.5)&&Math.hypot(x,z-114)>20+r&&!KREUZ.some(k=>Math.hypot(k[0]-x,k[1]-z)<r+7)&&belegt.every(b=>Math.hypot(b[0]-x,b[1]-z)>b[2]+r+2.5);
+  /* Helfer: Punkt in einer gedrehten Gruppe -> Welt */
+  const W=(g,x,z)=>{const c=Math.cos(g.rotation.y),s2=Math.sin(g.rotation.y);return[g.position.x+x*c+z*s2,g.position.z-x*s2+z*c]};
+  const K=(g,x,z,r)=>{const p=W(g,x,z);kreis(p[0],p[1],r)},S=(g,x,z,w,t,rot)=>{const p=W(g,x,z);sperrKasten(p[0],p[1],w,t,(rot||0)+g.rotation.y)};
+  const T=[
+  ['kraterwall',11,52,(x,z,k)=>{const R=7.5+nr()*2,ga=nr()*6.28;krater(x,z,R*.75,0xbfc3ce);const n=Math.round(R*2.8);for(let i=0;i<n;i++){const a=i/n*6.2832;if(Math.abs(Math.atan2(Math.sin(a-ga),Math.cos(a-ga)))<.5)continue;const q=1+nr()*.9,px=x+Math.cos(a)*R,pz=z+Math.sin(a)*R;inst('fels',px,q*.5,pz,q*1.4,q*1.1,q*1.2,FELSF[(i+k)%5],nr()*6,nr()*.3);if(i%2)inst('fels',x+Math.cos(a+.1)*(R+1.3),q*.3,z+Math.sin(a+.1)*(R+1.3),q*.8,q*.6,q*.7,FELSF[(i+2)%5],nr()*6);kreis(px,pz,q*1.15)}
+    if(k%2===0){const g=grp(x,0,z);g.rotation.y=nr()*6;astro(g,k,1.2).g.position.set(-1.5,0,0);stativ({g,K:(a,b,r)=>K(g,a,b,r)},1.2,.6,ORANGE,.4);K(g,-1.5,0,.55)}}],
+  ['kuppeln',9,50,(x,z,k)=>{const g=grp(x,0,z);g.rotation.y=nr()*6;const f=[ORANGE,BLAU,TUERKIS,ROT,LILA,GELB][k%6],P=[[-3.6,-1,2.8],[3.4,-.6,2.5],[0,3.6,2.1]].slice(0,2+k%2);
+    P.forEach((p,i)=>{kuppelhaus(g,p[0],p[1],p[2],WEISS,i?ANZUG[1+(k+i)%7]:f).rotation.y=nr()*.6-.3;K(g,p[0],p[1],p[2]+.45)});
+    for(let i=1;i<P.length;i++){const a=P[0],b=P[i];const t=rohr(g,[a[0],1,a[1]],[b[0],1,b[1]],.55,HELLGRAU);for(let j=1;j<4;j++){const u=j/4;cyl(.62,.18,f,a[0]+(b[0]-a[0])*u,1,a[1]+(b[1]-a[1])*u,g).quaternion.copy(t.quaternion)}const p1=W(g,a[0],a[1]),p2=W(g,b[0],b[1]);sperrLinie(p1[0],p1[1],p2[0],p2[1],.7)}
+    solarpaneel(g,-1,-4.6,2.4,0);S(g,-1,-4.6,2.6,1.6)}],
+  ['labor',5,64,(x,z,k)=>{const g=grp(x,0,z);g.rotation.y=nr()*6;modul(g,0,0,5.2,2.6,3,WEISS,ANZUG[1+k%7],{rot:0});S(g,0,0,5.6,3.4);solarpaneel(g,-3.8,1.8,2,1.57);K(g,-3.8,1.8,.5);schuessel(g,3.2,-1.2,.8,3.2,0,WEISS);K(g,3.2,-1.2,.45)}],
+  ['antennen',6,56,(x,z,k)=>{const g=grp(x,0,z);[[-2.6,-1.2,1.9,2.6],[2.4,-1.6,1.5,2.1],[.2,2.4,1.2,1.7]].forEach((p,i)=>{const s=schuessel(g,p[0],p[1],p[2],p[3],0,i===2?0xffe0b0:WEISS);s.rotation.y=nr()*6;kreis(x+p[0],z+p[1],.6)});box(1.4,1.1,1,DUNKEL,-.3,.55,-.2,g,true);kreis(x-.3,z-.2,.9)}],
+  ['solar',8,40,(x,z,k)=>{const g=grp(x,0,z);g.rotation.y=nr()*.6-.3;for(let r=0;r<2;r++){for(let i=0;i<4;i++)solarpaneel(g,-4.2+i*2.8,-1.6+r*3.4,2.5,0);S(g,0,-1.6+r*3.4,11.4,1.8)}box(1.2,1,1,[ORANGE,TUERKIS][k%2],6.6,.5,0,g,true);licht(.08,0x7ff2c0,6.6,.8,.52,g);K(g,6.6,0,.8)}],
+  ['rover',5,58,(x,z,k)=>{const g=grp(x,0,z);g.rotation.y=nr()*6;[[-1.8,0],[1.8,.4]].forEach((p,i)=>{const r=roverBau(g,[GELB,0x8ad0f0,WEISS,0xf07aa8][(k+i)%4],.7);r.position.set(p[0],0,p[1]);r.rotation.y=1.57;S(g,p[0],p[1],1.6,2.4)});steh(0,3,3.1,k+3,1.2,g);K(g,0,3,.55);kegelMast(g,-3.4,2.4);kegelMast(g,3.4,2.6);fass(g,0,-2.8,ORANGE,.8);K(g,0,-2.8,.6)}],
+  ['rakete',5,95,(x,z,k)=>{const g=grp(x,0,z);g.rotation.y=nr()*6;scheibeW(4,.3,0x7a8296,0,.15,0,g);liegend(ring(3.7,.12,[ORANGE,GELB,ROT][k%3],0,.32,0,g,0,28));const r=grp(0,.3,0,g);r.scale.setScalar(.42);raketeBau(r,[ROT,BLAU,ORANGE,LILA][k%4]);
+    gittermast(g,3.1,0,.55,.3,7.4,[ORANGE,HELLGRAU][k%2]);rohr(g,[3,6,0],[.7,6,0],.07,METALL);K(g,0,0,2.4);K(g,3.1,0,.9)}],
+  ['tanks',6,52,(x,z,k)=>{const g=grp(x,0,z),c={g,K:(a,b,r)=>kreis(x+a,z+b,r)};const f=[ORANGE,BLAU,TUERKIS,GELB][k%4];[[-2.4,-1,1.6,3.4],[2,-1.4,1.4,2.6],[0,2.2,1.2,2]].forEach((p,i)=>tank(c,p[0],p[1],p[2],p[3],i===1?HELLGRAU:WEISS,f));
+    rohr(g,[-2.4,1.3,-1],[2,1.3,-1.4],.18,METALL);rohr(g,[0,1.3,2.2],[0,1.3,-1.2],.18,METALL);box(1,1.2,.8,DUNKEL,-3.6,.6,2.2,g,true);lbox(.5,.3,.04,0x7ff2c0,-3.6,.9,2.62,g);kreis(x-3.6,z+2.2,.7)}],
+  ['mast',3,72,(x,z,k)=>{const g=grp(x,0,z);const h=11+nr()*5,f=[ORANGE,WEISS,ROT][k%3];gittermast(g,0,0,1.1,.3,h,f);cyl(1.6,.3,DUNKEL,0,.15,0,g);licht(.3,ROT,0,h+.4,0,g);box(.8,.8,.8,HELLGRAU,0,h*.55,0,g);
+    const s=schuessel(g,0,0,.9,h*.62,0,WEISS);s.position.set(.9,h*.62,0);if(k%2)kegelMast(g,2.2,1.4);kreis(x,z,1.5)}],
+  ['fracht',4.5,30,(x,z,k)=>{const g=grp(x,0,z);g.rotation.y=nr()*6;const F=[ORANGE,BLAU,TUERKIS,ROT,LILA,GELB];[[0,0,0],[0,2.1,0],[0,0,2.2],[.2,1.05,4.2]].forEach((p,i)=>{const f=F[(k+i)%6];box(4.4,2,2,f,p[0],p[1]+1,p[2]-1.1,g,true);for(let j=-1.8;j<=1.8;j+=.6)box(.08,1.9,2.04,dk(f,.75),p[0]+j,p[1]+1,p[2]-1.1,g);box(.1,1.6,1.6,dk(f,.6),p[0]+2.22,p[1]+1,p[2]-1.1,g)});kiste(g,3.6,-2.6,GELB,.3);kiste(g,-3.6,3,WEISS,-.2);S(g,.1,1,4.8,6.6);K(g,3.6,-2.6,.8);K(g,-3.6,3,.8)}],
+  ['findling',4,26,(x,z,k)=>{const q=2+nr()*1.2;inst('fels',x,q*.55,z,q*1.3,q*1.25,q*1.1,FELSF[k%5],nr()*6,nr()*.3);inst('fels',x+q*1.1,q*.3,z+q*.4,q*.6,q*.6,q*.55,FELSF[(k+2)%5],nr()*6);inst('fels',x-q*.9,q*.25,z-q*.6,q*.5,q*.45,q*.5,FELSF[(k+3)%5],nr()*6);kreis(x,z,q*1.2);kreis(x+q*1.1,z+q*.4,q*.6)}]];
+  let k=0;for(const[name,r,ab,fn] of T){const da=[];const off=nr()*4;for(let z=TORZ+8+off;z<138;z+=4)for(let x=-170+off;x<170;x+=4){const xx=x+(nr()-.5)*3,zz=z+(nr()-.5)*3;if(da.some(q=>Math.hypot(q[0]-xx,q[1]-zz)<ab)||!platz(xx,zz,r))continue;fn(xx,zz,k++);belegt.push([xx,zz,r]);da.push([xx,zz]);sgMark(xx,zz,r+1)}}}
 function landschaft(){
   /* Röhrentunnel auf den Querwegen */
-  [[-72,-58,94,ORANGE],[56,72,94,TUERKIS],[-34,-18,44,BLAU],[58,72,-8,ORANGE],[-74,-60,-58,TUERKIS],[20,34,-108,LILA],[-30,-16,-154,ORANGE],[124,134,44,BLAU]].forEach(t=>roehrenTunnel(t[0],t[1],t[2],t[3]));
+  tunnelStellen().forEach((L,i)=>roehrenTunnel(L,[ORANGE,TUERKIS,BLAU,LILA][i%4]));
   /* Straßenlampen, Bänke und Markierungsstäbe entlang der Wege */
-  SEITENWEGE.forEach((r,ri)=>{for(let x=-150;x<=(r===-154?128:150);x+=14){if(Math.abs(x-wegX(r))<10||Math.abs(Math.abs(x)-115)<6)continue;const s=((Math.round(x/14)+ri)%2)?1:-1,z=roadZ(x,r)+s*3.6;if(EXTRAZONEN.some(e=>Math.hypot(e.x-x,e.z-z)<e.r))continue;
-      const art=Math.abs(Math.round(x/14)*3+ri)%5;if(WEGE.slice(10).some(w=>w.some(p=>Math.hypot(p[0]-x,p[1]-z)<3.2)))continue;
+  NETZ.slice(0,1+RINGE.length).forEach((q,ri)=>{const st=ri?14:11;for(let i=6;i<q.s.length-6;i+=Math.round(st/1.5)){const a=q.s[i-2],b=q.s[i+2],p=q.s[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,s=((i/9|0)+ri)%2?1:-1,x=p[0]-(b[1]-a[1])/l*s*(q.w/2+1.6),z=p[1]+(b[0]-a[0])/l*s*(q.w/2+1.6);
+      if(z<TORZ+6||z>134||wegAbstand(x,z)<1.1||!frei(x,z,0)||EXTRAZONEN.some(e=>Math.hypot(e.x-x,e.z-z)<e.r)||KREUZ.some(k=>Math.hypot(k[0]-x,k[1]-z)<7))continue;
+      const art=ri?Math.abs((i/9|0)*3+ri)%5:(i/9|0)%3;
       if(art<3){inst('rund',x,1.3,z,.09,2.6,.09,0x9aa4b8);inst('rund',x,.1,z,.3,.2,.3,0x4a4f5e);inst('hell',x,2.72,z,.28,.24,.28,[0xfff0b0,0x9ff4ff,0xffd0a0][art]);inst('platte',x,2.98,z,.34,.07,.34,0xf0f2f8);kreis(x,z,.3)}
-      else if(art===3){bank(scene,x,z+s*.5,s>0?Math.PI:0,ANZUG[1+(ri+Math.abs(x))%7|0]||BLAU);sperrKasten(x,z+s*.5,2.3,.9,0)}
-      else{inst('rund',x,.8,z,.06,1.6,.06,0xdde2ee);inst('box',x+.35,1.4,z,.7,.45,.05,[ORANGE,TUERKIS,ROT][ri%3]);kreis(x,z,.2)}}});
-  for(let z=104;z>TORZ+6;z-=11){[-1,1].forEach(s=>{const x=wegX(z)+s*4.4;if(SEITENWEGE.some(r=>Math.abs(z-r)<10)||EXTRAZONEN.some(e=>Math.hypot(e.x-x,e.z-z)<e.r))return;if((Math.round(z/11)+(s>0?0:1))%2)return;inst('rund',x,1.6,z,.11,3.2,.11,0xdde2ee);inst('rund',x,.12,z,.36,.24,.36,0x4a4f5e);inst('hell',x,3.4,z,.36,.3,.36,s>0?0x9ff4ff:0xfff0b0);kreis(x,z,.35)})}
-  [-1,1].forEach(s=>{for(let z=86;z>-148;z-=10){const x=s*(121+((z/10|0)%2?1.4:0));if(SEITENWEGE.some(r=>Math.abs(z-r)<7)||EXTRAZONEN.some(e=>Math.hypot(e.x-x,e.z-z)<e.r))continue;inst('rund',x,.5,z,.1,1,.1,0xdde2ee);inst('hell',x,1.1,z,.2,.2,.2,z%20?0xff9ad0:0x7ff2c0);kreis(x,z,.2)}});
+      else if(art===3){bank(scene,x,z,Math.atan2(p[0]-x,p[1]-z),ANZUG[1+(ri+i)%7]);sperrKasten(x,z,2.3,.9,Math.atan2(p[0]-x,p[1]-z))}
+      else{inst('rund',x,.8,z,.06,1.6,.06,0xdde2ee);inst('box',x,1.4,z,.7,.45,.05,[ORANGE,TUERKIS,ROT][ri%3],Math.atan2(b[0]-a[0],b[1]-a[1])+1.5708);kreis(x,z,.2)}sgMark(x,z,1.2)}});
+  fuellen();
   /* Leitungen auf freien Stücken */
   let nl=0;for(let t=0;t<900&&nl<26;t++){const x=-170+nr()*340,z=TORZ+8+nr()*320,q=nr()>.5,l=8+nr()*14;if(Math.abs(x)<18)continue;if(leitung(x,z,x+(q?l:l*.2),z+(q?l*.15:l),[0xd8dee8,ORANGE,0x5ab0e8,0xd8dee8][nl%4]))nl++}
   /* kleine Stationen */
-  let ns=0;zuf((x,z)=>{kleinstation(x,z,ns%10);sgMark(x,z,4.4);ns++},150,3.4,-168,168,TORZ+7,140);
+  let ns=0;zuf((x,z)=>{kleinstation(x,z,ns%10);sgMark(x,z,4.4);ns++},90,3.4,-168,168,TORZ+7,140);
   /* Krater (flach, man kann darüber laufen) */
   zuf((x,z,k)=>{const r=1+nr()*nr()*3;if(!frei(x,z,r*.8)||!flachFrei(x,z,r*1.2))return;krater(x,z,r,[0xc3c7d2,0xd0cdd8,0xb8bcc8][k%3]);sgMark(x,z,r*.8)},300,2);
   /* Felsen (fest) und Felsgruppen */
-  zuf((x,z,k)=>{const r=.9+nr()*.9;inst('fels',x,r*.45,z,r*1.2,r*.85,r,FELSF[k%5],nr()*6,nr()*.3);inst('fels',x+r*1.05,r*.2,z+.3,r*.55,r*.45,r*.55,FELSF[(k+2)%5],nr()*6);if(k%3===0)inst('fels',x-r*.8,r*.15,z+r*.6,r*.4,r*.3,r*.4,FELSF[(k+3)%5],nr()*6);kreis(x,z,r*1.15);sgMark(x,z,r*1.4)},330,1.6);
+  zuf((x,z,k)=>{const r=.9+nr()*.9;inst('fels',x,r*.45,z,r*1.2,r*.85,r,FELSF[k%5],nr()*6,nr()*.3);inst('fels',x+r*1.05,r*.2,z+.3,r*.55,r*.45,r*.55,FELSF[(k+2)%5],nr()*6);if(k%3===0)inst('fels',x-r*.8,r*.15,z+r*.6,r*.4,r*.3,r*.4,FELSF[(k+3)%5],nr()*6);kreis(x,z,r*1.15);sgMark(x,z,r*1.4)},240,1.6);
   /* Geröll, Kiesel, Staubflecken */
   zuf((x,z,k)=>{const r=.22+nr()*.32;inst('stein',x,r*.4,z,r,r*.7,r*.85,FELSF[k%5],nr()*6)},2000,.4);
   zuf((x,z,k)=>{const r=.08+nr()*.14;inst('kies',x,r*.4,z,r,r*.7,r,[0x7a7e8a,0xc8ccd6,0x8a8690][k%3],nr()*6)},3200);
@@ -970,20 +1004,19 @@ function landschaft(){
   [[-70,-210],[-120,-206],[72,-212],[124,-208],[-40,-226],[48,-224],[-150,-220],[152,-224]].forEach((p,i)=>{const g=grp(p[0],0,p[1]);if(i%2){kuppelhaus(g,0,0,3.4,WEISS,ANZUG[1+i%7])}else{schuessel(g,0,0,2.4,2.8,.2)}kreis(p[0],p[1],4)})}
 /* ==================== Bewegung: Astronautinnen und Astronauten, Fahrzeuge, Roboter, Drohnen ==================== */
 function bewegung(){
-  /* Fahrzeuge und Figuren weichen der Mitte der Kreuzplätze aus; quer: 1 = Weg läuft in x-Richtung */
-  const um=(P,quer)=>P.map(p=>{for(const r of SEITENWEGE){const cx=wegX(r),cz=roadZ(cx,r),d=quer?p[0]-cx:p[1]-cz;if(Math.abs(d)<5.5&&Math.hypot(p[0]-cx,p[1]-cz)<5.5){const q=Math.sqrt(30.25-d*d);return quer?[p[0],cz+q]:[cx+q,p[1]]}}return p});
-  const sp=pts=>spl(pts,1.6),str=(r,x0,x1)=>um(sp(strasse(r)),1).filter(p=>p[0]>=x0&&p[0]<=x1),hw=(a,b)=>um(sp(Array.from({length:34},(_,i)=>{const z=104-i*8.8;return[wegX(z),z]})),0).filter(p=>p[1]<=a&&p[1]>=b),ri=(s,a,b)=>sp(ringseite(s)).filter(p=>p[1]<=a&&p[1]>=b);
-  let k=0;const geh=(r,o,anz,v)=>{if(r.length<4)return;const B=pendel(r,o);for(let j=0;j<anz;j++){laeufer(B,(v||1.6)+(k%4)*.25,B.L*j/anz+(k%3)*7,k);k++}};
-  /* Querwege, je zwei Abschnitte, mit Kreuzplatz in der Mitte frei */
-  SEITENWEGE.forEach((r,i)=>{geh(str(r,-108,-13),1.2,i<4?2:1);geh(str(r,13,r===-154?108:108),1.2,i<4?2:1);if(i<5)geh(str(r,i%2?-152:120,i%2?-120:152),1.1,1,1.3)});
-  geh(hw(86,50),1.5,2);geh(hw(36,-2),1.5,1);geh(hw(-16,-52),1.5,2);geh(hw(-66,-100),1.5,1);geh(hw(-116,-148),1.5,2);
-  [-1,1].forEach(s=>{geh(ri(s,92,-6),1.1,2);geh(ri(s,-10,-152),1.1,2)});
-  /* Rover auf den Wegen */
-  [[str(94,-150,150),GELB],[str(-8,-150,150),ORANGE],[str(-108,-150,150),0x8ad0f0],[ri(-1,92,-152),WEISS],[ri(1,92,-152),0xf07aa8],[str(-154,-136,132),LILA],[str(44,-150,150),TUERKIS]].forEach((q,i)=>{if(q[0].length<4)return;roverFahrt(pendel(q[0],.9),3.2+(i%3)*.6,i*53,q[1],.62)});
+  /* Alle bewegten Dinge fahren Stücke des Wegenetzes ab (pendeln hin und zurück) */
+  const stueck=(q,a,b)=>{const n=q.s.length;return q.s.slice(Math.floor(n*a),Math.max(Math.floor(n*a)+4,Math.floor(n*b)))};
+  const hp=NETZ[0],RG=NETZ.slice(1,1+RINGE.length),nahE=s=>s.filter(p=>Math.hypot(p[0],p[1]-112)>16&&p[1]>TORZ+4);
+  let k=0;const geh=(r,o,anz,v)=>{r=nahE(r);if(r.length<4)return;const B=pendel(r,o);for(let j=0;j<anz;j++){laeufer(B,(v||1.6)+(k%4)*.25,B.L*j/anz+(k%3)*7,k);k++}};
+  /* Spaziergänger: je Rundweg zwei Stücke, auf dem Hauptweg fünf */
+  RG.forEach((q,i)=>{geh(stueck(q,.05,.5),1.1,i%3?1:2);geh(stueck(q,.5,.95),-1.1,1)});
+  [[.1,.25],[.3,.45],[.5,.62],[.68,.8],[.84,.95]].forEach((a,i)=>geh(stueck(hp,a[0],a[1]),i%2?1.5:-1.5,i%2?1:2));
+  /* Rover auf den Rundwegen (Mitte des Wegs) */
+  [GELB,ORANGE,0x8ad0f0,WEISS,0xf07aa8,LILA,TUERKIS,GELB,ORANGE].forEach((f,i)=>{const r=nahE(RG[i%RG.length].s);if(r.length<4)return;roverFahrt(pendel(r,.2*(i%2?1:-1)),3.2+(i%3)*.6,i*53,f,.62)});
   /* Helfer-Roboter */
-  [str(69-25,-100,-20),str(-58,20,100),str(-58,-100,-20),str(-8,20,100),str(94,20,100),hw(20,-40),hw(100,40),str(-108,-100,-20),str(44,20,104),str(-154,-100,100)].forEach((r,i)=>{if(r.length<4)return;helfer(pendel(r,1.7),1.3+(i%3)*.3,i*31,i)});
-  /* Drohnen */
-  [[0,106],[-66,70],[66,44],[0,18],[-114,-8],[66,-60],[0,-84],[-64,-108],[114,-108],[0,-154],[-114,44],[66,-154],[-20,-132],[20,106],[-66,-154],[116,18]].forEach((p,i)=>drohne(p[0],3.2+(i%3)*.8,p[1],7+(i%4)*2,5+(i%3),(.25+(i%4)*.07)*(i%2?1:-1),i));
+  RG.forEach((q,i)=>{const r=nahE(stueck(q,.25,.75));if(r.length<4)return;helfer(pendel(r,i%2?1.6:-1.6),1.3+(i%3)*.3,i*31,i)});
+  /* Drohnen: über Kreuzungen und dem Hauptweg */
+  KREUZ.concat([[0,100],[0,60],[0,20],[0,-40],[0,-100],[0,-150]].map(p=>[NETZ[0].s.reduce((b,q)=>Math.abs(q[1]-p[1])<Math.abs(b[1]-p[1])?q:b)[0],p[1]])).forEach((p,i)=>drohne(p[0],3.6+(i%3)*.8,p[1],4+(i%3),3+(i%2),(.25+(i%4)*.07)*(i%2?1:-1),i));
   /* hüpfende Astronauten (auf dem Mond springt man weit) */
   [[-66,88],[66,54],[-20,-20],[20,-68],[-115,-30],[66,-182]].forEach((p,i)=>{let x=p[0],z=p[1],o=0;while(!frei(x,z,1.8)&&o<60){o++;x=p[0]+Math.cos(o)*o*.35;z=p[1]+Math.sin(o)*o*.35}const g=grp(x,0,z),m=astro(g,i+2,1.15);g.rotation.y=nr()*6;vm(m.g,m.al,m.ar);sgMark(x,z,2);leben(g,t=>{const u=(t*.42+i*.17)%1,h=u<.72?Math.sin(u/.72*3.1416):0;g.position.y=h*2.4;m.al.rotation.z=-h*2.2;m.ar.rotation.z=h*2.2})})}
 /* Parade beim Finale: Pico, Astronautinnen und Astronauten, Rover, Roboter */
