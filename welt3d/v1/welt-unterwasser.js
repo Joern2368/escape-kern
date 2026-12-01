@@ -9,57 +9,54 @@ const VERTEXFARBEN=true,MERGEZELLE=85,FERNBESUCHER=65,FERNLEBEN=88;
 const ZOOMMAX=45;
 /* Sammelstücke: mögliche Verstecke der 5 Edelsteine (abseits der Wege, in Ecken). Gefunden und geprüft mit werkzeuge/_verstecke.js; die Engine lost je Spiel 5 aus. */
 const SAMMELPOOL=[
-  {x:-143,z:110,ort:'Pinguin-Tauchbecken'},
-  {x:134,z:-143,ort:'Rotes Meer'},
-  {x:146,z:102,ort:'Leuchtturm'},
-  {x:-120,z:-130,ort:'Walgesang-Höhle'},
-  {x:37,z:11,ort:'Putzerstation'},
-  {x:-93,z:-17,ort:'Rochen-Plateau'},
-  {x:25,z:-132,ort:'Leuchtfisch-Schlucht'},
-  {x:134,z:-43,ort:'Aquarium-Tunnel'},
-  {x:-46,z:110,ort:'Tauchstation'},
-  {x:31,z:104,ort:'Forschungsstation'},
-  {x:-31,z:-88,ort:'Fischschwarm-Tunnel'},
-  {x:93,z:59,ort:'Anemonen und Clownfische'},
-  {x:63,z:-188,ort:'Regenbogenriff'},
-  {x:-35,z:13,ort:'Seesterne und Seeigel'},
-  {x:-103,z:63,ort:'Seegraswiese'},
-  {x:-141,z:-78,ort:'Schiffswrack'},
-  {x:128,z:11,ort:'Unterwasser-Spielplatz'},
-  {x:89,z:112,ort:'Wetterboje'},
-  {x:-50,z:-137,ort:'Tiefsee-Plateau'},
-  {x:49,z:-37,ort:'Quallenfeld'},
-  {x:-81,z:-95,ort:'Schatzhöhle'},
-  {x:-145,z:30,ort:'Schildkröten-Strand'},
-  {x:-35,z:-39,ort:'Tintenfisch-Höhle'},
-  {x:105,z:-82,ort:'U-Boot-Dock'},
-  {x:85,z:-142,ort:'Unterwasser-Vulkan'}
+  {x:-81,z:102,ort:'Tauchschule'},
+  {x:140,z:-157,ort:'Rotes Meer'},
+  {x:-118,z:-167,ort:'Walgesang-Höhle'},
+  {x:138,z:61,ort:'Perlentaucher-Dorf'},
+  {x:-32,z:-36,ort:'Tintenfisch-Höhle'},
+  {x:25,z:60,ort:'Korallengarten'},
+  {x:-142,z:-29,ort:'Delfinbucht'},
+  {x:86,z:-61,ort:'U-Boot-Dock'},
+  {x:50,z:-174,ort:'Regenbogenriff'},
+  {x:-44,z:-121,ort:'Tiefsee-Plateau'},
+  {x:-144,z:47,ort:'Kelpwald der Seeotter'},
+  {x:83,z:116,ort:'Wetterboje'},
+  {x:-71,z:24,ort:'Muschelbank'},
+  {x:37,z:-11,ort:'Quallenfeld'},
+  {x:123,z:-1,ort:'Tangwald'},
+  {x:54,z:-113,ort:'Leuchtfisch-Schlucht'},
+  {x:82,z:45,ort:'Unterwasser-Spielplatz'},
+  {x:-140,z:-87,ort:'Schiffswrack'},
+  {x:138,z:-56,ort:'Aquarium-Tunnel'},
+  {x:-26,z:66,ort:'Seepferdchen-Wiese'},
+  {x:-70,z:-72,ort:'Schatzhöhle'},
+  {x:-147,z:96,ort:'Pinguin-Tauchbecken'},
+  {x:-77,z:-164,ort:'Nachhaltige Fischerei'},
+  {x:72,z:5,ort:'Krabben- und Hummerfelsen'},
+  {x:-25,z:-72,ort:'Fischschwarm-Tunnel'}
 ];
 const BEREICHE={
   eingang:{name:'Eingangstor',x:0,z:134,plaetze:[]}
 };
-/* 38 Orte in sieben Reihen (z = 106, 68, 22, -30, -84, -134, -172), dazwischen Querwege (SEITENWEGE) */
+/* 38 Orte, versetzt am verschlungenen Wegenetz (Entwurf: entwuerfe/unterwasser-karte.py) */
 const EXTRAZONEN=[
-  {name:'Pinguin-Tauchbecken',x:-132,z:106,r:13},{name:'Tauchschule',x:-88,z:108,r:12},{name:'Tauchstation',x:-40,z:112,r:13},{name:'Forschungsstation',x:40,z:108,r:15},{name:'Wetterboje',x:92,z:106,r:11},{name:'Leuchtturm',x:140,z:104,r:12},
-  {name:'Kelpwald der Seeotter',x:-132,z:68,r:16},{name:'Seegraswiese',x:-88,z:68,r:16},{name:'Seepferdchen-Wiese',x:-40,z:68,r:13},{name:'Korallengarten',x:40,z:68,r:15},{name:'Anemonen und Clownfische',x:92,z:70,r:12},{name:'Perlentaucher-Dorf',x:140,z:66,r:16},
-  {name:'Schildkröten-Strand',x:-132,z:22,r:14},{name:'Muschelbank',x:-88,z:22,r:12},{name:'Seesterne und Seeigel',x:-40,z:22,r:12},{name:'Putzerstation',x:40,z:22,r:13},{name:'Krabben- und Hummerfelsen',x:92,z:22,r:12},{name:'Unterwasser-Spielplatz',x:140,z:20,r:14},
-  {name:'Delfinbucht',x:-132,z:-30,r:16},{name:'Rochen-Plateau',x:-88,z:-30,r:13},{name:'Tintenfisch-Höhle',x:-40,z:-30,r:12},{name:'Quallenfeld',x:40,z:-30,r:15},{name:'Tangwald',x:92,z:-30,r:15},{name:'Aquarium-Tunnel',x:140,z:-30,r:14},
-  {name:'Schiffswrack',x:-132,z:-84,r:17},{name:'Schatzhöhle',x:-88,z:-84,r:13},{name:'Fischschwarm-Tunnel',x:-40,z:-84,r:14},{name:'Haifisch-Riff',x:40,z:-84,r:15},{name:'U-Boot-Dock',x:92,z:-84,r:15},{name:'Müll-Rettungsstation',x:140,z:-84,r:13},
-  {name:'Walgesang-Höhle',x:-132,z:-134,r:17},{name:'Unterwasser-Windpark',x:-88,z:-134,r:15},{name:'Tiefsee-Plateau',x:-40,z:-134,r:14},{name:'Leuchtfisch-Schlucht',x:40,z:-134,r:14},{name:'Unterwasser-Vulkan',x:92,z:-134,r:14},{name:'Rotes Meer',x:140,z:-134,r:13},
-  {name:'Nachhaltige Fischerei',x:-88,z:-170,r:14},{name:'Regenbogenriff',x:60,z:-170,r:16}
+  {name:'Pinguin-Tauchbecken',x:-132,z:98,r:13},{name:'Tauchschule',x:-70,z:108,r:12},{name:'Tauchstation',x:-30,z:100,r:13},{name:'Forschungsstation',x:38,z:100,r:15},{name:'Wetterboje',x:86,z:110,r:11},{name:'Leuchtturm',x:140,z:98,r:12},
+  {name:'Kelpwald der Seeotter',x:-142,z:56,r:16},{name:'Seegraswiese',x:-97.3,z:66.5,r:16},{name:'Seepferdchen-Wiese',x:-40,z:64,r:13},{name:'Korallengarten',x:40,z:66,r:15},{name:'Anemonen und Clownfische',x:86,z:76,r:12},{name:'Perlentaucher-Dorf',x:130,z:60,r:16},
+  {name:'Schildkröten-Strand',x:-136,z:14,r:14},{name:'Muschelbank',x:-80,z:28,r:12},{name:'Seesterne und Seeigel',x:-36,z:30,r:12},{name:'Putzerstation',x:40,z:26,r:13},{name:'Krabben- und Hummerfelsen',x:80,z:4.3,r:12},{name:'Unterwasser-Spielplatz',x:94,z:38,r:14},
+  {name:'Delfinbucht',x:-132,z:-34,r:16},{name:'Rochen-Plateau',x:-76,z:-10,r:13},{name:'Tintenfisch-Höhle',x:-34,z:-24,r:12},{name:'Quallenfeld',x:48,z:-24,r:15},{name:'Tangwald',x:120,z:-4,r:15},{name:'Aquarium-Tunnel',x:136,z:-48,r:14},
+  {name:'Schiffswrack',x:-132,z:-92,r:17},{name:'Schatzhöhle',x:-78,z:-60,r:13},{name:'Fischschwarm-Tunnel',x:-34,z:-72,r:14},{name:'Haifisch-Riff',x:42,z:-70,r:15},{name:'U-Boot-Dock',x:96,z:-52,r:15},{name:'Müll-Rettungsstation',x:134,z:-96,r:13},
+  {name:'Walgesang-Höhle',x:-132,z:-154,r:17},{name:'Strömungskraftwerk',x:-84,z:-120,r:15},{name:'Tiefsee-Plateau',x:-34,z:-116,r:14},{name:'Leuchtfisch-Schlucht',x:48,z:-118,r:14},{name:'Unterwasser-Vulkan',x:98,z:-114,r:14},{name:'Rotes Meer',x:138,z:-156,r:13},
+  {name:'Nachhaltige Fischerei',x:-64,z:-166,r:14},{name:'Regenbogenriff',x:60,z:-164,r:16}
 ];
 /* Flächen, auf denen kein Bewuchs wachsen darf (Becken u. Ä.): [x,z,r] */
 const WS=[];
-const SEITENWEGE=[94,44,-8,-58,-110,-160];
-const WEGBOGEN=11;
+const WEGBOGEN=0;
 const GRENZE={x0:-180,x1:180,z0:-236,z1:148};
 const TORZ=-190, FEST={x:0,z:-212};
 let FARBEN,WASSER,ausgang;
-const BPTS=[[0,128],[0,100],[0,60],[0,20],[0,-20]];
 const BLF=[0xff7a5a,0xffb04a,0xffd45e,0xf47ab0,0xb06ae0,0xffffff];
 const SAND=0xbfc88e,SAND2=0xafba7e,SAND3=0xd0d8a2;
 let GLAS;
-function pfad(x1,z1,x2,z2,w,farbe){weg(wellen(x1,z1,x2,z2),w,farbe)}
 const gDisc=new THREE.CylinderGeometry(1,1,1,28);
 function scheibe(x,z,r,farbe,h){h=h||.12;const c=mesh(gDisc,farbe,x,h/2,z,r,h,r,scene);c.receiveShadow=true;return c}
 function wasserRund(x,z,r,farbe,dy){const w=mesh(gDisc,farbe,x,.1+(dy||0),z,r,.18,r,scene);w.receiveShadow=true;return w}
@@ -98,7 +95,6 @@ function automerge(fn){return function(){const g=fn.apply(null,arguments),an=g.u
 function spl(pts,st){const n=pts.length,s=[];for(let i=0;i<n-1;i++){const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(n-1,i+2)],k=Math.max(2,Math.ceil(Math.hypot(p2[0]-p1[0],p2[1]-p1[1])/(st||2.5)));
   for(let j=0;j<k;j++){const t=j/k,t2=t*t,t3=t2*t,f=(a,b,c,d)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3);s.push([f(p0[0],p1[0],p2[0],p3[0]),f(p0[1],p1[1],p2[1],p3[1])])}}s.push(pts[n-1]);return s}
 const nr=()=>rnd();
-const roadZ=(x,r)=>r+3.5*Math.sin(x*.05+r*.7);
 function wRing(cx,cz,r,ga,gw){const n=Math.max(18,Math.round(r*2.4)),D=ga==null?0:Math.asin(Math.min(.9,gw/2/r)),A=Math.PI*2-2*D;let pa=null;for(let i=0;i<=n;i++){const a=(ga||0)+D+A*i/n,x=cx+Math.cos(a)*r,z=cz+Math.sin(a)*r;if(pa)sperrLinie(pa[0],pa[1],x,z,.2);pa=[x,z]}}
 function kindL(av,par){const g=grp(0,0,0,par);g.userData.person=1;const bl=grp(-.2,.85,0,g),br=grp(.2,.85,0,g);[bl,br].forEach(b=>{cyl(.13,.8,av.hose,0,-.42,0,b,true);box(.3,.2,.46,0x3a3a44,0,-.88,.07,b)});
   const t=cyl(.37,.9,av.jacke,0,1.3,0,g,true);t.scale.z=.3;box(.78,.12,.58,av.hose,0,.9,0,g);const al=grp(-.47,1.62,0,g),ar=grp(.47,1.62,0,g);[al,ar].forEach(a=>{cyl(.11,.7,av.jacke,0,-.34,0,a,true);sph(.12,av.haut,0,-.76,0,a)});
@@ -114,9 +110,7 @@ function schwarmF(geo,n,cols,fn,cx,cz){const im=new THREE.InstancedMesh(geo,new 
   lebendig.push({o:{userData:{anim:t=>{if(Math.hypot(camera.position.x-cx,camera.position.z-cz)>120){im.visible=false;return}im.visible=true;for(let i=0;i<n;i++){const a=fn(i,t);P.set(a[0],a[1],a[2]);S.set(a[3],a[4],a[5]);Q.setFromEuler(E.set(a[7]||0,a[6]||0,a[8]||0,'YXZ'));M.compose(P,Q,S);im.setMatrixAt(i,M)}im.instanceMatrix.needsUpdate=true}}},ph:0});return im}
 function lin(P,st){const o=[];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],k=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/st));for(let j=0;j<k;j++)o.push([a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k])}o.push(P[P.length-1]);return o}
 const lay=b=>({x:d=>b.x+d,z:d=>b.z+b.dir*d,r:b.dir>0?0:Math.PI});
-function strasse(r){const p=[];for(let x=-150;x<150;x+=19)p.push([x,roadZ(x,r)]);p.push([150,roadZ(150,r)]);return p}
-function zone(n,r0){const b=ZN(n);if(!b)throw new Error('Zone fehlt: '+n);let best=94,bd=1e9;SEITENWEGE.forEach(r=>{const d=Math.abs(r-b.z);if(d<bd){bd=d;best=r}});if(r0!=null)best=r0;b.road=best;b.dir=best>b.z?1:-1;b.gap=b.dir>0?Math.PI/2:-Math.PI/2;return b}
-function ast(b,w,bend){const x=b.x,z0=roadZ(x,b.road),bd=bend==null?(x>0?-2.4:2.4):bend;weg([[x,z0],[x+bd,(z0+b.z)/2],[x,b.z+b.dir*1.5]],w||3.2)}
+function zone(n){const b=ZN(n);if(!b)throw new Error('Zone fehlt: '+n);b.dir=TUER[n]==='S'?1:-1;b.gap=b.dir>0?Math.PI/2:-Math.PI/2;return b}
 const SGW=181,SGH=193,SG=new Uint8Array(SGW*SGH);
 function sgMark(x,z,r){const i0=Math.max(0,Math.floor((x-r+180)/2)),i1=Math.min(SGW-1,Math.ceil((x+r+180)/2)),j0=Math.max(0,Math.floor((z-r+236)/2)),j1=Math.min(SGH-1,Math.ceil((z+r+236)/2));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const cx=i*2-180,cz=j*2-236;if((cx-x)*(cx-x)+(cz-z)*(cz-z)<=r*r)SG[j*SGW+i]=1}}
 function sgFrei(x,z){const i=Math.round((x+180)/2),j=Math.round((z+236)/2);return i>=0&&i<SGW&&j>=0&&j<SGH&&!SG[j*SGW+i]}
@@ -138,6 +132,17 @@ function schwimmen(g,y0,ph,a){g.userData.keep=1;const x0=g.position.x,z0=g.posit
 const fig=(x,z,rot,jk,hs,hr,st,s)=>{kreis(x,z,.5);return person(x,z,rot,jk,hs,hr,st||'kurz',s||1.25)};
 const dk=(c,f)=>new THREE.Color(c).multiplyScalar(f).getHex();
 const ZN=n=>EXTRAZONEN.find(e=>e.name===n);
+/* Wegenetz: Hauptweg, Rundwege, Stichwege (TUER: Seite, von der der Weg zum Ort kommt) */
+const HAUPTP=[[0,128],[0,111],[0,94],[-8,82],[0,66],[14,50],[10,34],[-8,22],[-14,4],[0,-12],[18,-28],[14,-46],[-4,-56],[-12,-76],[2,-92],[16,-108],[6,-128],[-12,-142],[-6,-162],[0,-176],[0,-190]];
+const RINGE=[[[0,94],[-16,82],[-34,84],[-56,90],[-84,86],[-104,82],[-116,72],[-118,48],[-100,44],[-76,50],[-60,48],[-38,44],[-22,46],[-6,36],[-8,22]],[[-118,48],[-110,32],[-110,6],[-114,-12],[-102,-30],[-100,-52],[-108,-64],[-104,-76]],[[-60,48],[-58,24],[-62,8],[-54,-4],[-34,-2],[-14,4]],[[-110,6],[-90,10],[-62,8]],[[-54,-4],[-56,-26],[-54,-42],[-38,-48],[-20,-46],[-4,-56]],[[-54,-42],[-74,-38],[-100,-52]],[[-104,-76],[-80,-84],[-62,-92],[-56,-104],[-62,-140],[-86,-144],[-106,-134],[-112,-112],[-104,-76]],[[-12,-76],[-30,-94],[-56,-104]],[[-62,-140],[-42,-140],[-30,-152],[-36,-172],[-18,-176],[-6,-162]],[[0,94],[18,86],[40,82],[62,88],[70,96],[92,92],[112,92],[116,80],[106,64],[106,52],[120,38],[114,22],[94,18],[70,22],[62,40],[62,54],[46,48],[30,48],[14,50]],[[62,88],[65,78],[60,70],[66,62],[62,54]],[[114,22],[140,18],[144,0],[140,-22],[116,-30],[98,-26],[98,-10],[70,-8],[62,6],[70,22]],[[10,34],[24,10],[40,4],[62,6]],[[18,-28],[22,-46],[26,-52],[52,-48],[70,-42],[74,-26],[70,-8]],[[116,-30],[116,-50],[118,-70],[114,-86],[100,-86],[74,-86],[68,-62],[70,-42]],[[74,-86],[70,-100],[72,-136],[94,-140],[116,-136],[114,-114],[118,-98],[114,-86]],[[16,-108],[28,-96],[50,-94],[74,-86]],[[72,-136],[52,-144],[30,-142],[24,-158],[20,-176],[0,-176]],[[6,-128],[26,-128],[30,-142]]];
+const STICH=[[[-114.9,74.2],[-126.8,76.1],[-135,85],[-132,92.2]],[[-72.2,88.2],[-73,95.8],[-70,102.6]],[[-34,84],[-33,87],[-30,94.2]],[[41.6,82.1],[41,85.2],[38,93.2]],[[82,94.1],[83,98.7],[86,105]],[[116.3,84.1],[129.9,80.9],[143,85.8],[140,92.6]],[[-95,84.4],[-94.3,82.1],[-97.3,73.7]],[[-117.5,67.4],[-127.5,73.4],[-139,71.6],[-142,63.2]],[[-44,44.8],[-43,51],[-40,58.1]],[[36.8,82],[37,80.8],[40,72.8]],[[83.7,93.6],[83,88.2],[86,81.4]],[[119.6,39.1],[127.3,39.3],[133,44.4],[130,52.8]],[[90.6,18],[91,24.1],[94,31.7]],[[-113.6,-5.9],[-122.2,0.6],[-133,0.1],[-136,7.7]],[[-84,9.9],[-83,15.8],[-80,22.6]],[[-33,44.5],[-33,42.2],[-36,35.4]],[[42.6,47.6],[43,39],[40,31.9]],[[77.4,-9],[77,-7.9],[80,-1.1]],[[-114,-12],[-123.3,-19],[-135,-18.4],[-132,-26.8]],[[-79.4,9.6],[-79,3],[-76,-4.1]],[[-32.5,-1.7],[-33.6,-7],[-31,-11.8],[-34,-18.6]],[[53.6,-47.7],[53.9,-42.7],[51,-38.8],[48,-30.8]],[[124.9,-28.6],[125.7,-23.3],[123,-18.8],[120,-10.8]],[[134.4,-25.7],[135.2,-30.7],[139,-34.1],[136,-41.7]],[[-107.3,-68.8],[-117,-76],[-129,-75.5],[-132,-84.3]],[[-77.6,-39.2],[-75,-47],[-78,-54.1]],[[-26.9,-91.7],[-31,-85.9],[-34,-78.3]],[[44.5,-49.6],[45,-55.2],[42,-63.2]],[[101.7,-28.4],[101.9,-33.3],[99,-37.2],[96,-45.2]],[[116.5,-104.3],[122.9,-109.3],[131,-109],[134,-101.8]],[[-109.1,-129],[-120.6,-129.7],[-129,-137.6],[-132,-146.3]],[[-82.6,-144.4],[-83.6,-139.3],[-81,-134.8],[-84,-126.8]],[[-33.5,-95.9],[-31,-102.1],[-34,-109.7]],[[50,-94],[52.3,-98.9],[51,-104.1],[48,-111.7]],[[95.6,-140],[93.1,-134.1],[95,-127.9],[98,-120.3]],[[116.6,-135],[127.5,-142.8],[141,-142.9],[138,-150.2]],[[-66,-143.2],[-61.9,-146.8],[-61,-152.1],[-64,-159.7]],[[55.1,-143.3],[57,-148.4],[60,-156.8]]];
+const TUER={'Pinguin-Tauchbecken':'N','Tauchschule':'N','Tauchstation':'N','Forschungsstation':'N','Wetterboje':'N','Leuchtturm':'N','Seegraswiese':'S','Kelpwald der Seeotter':'S','Seepferdchen-Wiese':'N','Korallengarten':'S','Anemonen und Clownfische':'S','Perlentaucher-Dorf':'N','Unterwasser-Spielplatz':'N','Schildkröten-Strand':'N','Muschelbank':'N','Seesterne und Seeigel':'S','Putzerstation':'S','Krabben- und Hummerfelsen':'N','Delfinbucht':'S','Rochen-Plateau':'S','Tintenfisch-Höhle':'S','Quallenfeld':'N','Tangwald':'N','Aquarium-Tunnel':'S','Schiffswrack':'S','Schatzhöhle':'S','Fischschwarm-Tunnel':'N','Haifisch-Riff':'S','U-Boot-Dock':'S','Müll-Rettungsstation':'N','Walgesang-Höhle':'S','Strömungskraftwerk':'N','Tiefsee-Plateau':'S','Leuchtfisch-Schlucht':'S','Unterwasser-Vulkan':'N','Rotes Meer':'S','Nachhaltige Fischerei':'S','Regenbogenriff':'S'};
+const NETZ=[{s:spl(HAUPTP,1.5),w:5}].concat(RINGE.map(r=>({s:spl(r,1.5),w:3.6})),STICH.map(r=>({s:spl(r,1.5),w:3})));
+const RASTER=new Map();NETZ.forEach(q=>q.s.forEach(p=>{const k=Math.floor(p[0]/10)+'|'+Math.floor(p[1]/10);if(!RASTER.has(k))RASTER.set(k,[]);RASTER.get(k).push([p[0],p[1],q.w])}));
+/* Abstand zum Rand des nächsten Weges (höchstens 20) */
+function wegAbstand(x,z){let m=20;const i=Math.floor(x/10),j=Math.floor(z/10);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const l=RASTER.get((i+a)+'|'+(j+b));if(l)for(const p of l){const d=Math.hypot(p[0]-x,p[1]-z)-p[2]/2;if(d<m)m=d}}return m}
+const BWEG=34;
+const BPTS=[];NETZ.forEach(q=>{for(let i=4;i<q.s.length-2;i+=9)if(q.s[i][1]>TORZ+3&&q.s[i][1]<GRENZE.z1-3)BPTS.push([q.s[i][0],q.s[i][1]])});
 /* Instanzen mit Neigung: inst(form,x,y,z,sx,sy,sz,farbe,ry,rx,rz) */
 function inst(k,x,y,z,sx,sy,sz,c,ry,rx,rz){(IR[k]=IR[k]||[]).push([x,y,z,sx,sy,sz,c,ry||0,rx||0,rz||0])}
 function instFlush(){const G={sph:gSphL,sphT:gSphT,blm:gSphXL,con:gConL,cyl:gCylL,box:gBoxI,pyr:gPyr},M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),E=new THREE.Euler(),C=new THREE.Color(),CH=96,gr={},bl=[];
@@ -320,10 +325,7 @@ function etappe1(){
   const boden=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat(SAND));boden.rotation.x=-Math.PI/2;boden.receiveShadow=true;scene.add(boden);
   bandFl(160,70,SAND3,.02);bandFl(0,-60,SAND2,.02);bandFl(-90,-150,0xd2c690,.02);bandFl(-150,-250,0xb8b48c,.02);
   [[-100,40,26],[60,0,22],[-30,-60,20],[120,-40,24],[-140,-110,22],[90,-130,20],[0,-170,26],[-60,90,18],[110,90,20],[-130,10,20],[140,30,18]].forEach(p=>inst('sphT',p[0],0,p[1],p[2],.05,p[2]*.7,SAND3));
-  hauptweg(5);
-  SEITENWEGE.forEach(r=>{weg(strasse(r),4);const px=wegX(r);kreuzplatz(px,roadZ(px,r),7.5)});
-  /* Zusätzliche Bögen: Ringweg West und Ost (verbinden die Querwege) */
-  weg(spl([[-150,94],[-156,60],[-150,20],[-154,-20],[-150,-58],[-156,-100],[-150,-110]],10),3);weg(spl([[150,94],[156,50],[150,10],[154,-30],[150,-58],[156,-100],[150,-110]],10),3);
+  NETZ.forEach(q=>weg(q.s.filter((p,i)=>i%2===0||i===q.s.length-1),q.w));
   weg([[0,TORZ+2],[0,TORZ-24]],5,FARBEN.platz);scheibe(FEST.x,FEST.z,17,FARBEN.platz,.08);scheibe(0,114,12,FARBEN.platz,.07);
   /* ---------- Ausgang (Tor wird geöffnet): zwei Korallensäulen ---------- */
   ausgang=(function(){const g=grp(0,0,TORZ);g.userData.keep=1;[-1,1].forEach(s=>{cyl(.9,6.8,0xe8708a,s*4.4,3.4,0,g,true);for(let k=0;k<3;k++)cyl(.95,.4,0xb84a6a,s*4.4,1+k*2.2,0,g);sph(1,0xff9a7a,s*4.4,7.2,0,g,1,.8,1);for(let k=0;k<5;k++){const a=k*1.25;cone(.22,1.5,0xffc84a,s*4.4+Math.cos(a)*.6,8.1,Math.sin(a)*.6,g)}});
@@ -368,7 +370,7 @@ function kulisse(){
   for(let z=-230,i=0;z<=146;z+=15,i++){turm(-188-(i%2)*4,z,1.1+(i%3)*.3,kc(i+5),false);turm(188+(i%2)*4,z,1.1+(i%3)*.3,kc(i+7),false)}
 }
 /* ==================== Kleinteile und Ortsgerüst ==================== */
-function P(n,fn,o){o=o||{};const b=zone(n),L=lay(b);ast(b,o.w,o.bend);if(o.d!==false)scheibe(b.x,b.z,b.r-(o.dr==null?1.5:o.dr),o.c||SAND3,.1);fn(b,L.x,L.z,L.r,b.x,b.z)}
+function P(n,fn,o){o=o||{};const b=zone(n),L=lay(b);if(o.d!==false)scheibe(b.x,b.z,b.r-(o.dr==null?1.5:o.dr),o.c||SAND3,.1);fn(b,L.x,L.z,L.r,b.x,b.z)}
 function kisteU(x,z,c,rot,par){const g=grp(x,0,z,par);g.rotation.y=rot||0;box(1.3,.9,1,c||0x9a6a3a,0,.45,0,g,true);box(1.4,.12,1.1,dk(c||0x9a6a3a,.7),0,.92,0,g);box(.12,.9,1.02,dk(c||0x9a6a3a,.6),-.4,.45,0,g);box(.12,.9,1.02,dk(c||0x9a6a3a,.6),.4,.45,0,g);if(!par)kreis(x,z,.85);return g}
 function amphore(x,z,s,c,kol){s=s||1;c=c||0xc87a4a;const g=grp(x,0,z);sph(.6*s,c,0,.7*s,0,g,1,1.15,1);cyl(.24*s,.5*s,c,0,1.55*s,0,g);cyl(.32*s,.1*s,dk(c,.7),0,1.82*s,0,g);[-1,1].forEach(q=>{const t=new THREE.Mesh(new THREE.TorusGeometry(.2*s,.05*s,4,8,Math.PI),mat(dk(c,.8)));t.position.set(q*.2*s,1.55*s,0);t.rotation.z=q>0?-Math.PI/2:Math.PI/2;g.add(t)});box(.9*s,.08*s,.9*s,dk(c,.6),0,1.0*s,0,g);g.rotation.z=(s>1?0:0);if(kol!==false)kreis(x,z,.65*s);return g}
 function fass(x,z,c){cyl(.55,1.1,c||0x8a5a32,x,.55,z,scene,true);[.2,.9].forEach(y=>cyl(.58,.1,0x3a3a40,x,y,z,scene));kreis(x,z,.6)}
@@ -452,7 +454,7 @@ function ort9(){P('Muschelbank',(b,X,Z,R,bx,bz)=>{
   for(let i=0;i<5;i++)inst('sphT',bx+(nr()-.5)*14,0,bz+(nr()-.5)*14,5+nr()*3,.12,5+nr()*3,SAND2);
   for(let i=0;i<150;i++){const a=nr()*6.28,d=Math.sqrt(nr())*(b.r-1);muschelK(bx+Math.cos(a)*d,bz+Math.sin(a)*d,.8+nr()*.9,[0xf0dcc8,0xf0b0b8,0xf8e8a0,0xd8c0e8,0xe8e0d0][i%5])}
   riesenmuschel(bx-4.5,bz-3,1.3,.6,0);riesenmuschel(bx+4.5,bz-4,1.5,-.5,2);riesenmuschel(bx,bz+4*b.dir*-1,1.1,1.5,4);
-  for(let i=0;i<4;i++){const px=bx+(i-1.5)*3.2,pz=bz+8*b.dir;const g=grp(px,0,pz);cyl(.7,.12,0xc8a870,0,.9,0,g,true);cyl(.1,.9,0x8a6a40,0,.45,0,g);for(let k=0;k<3;k++)sph(.2,0xffffff,(k-1)*.3,1.1,(k%2)*.2,g);kreis(px,pz,.8)}
+  for(let i=0;i<4;i++){const px=bx+[-6.6,-4,4,6.6][i],pz=bz+8*b.dir;const g=grp(px,0,pz);cyl(.7,.12,0xc8a870,0,.9,0,g,true);cyl(.1,.9,0x8a6a40,0,.45,0,g);for(let k=0;k<3;k++)sph(.2,0xffffff,(k-1)*.3,1.1,(k%2)*.2,g);kreis(px,pz,.8)}
   taucherSteh(X(8),Z(6),R+2.5,1,1.25);const k=krabbe2(scene);k.scale.setScalar(1.6);kreisen(k,bx,bz,6,4,0,.7,0,0);riff(bx,bz,12,6)})}
 function ort10(){P('Putzerstation',(b,X,Z,R,bx,bz)=>{
   const rs=felsHaufen(bx,bz-3*b.dir,6,8,1.3);felsTor(bx,bz+4*b.dir*-1+b.dir*4,7,4.8,0);
@@ -483,7 +485,7 @@ function ort14(){P('Krabben- und Hummerfelsen',(b,X,Z,R,bx,bz)=>{
   const rs=felsHaufen(bx,bz-2*b.dir,7,10,1.4);for(let i=0;i<3;i++){const h=hummer(scene);h.scale.setScalar(1.5);const r=rs[i*3];h.position.set(r[0]+r[2]*1.1,0,r[1]+r[2]*.2);h.rotation.y=i*2.1;wiegen(h,i,.5)}
   [[0,.6,4.5,2.2],[2,-.7,5.5,2.8],[4,.5,3,1.8],[1,-.5,5.8,2]].forEach((p,i)=>{const k=(i%2?krabbe:krabbe2)(scene);k.scale.setScalar(1.7);kreisen(k,bx,bz+5*b.dir,p[2],p[3],0,p[1],p[0],0)});
   hummerkorb(X(-9),Z(7),.4);hummerkorb(X(-6.5),Z(8.5),1.2);hummerkorb(X(9),Z(6),2.2);boje(X(-9),Z(10),0xff7a1a,5);boje(X(9.5),Z(9),0xe0302a,5);
-  for(let i=0;i<5;i++)fass(X(-3+i*1.4),Z(10)+(i%2)*.6,i%2?0x2a8ad8:0x8a5a32);taucherSteh(X(4),Z(10),R+3.2,4,1.3);riff(bx,bz,13,5)})}
+  for(let i=0;i<5;i++)fass(X(-11+(i%2)*1.2),Z(-2+i*1.3),i%2?0x2a8ad8:0x8a5a32);taucherSteh(X(4),Z(10),R+3.2,4,1.3);riff(bx,bz,13,5)})}
 function ort15(){P('Tintenfisch-Höhle',(b,X,Z,R,bx,bz)=>{
   const gx=bx,gz=bz-3*b.dir;const L=[];for(let i=0;i<9;i++){const a=(i/9)*Math.PI*1.7+(b.dir>0?Math.PI*.65:Math.PI*1.65);const r=5+((i*3)%3)*.4;const px=gx+Math.cos(a)*r,pz=gz+Math.sin(a)*r;const s=1.9+(i%2)*.7;sph(s,GRAU[i%5],px,s*.7,pz,scene,1.1,.95,1.1);kreis(px,pz,s*1.0);L.push([px,pz])}
   sph(2.4,GRAU[2],gx,3.3,gz-2*b.dir,scene,1.7,.5,1.3);[[-3,1.5],[3,1.5]].forEach(p=>{sph(1.6,GRAU[4],gx+p[0],3.0,gz+p[1]*b.dir*-1,scene,1.1,.6,1)});
@@ -588,8 +590,14 @@ function ort29(){P('Aquarium-Tunnel',(b,X,Z,R,bx,bz)=>{
   const hz=fischGeo({f:0xaebfca,b:0xeef4f8,l:.9,h:.26});[-1,1].forEach((s,k)=>{fischZug(hz,22,bx+s*12,bz,4,12,3,1.5,.4*s,1.5,null,2,110);const m=manta(scene);m.scale.setScalar(.9);kreisen(m,bx+s*13,bz,3,10,6,.3*s,k*2,.5);const h=hai(scene);h.scale.setScalar(1.4);kreisen(h,bx+s*11,bz,4,12,2.6,-.2*s,k,.4);riff(bx+s*10,bz,8,6);turm(bx+s*9.5,bz+b.dir*11,1,kc(k*3+2))});
   const sk=schildkroete(scene);sk.scale.setScalar(1.6);kreisen(sk,bx+10,bz,3,9,4.8,.35,0,.3);fischZug(fischGeo({f:0xf2c820,b:0xf8e060,l:1.3,h:.75,st:0x2a6ad8}),10,bx-10,bz,4,10,4.6,1,.45,1.4,null,2,110);
   taucherSteh(bx+2,bz-6,1.5,1,1.3);taucherSteh(bx-2,bz+6,-1.5,5,1.3);taucherSteh(bx,bz-1,.4,2,1.3)},{d:false})}
-function ort30(){P('Unterwasser-Windpark',(b,X,Z,R,bx,bz)=>{
-  const T=[[-9,-8],[9,-8],[-11,6],[2,12],[12,5]];T.forEach((p,i)=>{const px=bx+p[0],pz=bz+p[1]*b.dir,h=26+(i%2)*2;cyl(1.4,1,0x7a8a96,px,.5,pz,scene,true);cyl(.9,2.4,0x9aa8b4,px,2,pz,scene);cyl(.55,h,0xe8eef2,px,h/2+1,pz,scene,true);box(1.4,1.4,2.8,0xdde6ec,px,h+1.2,pz+.3,scene,true);const ro=grp(px,h+1.2,pz+1.8);for(let k=0;k<3;k++){const a=grp(0,0,0,ro);a.rotation.z=k*2.094;cone(.5,9,0xf4f8fa,0,4.6,0,a);}sph(.6,0xe0302a,0,0,.3,ro);vm(ro);bewegt(ro,t=>{ro.rotation.z=t*(.5+(i%3)*.1)+i});leucht(.3,0xff3a2a,px,h+2.2,pz+.3,scene);kreis(px,pz,1.6);for(let k=0;k<4;k++)inst('con',px,.5,pz,.5,1.2,.5,0x4aa88a,k*1.57)});
+function ort30(){P('Strömungskraftwerk',(b,X,Z,R,bx,bz)=>{
+  /* Niedrige Turbinen am Meeresboden: die Strömung dreht die Flügel (echte Technik, keine Windräder unter Wasser) */
+  const T=[[-9,-8],[9,-8],[-11,6],[7,12.5],[12.5,2]];T.forEach((p,i)=>{const px=bx+p[0],pz=bz+p[1]*b.dir,h=5.4;
+    cyl(1.4,.7,0x5a6a74,px,.35,pz,scene,true);[0,2.094,4.188].forEach(a=>{const f=box(.34,.3,1.9,0x4a5a64,px+Math.sin(a)*1.1,.2,pz+Math.cos(a)*1.1,scene);f.rotation.y=a});cyl(.45,h,0xf2c820,px,h/2+.3,pz,scene,true);cyl(.5,.35,0x2a3a44,px,2.4,pz,scene);
+    box(1.1,1.1,2.4,0xf2c820,px,h+.4,pz,scene,true);const ro=grp(px,h+.4,pz+b.dir*1.5);for(let k=0;k<3;k++){const a=grp(0,0,0,ro);a.rotation.z=k*2.094;sph(1,0xeef4f6,0,1.65,0,a,.42,1.55,.1);sph(1,0xe0442a,0,2.85,0,a,.24,.36,.12)}sph(.55,0x2a3a44,0,0,.1,ro);vm(ro);bewegt(ro,t=>{ro.rotation.z=t*(1.1+(i%3)*.2)+i});
+    leucht(.22,0x7affc0,px,h+1.2,pz,scene);kreis(px,pz,1.6);for(let k=0;k<4;k++)inst('con',px+Math.cos(k*1.57+.6)*1.8,.4,pz+Math.sin(k*1.57+.6)*1.8,.4,.9,.4,0x4aa88a,k*1.57)});
+  /* Strömung: helle Streifen ziehen durch die Anlage */
+  schwarmF(gBlase,36,[0xe8fbff,0xbfefff],(i,t)=>{const u=((t*.16+i*.137)%1),q=Math.sin(Math.PI*u);return[bx+((i*7.3)%26)-13,2+((i*3.7)%6),bz+b.dir*(14-u*28),.06*q,.06*q,.9*q,0]},bx,bz);
   const sx=bx,sz=bz+1*b.dir;box(4,2.6,3,0xf2c820,sx,1.3,sz,scene,true);box(4.2,.2,3.2,0x4a5a64,sx,2.7,sz,scene);cyl(.1,3,0x6a6a72,sx+1.5,4,sz,scene);sperrKasten(sx,sz,4.2,3.2,0);
   const kab=(x1,z1,x2,z2)=>{const L=Math.hypot(x2-x1,z2-z1);const c=box(L,.16,.34,0x2a2a30,(x1+x2)/2,.1,(z1+z2)/2,scene);c.rotation.y=Math.atan2(-(z2-z1),x2-x1)};T.forEach(p=>kab(sx,sz,bx+p[0],bz+p[1]*b.dir));
   for(let i=0;i<6;i++)seegrasBusch(bx+(nr()-.5)*28,bz+(nr()-.5)*28,1.2);fischZug(fischGeo({f:0xaebfca,b:0xeef4f8,l:.9,h:.26}),20,bx,bz,10,8,6,2,.3,1.5,null,2.4,125);const m=manta(scene);m.scale.setScalar(1.2);kreisen(m,bx,bz,12,10,10,.2,1,1);
@@ -652,7 +660,7 @@ function ort37(){P('Unterwasser-Spielplatz',(b,X,Z,R,bx,bz)=>{
   const wp=grp(X(-3),0,Z(10));cyl(.3,.9,0x6a6a72,0,.45,0,wp,true);const bb=grp(0,.9,0,wp);box(5,.2,.7,0x4caf6a,0,0,0,bb);box(.6,.5,.7,0xe0302a,2.2,.35,0,bb);box(.6,.5,.7,0xe0302a,-2.2,.35,0,bb);vm(bb);bewegt(bb,t=>{bb.rotation.z=Math.sin(t*1.3)*.3});kreis(X(-3),Z(10),.7);
   /* Kletterringe */
   [-1,0,1].forEach(i=>{const t=new THREE.Mesh(new THREE.TorusGeometry(1.7,.16,5,14),mat([0xe0302a,0xf2c820,0x2a8ad8][i+1]));t.position.set(X(8+i*3.2),1.9,Z(7));t.rotation.y=R+Math.PI/2*0;scene.add(t)});
-  for(let i=0;i<3;i++)turm(X(-12+i*12),Z(-12),.8,kc(i*2));seegrasBusch(X(10),Z(0),1);
+  for(let i=0;i<3;i++)turm(X(-12+i*9),Z(-10.5),.8,kc(i*2));seegrasBusch(X(10),Z(0),1);
   const sk=new THREE.Group();for(let i=0;i<8;i++){const a=i*.785;sph(.5,GRAU[i%5],X(11)+Math.cos(a)*2.2,.3,Z(-8)+Math.sin(a)*2.2,scene,1.2,.6,1)}scheibe(X(11),Z(-8),1.9,0xf0e4b8,.14);
   [[-5,6],[5,8],[9,-2],[-9,-8]].forEach((p,i)=>taucherSteh(X(p[0]),Z(p[1]),R+i*1.3,i+1,1.0));const k=clownF(scene);k.scale.setScalar(1.8);kreisen(k,bx,bz,6,5,3,.6,0);blasen(X(6),Z(2),10,8,.8)},{dr:.5})}
 function ort38(){P('Regenbogenriff',(b,X,Z,R,bx,bz)=>{
@@ -668,9 +676,52 @@ function ort38(){P('Regenbogenriff',(b,X,Z,R,bx,bz)=>{
   taucherSteh(X(-4),Z(10),R+3,3,1.3);taucherSteh(X(4),Z(11),R+3.2,0,1.3);blasen(bx,bz,16,10,1.2)},{dr:.5})}
 function etappe3d(){ort33();ort34();ort35();ort36();ort37();ort38()}
 /* ==================== Etappe 4: Bewuchs und Kleinteile zwischen den Orten ==================== */
+/* ---------- Gruppen in den Lücken (gegen kahle Flächen): je Art mit Mindestabstand ---------- */
+function fuellen(){
+  const belegt=[];
+  const zahl=[];
+  const platz=(x,z,r)=>z>TORZ+5+r*.6&&z<132&&Math.abs(x)<174-r*.6&&!(z>96&&Math.abs(x)<24+r)&&wegAbstand(x,z)>r*.85+.6&&!imW(x,z)&&!EXTRAZONEN.some(e=>Math.hypot(e.x-x,e.z-z)<e.r+r*.85)&&!belegt.some(b=>Math.hypot(b[0]-x,b[1]-z)<b[2]+r+.5);
+  function setze(r,anz,ab,fn){const da=[];for(let t=0;t<6000&&da.length<anz;t++){const x=-172+nr()*344,z=TORZ+6+nr()*(130-TORZ);if(!platz(x,z,r)||da.some(q=>Math.hypot(q[0]-x,q[1]-z)<ab))continue;da.push([x,z]);belegt.push([x,z,r]);fn(x,z,da.length-1);sgMark(x,z,r+1)}zahl.push(da.length+'/'+anz)}
+  const um=(x,z,r,n,fn)=>{for(let i=0;i<n;i++){const a=i/n*6.283+nr()*.5,d=r*(.7+nr()*.3);fn(x+Math.cos(a)*d,z+Math.sin(a)*d,i)}};
+  /* Felsbogen mit Korallen */
+  setze(7,9,60,(x,z,i)=>{felsTor(x,z,7+nr()*2,5+nr()*2,nr()*3.14);um(x,z,6.5,6,(a,b,k)=>{if(k%2)seegrasBusch(a,b,1.1);else hirn(a,b,.9)})});
+  /* Riffgarten: Korallenturm mit dichtem Kranz */
+  setze(7,16,38,(x,z,i)=>{turm(x,z,1.2+nr()*.5,kc(i*3));riff(x,z,6.5,16)});
+  /* Versunkener Tempel: Säulen */
+  setze(7,7,70,(x,z,i)=>{const c=[0xd8d0b0,0xc8c4a8,0xe0d8bc][i%3];[[-3.4,-2.4],[0,-3],[3.4,-2.4],[-3.4,2.6],[3.2,2.2]].forEach((p,k)=>{const h=k===4?1.4:3.4+((k+i)%3);cyl(.55,h,c,x+p[0],h/2,z+p[1],scene,true);cyl(.75,.3,dk(c,.85),x+p[0],h+.1,z+p[1],scene);cyl(.8,.35,dk(c,.8),x+p[0],.18,z+p[1],scene);kreis(x+p[0],z+p[1],.8)});const q=cyl(.5,3.6,c,x+.4,.5,z+.8,scene,true);q.rotation.z=Math.PI/2;sperrKasten(x+.4,z+.8,3.8,1.2,0);amphore(x-1.8,z+.2,1,0xc87a4a);riff(x,z,6.5,6)});
+  /* Altes Ruderboot im Sand */
+  setze(6,8,65,(x,z,i)=>{const g=grp(x,0,z),ry=nr()*3.14,c=[0x9a6a3a,0x7a5a42,0x5a7a8a][i%3];g.rotation.y=ry;sph(1,c,0,.55,0,g,3.4,.8,1.4);sph(1,dk(c,.55),0,1.0,0,g,2.8,.45,1.0);box(.3,.2,2.3,dk(c,1.2),-.9,1.35,0,g);box(.3,.2,2.3,dk(c,1.2),1,1.35,0,g);const r=cyl(.09,4,0xb89060,.3,1.5,.9,g);r.rotation.z=1.4;for(let k=-1;k<=1;k++)kreis(x+Math.cos(ry)*k*2.2,z-Math.sin(ry)*k*2.2,1.3);um(x,z,5,7,(a,b,k)=>{if(k%3===0)muschelK(a,b,1.2);else if(k%3===1)seegrasBusch(a,b,1);else anemone(a,b,.9)})});
+  /* Riesenmuschel-Kreis */
+  setze(5,7,60,(x,z,i)=>{const m=riesenmuschel(x,z,.8,nr()*6.28,i*1.7);m.children.forEach(c=>{if(c.isGroup)vmVerschm(c)});um(x,z,4.4,9,(a,b,k)=>{if(k%2)muschelK(a,b,1.1,[0xf0dcc8,0xf0b0b8,0xf8e8a0][k%3]);else seestern(a,b,1.2)})});
+  /* Kelpwäldchen */
+  setze(6,9,45,(x,z)=>{kelpFeld(x,z,5,5,16,6,11,null,true);um(x,z,5.5,6,(a,b)=>alge(a,b,1.2))});
+  /* Schwammgarten */
+  setze(4.5,12,40,(x,z,i)=>{const c=[0xe8a838,0xd86a9a,0x9a6ae0,0x4ac8c0][i%4];for(let k=0;k<7;k++){const a=k*.9,d=.6+k*.45;schwamm(x+Math.cos(a)*d,z+Math.sin(a)*d,1+nr()*1.1,k%3?c:dk(c,1.2))}kreis(x,z,1.4)});
+  /* Anemonenwiese mit Clownfischen */
+  setze(4.5,10,50,(x,z,i)=>{for(let k=0;k<9;k++){const a=k*.8,d=k*.45;anemone(x+Math.cos(a)*d,z+Math.sin(a)*d,1.1+nr()*.6)}if(i<3){const f=clownF(scene);f.scale.setScalar(1.4);kreisen(f,x,z,3,2.5,2,.7+i*.1,i)}});
+  /* Seepferdchen im Seegras */
+  setze(4,9,55,(x,z,i)=>{for(let k=0;k<22;k++)seegrasBusch(x+(nr()-.5)*7,z+(nr()-.5)*7,1.1);if(i<3){const h=[seepferd,seepferd2,seepferd3][i%3](scene);h.position.set(x,.4,z);h.scale.setScalar(1.1);schwimmen(h,.4,i,2);kreis(x,z,.6)}});
+  /* Tafelkorallen-Treppe */
+  setze(4.5,10,45,(x,z,i)=>{const c=kc(i*2+1);[[0,0,1.8],[-2.6,1.2,1.2],[2.4,1.4,1],[1.2,-2.4,1.4],[-1.8,-2,.9]].forEach((p,k)=>tischK(x+p[0],z+p[1],p[2],k%2?dk(c,1.15):c));kreis(x,z,1.8)});
+  /* Fundstelle: Anker, Kette, Krüge */
+  setze(4.5,7,75,(x,z,i)=>{anker(x,z,nr()*3,1.4);ketteU(x+1.6,z-1,7);amphore(x-2.4,z+1,1.1,0xc87a4a);amphore(x-2,z-1.8,.8,0xa86a3a);kisteU(x+2.6,z+2,0x9a6a3a,i);stein(x-.5,z+3,1.2)});
+  /* Forschungs-Messplatz mit Blubberstein */
+  setze(4.5,8,70,(x,z,i)=>{cyl(.12,3.6,0x8a9aa4,x,1.8,z,scene,true);sph(.6,[0xf2c820,0xff7a1a][i%2],x,3.9,z,scene);box(1.1,.7,.7,0xdde8f0,x,2.4,z,scene);leucht(.18,0xaaffc0,x+.3,2.5,z+.4,scene);kreis(x,z,.6);flaschenGestell(x+2.4,z+.6,.4,3);kisteU(x-2.2,z+1,0x2a8ad8,.3);if(i<3)blasen(x-1,z-2,10,7,.5);steinhaufen(x-1,z-2,1.2)});
+  /* Steinhügel */
+  setze(4.5,16,34,(x,z)=>{felsHaufen(x,z,3,5,1.1);um(x,z,4.6,7,(a,b,k)=>{if(k%2)geweih(a,b,.8);else seegrasBusch(a,b,1)})});
+  /* Kleine Korallenflecken in den restlichen Lücken */
+  setze(2.8,70,13,(x,z,i)=>{riff(x,z,2.6,7,i%3?undefined:kc(i))});
+  /* hohe Farbtupfer: Korallenbäume und Fächer in den übrigen Lücken */
+  setze(1.8,90,10,(x,z,i)=>{if(i%3===0)baumK(x,z,1+nr()*.4,kc(i));else if(i%3===1){faecher(x,z,1.4,kc(i),nr()*3);seegrasBusch(x+1,z+.6,1)}else{schwamm(x,z,1.6,kc(i));geweih(x+1.1,z-.5,1,kc(i+4))}});
+  window.__gruppen=zahl.join(' ');
+}
 function etappe4(){
   WEGE.forEach(s=>s.forEach((q,i)=>{if(i%2===0)sgMark(q[0],q[1],4.8)}));EXTRAZONEN.forEach(e=>sgMark(e.x,e.z,e.r+2.5));WS.forEach(w=>sgMark(w[0],w[1],w[2]+4));
   sgMark(0,120,22);sgMark(0,90,14);sgMark(-20,126,12);sgMark(FEST.x,FEST.z,26);for(let z=TORZ-30;z<TORZ+12;z+=2)sgMark(0,z,6);sgMark(0,-190,8);
+  /* Vorgarten am Tauchtor: Riffbeete links und rechts vom Start */
+  [[-9,137],[10,139],[-26,141],[28,143],[-44,137],[46,136],[-13,146],[15,147],[-58,143],[60,141]].forEach((p,i)=>{riff(p[0],p[1],3.2,8,i%2?undefined:kc(i));if(i%3===0)turm(p[0]+(p[0]<0?-5:5),p[1]+2,.7,kc(i*2));seegrasBusch(p[0]+2.6,p[1]-1.5,1.1)});
+  [[-5,133],[4,135],[-3,140],[6,141],[1,145],[-7,144],[-12,130],[13,131],[-22,133],[22,135]].forEach((p,i)=>{if(i%3===0)seestern(p[0],p[1],1.3);else if(i%3===1){muschelK(p[0],p[1],1.1);alge(p[0]+1,p[1]+.6,.8)}else{seegrasBusch(p[0],p[1],.7);stein(p[0]+.9,p[1],.5)}});
+  fuellen();
   /* Rand: dichte Korallen und Seegras entlang der Grenze */
   for(let z=-232;z<144;z+=4)[[-178,-160],[160,178]].forEach(rg=>{const x=rg[0]+nr()*(rg[1]-rg[0]),zz=z+nr()*3.4;if(!frei(x,zz))return;const q=nr();if(q<.22&&thFrei(x,zz,7)){turm(x,zz,.9+nr()*.4,kc(nr()*10));thSet(x,zz)}else if(q<.4)geweih(x,zz,1+nr()*.6);else if(q<.55)orgel(x,zz,1+nr()*.5);else if(q<.7)hirn(x,zz,1+nr()*.5);else seegrasBusch(x,zz,1.2)});
   for(let x=-170;x<=170;x+=5)[[-236,-224],[140,146]].forEach(rg=>{const z=rg[0]+nr()*(rg[1]-rg[0]);if(!frei(x,z))return;if(nr()<.5)seegrasBusch(x,z,1.2);else if(nr()<.5)hirn(x+nr()*3,z,1+nr()*.5);else geweih(x,z,1)});
@@ -685,15 +736,19 @@ function etappe4(){
   zuf((x,z)=>baumK(x,z,.9+nr()*.5),24,(x,z)=>x>20);zuf((x,z)=>schwamm(x,z,.8+nr()*.6),50);zuf((x,z)=>tang(x,z),70,(x,z)=>thFrei(x,z,2.2));
   zuf((x,z)=>seestern(x,z,1.2+nr()*.6),50);zuf((x,z)=>seeigel(x,z,1+nr()*.5),30);zuf((x,z)=>muschelK(x,z,.9+nr()*.7,[0xf0dcc8,0xf0b0b8,0xf8e8a0][Math.floor(nr()*3)]),70);
   zuf((x,z)=>stein(x,z,.7+nr()*1),200);zuf((x,z)=>sandfl(x,z,1),240);zuf((x,z)=>steinhaufen(x,z,1),40);
-  /* Wegränder */
-  WEGE.forEach((s,wi)=>{for(let i=2;i<s.length-2;i+=7){const a=s[i-1],c=s[i+1],tx=c[0]-a[0],tz=c[1]-a[1],l=Math.hypot(tx,tz)||1,sd=((i/5+wi)%2)?1:-1,x=s[i][0]-tz/l*sd*4.2,z=s[i][1]+tx/l*sd*4.2;if(Math.abs(x)>176||z<-233||z>145)continue;if(imW(x,z))continue;const q=(i/7)%4;if(q<1)seegrasBusch(x,z,.8);else if(q<2)hirn(x,z,.7);else if(q<3)anemone(x,z,.8);else geweih(x,z,.7)}});
-  /* Kleinteile an Wegen */
-  (function(){const nahe=(x,z)=>EXTRAZONEN.some(e=>Math.hypot(x-e.x,z-e.z)<e.r+4)||imW(x,z);
-    SEITENWEGE.forEach((r,ri)=>{for(let x=-140;x<=148;x+=15){if(Math.abs(x-wegX(r))<12)continue;const z=roadZ(x,r),side=((Math.round(x/15)+ri)%2)?1:-1,zz=z+side*4.8;if(nahe(x,zz))continue;const f=Math.round(x/15+ri*3)%9;
-      if(f===0)amphore(x,zz,1,0xc87a4a);else if(f===1)kisteU(x,zz,0x9a6a3a,.3);else if(f===2)fass(x,zz);else if(f===3)boje(x,zz,[0xe0302a,0xff7a1a,0xf2c820][ri%3],4.5);else if(f===4)anker(x,zz,.4,.8);else if(f===5)hummerkorb(x,zz,.5);else if(f===6)bankW2(x,zz,side>0?0:Math.PI);else if(f===7)tauchflagge(x,zz);else{kisteU(x,zz,0x2a8ad8,.1);kisteU(x+1.4,zz+.4,0xff7a1a,.4)}}});
-    for(let z=GRENZE.z1-34;z>TORZ+6;z-=14){if(SEITENWEGE.some(r=>Math.abs(z-r)<12)||Math.abs(z-114)<16)continue;const x=wegX(z),side=(Math.round(z/14)%2)?1:-1,xx=x+side*4.6,f=Math.round(z/14)%6;if(nahe(xx,z))continue;if(f===0)bankW2(xx,z,side>0?-Math.PI/2:Math.PI/2);else if(f===1)boje(xx,z,0xe0302a,4);else if(f===2)amphore(xx,z,.9,0xa86a3a);else if(f===3)kisteU(xx,z,0xf2c820,.2);else if(f===4)flaschenGestell(xx+side*1.8,z,1.57,3);else{ketteU(xx,z,6);anker(xx+side*1.5,z,.3,.7)}}})();
-  /* Taucherausrüstung und Leinen im Gelände */
-  [[-150,60],[150,40],[-150,-40],[150,-60],[-20,-60],[30,-60],[-100,-60],[0,92],[60,0],[-20,40],[-60,-10],[100,-110]].forEach((p,i)=>{if(!frei(p[0],p[1]))return;flaschenGestell(p[0],p[1],i*.7,3);bankW2(p[0]+4,p[1]+2,.4);kisteU(p[0]-3,p[1]+3,TC[i%6],i)});
+  /* Bodenschmuck in den hellen Streifen zwischen Wegen und Orten (klein, man schwimmt hindurch) */
+  (function(){let k=0;for(let t=0;t<9000&&k<420;t++){const x=-170+nr()*340,z=TORZ+6+nr()*(134-TORZ),w=wegAbstand(x,z);
+    if(w<1||w>7||imW(x,z)||Math.hypot(x,z-114)<16||!thFrei(x,z,3)||EXTRAZONEN.some(e=>Math.hypot(e.x-x,e.z-z)<e.r+.5))continue;thSet(x,z);const f=k++%6,a=x+.9,b=z+.5;
+    if(f===0){seegrasBusch(x,z,.7);seestern(a,b,.9)}else if(f===1){alge(x,z,.9);muschelK(a,b,.7)}else if(f===2){seegras(x,z,1.3);seegras(a,b,.9);seegras(x-.6,b,1.1)}else if(f===3){hirn(x,z,.5);stein(a,b,.45)}else if(f===4){anemone(x,z,.6);seegras(a,b,1)}else{orgel(x,z,.5);alge(a,b,.6)}}})();
+  /* Wegränder: bunter Saum aus kleinen Korallen, Muscheln und Seesternen */
+  NETZ.forEach((q,w)=>{for(let i=3;i<q.s.length-3;i+=4){const a=q.s[i-1],b=q.s[i+1],p=q.s[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,sd=(Math.floor(i/4)+w)%2?1:-1,x=p[0]-(b[1]-a[1])/l*sd*(q.w/2+1.1),z=p[1]+(b[0]-a[0])/l*sd*(q.w/2+1.1);
+    if(z<TORZ+4||z>142||Math.abs(x)>176||wegAbstand(x,z)<.5||imW(x,z)||Math.hypot(x,z-111)<14||EXTRAZONEN.some(e=>Math.hypot(e.x-x,e.z-z)<e.r))continue;const f=Math.floor(i/4+w*3)%6;
+    if(f===0)seegrasBusch(x,z,.7);else if(f===1)hirn(x,z,.55);else if(f===2)anemone(x,z,.7);else if(f===3){muschelK(x,z,.8);seestern(x+.8,z+.5,.9)}else if(f===4)geweih(x,z,.55);else orgel(x,z,.55)}});
+  /* Kleinteile an Haupt- und Rundwegen */
+  (function(){const nahe=(x,z)=>EXTRAZONEN.some(e=>Math.hypot(x-e.x,z-e.z)<e.r+3)||imW(x,z);let n=0;
+    NETZ.slice(0,1+RINGE.length).forEach((q,w)=>{for(let i=9;i<q.s.length-8;i+=(w?17:12)){const a=q.s[i-2],b=q.s[i+2],p=q.s[i],tx=b[0]-a[0],tz=b[1]-a[1],l=Math.hypot(tx,tz)||1,sd=n%2?1:-1,x=p[0]-tz/l*sd*(q.w/2+2),z=p[1]+tx/l*sd*(q.w/2+2);n++;
+      if(z<TORZ+6||z>98||Math.abs(x)>172||nahe(x,z)||wegAbstand(x,z)<1.4||colliders.some(c=>Math.hypot(c.x-x,c.z-z)<c.r+1.4))continue;const rot=Math.atan2(-tz,tx),f=n%10;
+      if(f===0)amphore(x,z,1,0xc87a4a);else if(f===1)kisteU(x,z,0x9a6a3a,rot);else if(f===2)fass(x,z);else if(f===3)boje(x,z,[0xe0302a,0xff7a1a,0xf2c820][w%3],4.5);else if(f===4)anker(x,z,rot,.7);else if(f===5)hummerkorb(x,z,rot);else if(f===6)bankW2(x,z,sd>0?rot+Math.PI:rot);else if(f===7)tauchflagge(x,z);else if(f===8)flaschenGestell(x,z,rot,3);else{cyl(.08,2.8,0x6a8a9a,x,1.4,z,scene,true);leucht(.32,[0xff9ad8,0x9ad8ff,0xffe08a,0xb8ffd0][w%4],x,2.9,z,scene);kreis(x,z,.35)}}})})();
   plankton();
 }
 /* Schwebeteilchen rund um die Kamera */
@@ -715,13 +770,13 @@ function etappe5(){
   /* Luftblasen aus dem Boden */
   [[-14,85],[16,50],[-10,0],[20,-60],[-22,-100],[14,-150],[-90,44],[90,44],[-100,-8],[102,-8],[-50,-58],[50,-58],[-70,-160],[70,-110],[0,138],[6,-175]].forEach(p=>blasen(p[0],p[1],20,9,.8));
   /* Besucher: Taucher auf den Wegen */
-  const sp=(pts,f)=>spl(pts,2.5).filter(f),hw=z0=>sp(Array.from({length:30},(_,i)=>[wegX(112-i*10),112-i*10]),q=>q[1]<=z0[0]&&q[1]>=z0[1]),rd=(r,x0,x1)=>sp(strasse(r),q=>q[0]>=x0&&q[0]<=x1);
-  const HR=[0x6b4626,0xe8c24a,0x2a1d14,0xb5651d,0x1b1410,0x8a6a4a],ST=['kurz','zoepfe','cap','pferd'],RU=[null,null,null,null,null,null];
-  const routen=[[hw([108,70]),1.2],[hw([60,6]),1.2],[hw([6,-60]),1.2],[hw([-60,-128]),1.2],[hw([-128,-182]),1.2],[rd(94,-140,-14),1.3],[rd(94,14,140),1.3],[rd(44,-140,-14),1.3],[rd(44,14,140),1.3],[rd(-8,-140,-14),1.3],[rd(-8,14,140),1.3],[rd(-58,-140,-14),1.3],[rd(-58,14,140),1.3],[rd(-110,-140,-14),1.3],[rd(-110,14,140),1.3],[rd(-160,-140,-14),1.3],[rd(-160,14,140),1.3]];
-  let k=0;routen.forEach((r,i)=>{if(r[0].length<4)return;const B=pendel(r[0],r[1]);const anz=i<5?2:(i%3?1:2);for(let j=0;j<anz;j++){taucherW(B,2+((k+j)%3)*.4,j*2.1+i,{jacke:TJ[(k*3+j)%6],haar:HR[(k+j*2)%6],stil:ST[(k+j)%4],rucksack:RU[(k+j)%6]},k+j);k++}});
-  [[hw([108,-70]),1.3],[hw([-100,-168]),1.3],[rd(-58,-140,140),1.2],[rd(-110,-140,140),1.2],[rd(-8,-150,150),1.2],[rd(94,-150,150),1.2]].forEach((r,i)=>{if(r[0].length<4)return;const B=pendel(r[0],r[1]);for(let j=0;j<(i<2?2:1);j++){taucherW(B,1.6+j*.5,j*3+i,{jacke:TJ[(i*2+j+3)%6],haar:HR[(i+j)%6],stil:ST[(i+j)%4],rucksack:null},i*3+j+5);k++}});
+  const HR=[0x6b4626,0xe8c24a,0x2a1d14,0xb5651d,0x1b1410,0x8a6a4a],ST=['kurz','zoepfe','cap','pferd'];
+  const H=NETZ[0].s.filter(p=>p[1]<108&&p[1]>TORZ+8),teil=Math.ceil(H.length/5),routen=[];
+  for(let i=0;i<5;i++)routen.push([H.slice(i*teil,(i+1)*teil+1),2]);
+  NETZ.slice(1,1+RINGE.length).forEach((q,i)=>routen.push([q.s.filter(p=>p[1]<106&&p[1]>TORZ+5),i%3?1:2]));
+  let k=0;routen.forEach((r,i)=>{if(r[0].length<8)return;const B=pendel(r[0],1);for(let j=0;j<r[1];j++){taucherW(B,1.7+((k+j)%3)*.35,j*B.L/r[1]+i*7,{jacke:TJ[(k*3+j)%6],haar:HR[(k+j*2)%6],stil:ST[(k+j)%4],rucksack:null},k+j);k++}});
   /* Tiere, die frei laufen (am Boden): Krebse und Seesterne */
-  [[-30,-8,0],[50,-20,1],[-80,20,0],[20,60,1]].forEach((c,i)=>{const kr=(i%2?krabbe:krabbe2)(scene);kr.scale.setScalar(1.6);kreisen(kr,c[0],c[1],6,4,0,.5,i,0)});
+  [[-22,-16,0],[58,-3,1],[-96,22,0],[22,66,1]].forEach((c,i)=>{const kr=(i%2?krabbe:krabbe2)(scene);kr.scale.setScalar(1.6);kreisen(kr,c[0],c[1],6,4,0,.5,i,0)});
 }
 function paradeBauen(){
   const wp=(k)=>p=>{const w=grp(0,0,0,p);const m=kindL({jacke:TJ[k%6],hose:0x1a1a22,haut:0xe8b98f,haar:HR2[k%4],stil:['kurz','zoepfe','cap','pferd'][k%4],rucksack:null},w);m.g.rotation.y=Math.PI/2;m.g.scale.setScalar(1.4);taucherGeraet(m,TC[k%6],TC[(k+2)%6]);[m.bl,m.br,m.al,m.ar].forEach(q=>{vmVerschm(q);q.userData.frei=1});vmVerschm(m.g);w.userData.anim=t=>{const q=Math.sin(t*6)*.7;m.bl.rotation.x=q;m.br.rotation.x=-q;m.al.rotation.x=-q*.7;m.ar.rotation.x=q*.7};return w};
@@ -730,6 +785,7 @@ function paradeBauen(){
   liste.forEach((f,i)=>{const o=f[0](scene);o.position.set(-20-i*3.8,0,FEST.z+2);o.scale.setScalar(f[1]);parade.push({o,i})})}
 const HR2=[0x6b4626,0xe8c24a,0x2a1d14,0xb5651d];
 function weltBauen(){
+{const H=NETZ[0].s;wegX=z=>{if(z>=H[0][1])return H[0][0];for(let i=1;i<H.length;i++){const a=H[i-1],b=H[i];if(z<=a[1]&&z>=b[1])return a[0]+(b[0]-a[0])*((a[1]-z)/((a[1]-b[1])||1))}return 0}}
 /* Leistung: gröbere Grundformen (Kugel 8x5, Zylinder 8, Kegel 7) für alle Teile dieser Welt */
 gSph.copy(new THREE.SphereGeometry(1,8,5));gCyl.copy(new THREE.CylinderGeometry(1,1,1,8));gCone.copy(new THREE.ConeGeometry(1,1,7));
 /* Himmel und Luft: klares Türkisblau, Wasseroberfläche als heller Himmel; Finale: tiefes Blau */
