@@ -302,7 +302,30 @@ const TYPEN = {
 
 
 /* ---------- Spielfigur ---------- */
-const FIGUREN = [
+/* ---------- Weihnachtsfiguren (nur mit CONFIG.weihnachtskarte: Weihnachts-Assistent) ----------
+   Gleicher Aufbau wie FIGUREN der Engine (haut, haar, hemd = Mantel, art = Frisur), dazu weih, muetze und bart.
+   bauen_escape3d.py setzt diese Datei vor FIGUREN in die Engine; figurSvg() und figur3d() zeichnen Mütze, Bart und Gürtel dazu. */
+const WEIHFIGUREN = [
+  { name:'Weihnachtsmann', haut:'#f1c7a0', haar:'#e6e6e6', hemd:'#c62828', art:'kurz', weih:true, muetze:'#c62828', bart:'#f4f4f4' },
+  { name:'Weihnachtsfrau mit Zopf', haut:'#e8b48a', haar:'#a0522d', hemd:'#c62828', art:'zopf', weih:true, muetze:'#c62828' },
+  { name:'Weihnachtsmann mit Brille', haut:'#8d5a3b', haar:'#dcdcdc', hemd:'#2e7d4f', art:'brille', weih:true, muetze:'#2e7d4f', bart:'#f4f4f4' },
+  { name:'Weihnachtsfrau mit Locken', haut:'#6b432c', haar:'#1d1410', hemd:'#8e2440', art:'locken', weih:true, muetze:'#8e2440' },
+  { name:'Weihnachtsmann im blauen Mantel', haut:'#c98e62', haar:'#d0d0d0', hemd:'#2f5fa8', art:'kurz', weih:true, muetze:'#2f5fa8', bart:'#f4f4f4' },
+  { name:'Weihnachtsfrau mit Pferdeschwanz', haut:'#f4d2b4', haar:'#d9a441', hemd:'#d84343', art:'schwanz', weih:true, muetze:'#d84343', extra:'#2e7d4f' },
+  { name:'Junger Weihnachtsmann', haut:'#b9825a', haar:'#4a2e18', hemd:'#1f5e3a', art:'kurz', weih:true, muetze:'#c62828', bart:'#5a3a1e' },
+  { name:'Weihnachtsfrau mit Brille', haut:'#e9bf98', haar:'#c8c8c8', hemd:'#b0263a', art:'brille', weih:true, muetze:'#b0263a' }
+];
+/* Gürtel und weißer Saum am Mantel (über dem Mantel, unter den Armen) */
+function weihGuertel(f){
+  return `<path d="M-18 -56L18 -56L18 -50L-18 -50Z" fill="#fff"/><rect x="-17.5" y="-74" width="35" height="6" fill="#2a2a2a"/><rect x="2" y="-75.5" width="8" height="9" rx="1.5" fill="none" stroke="#e8c040" stroke-width="2.2"/>`;
+}
+/* Bart und Zipfelmütze (ganz oben auf dem Kopf) */
+function weihKopf(f){
+  const bart = f.bart ? `<path d="M-12 -111Q-14 -88 3 -84Q19 -88 18 -111Q11 -103 3 -104Q-5 -103 -12 -111Z" fill="${f.bart}"/><path d="M1 -109Q7 -114 14 -110Q8 -106 1 -109Z" fill="${f.bart}"/>` : '';
+  return bart + `<path d="M-17 -122Q-13 -147 7 -147Q24 -146 31 -127L18 -122Z" fill="${f.muetze}"/><path d="M-17 -122Q-13 -147 7 -147Q24 -146 31 -127L24 -125Q19 -140 6 -140Q-6 -139 -9 -122Z" fill="#000" opacity=".12"/><rect x="-20" y="-127" width="41" height="9" rx="4.5" fill="#fff"/><circle cx="31" cy="-126" r="5.5" fill="#fff"/>`;
+}
+
+const FIGUREN = C.weihnachtskarte ? WEIHFIGUREN : [
   { name:'Forscherin mit Zopf', haut:'#f1c7a0', haar:'#6b3a1a', hemd:'#2f7d6b', art:'zopf' },
   { name:'Forscher mit Hut', haut:'#c98e62', haar:'#2a1a10', hemd:'#c0562b', art:'hut' },
   { name:'Kind mit Locken', haut:'#8d5a3b', haar:'#1d1410', hemd:'#3a6fb0', art:'locken' },
@@ -328,7 +351,7 @@ function figurSvg(n){
     if(f.art==='dutt') kopf+=kurz+`<circle cx="-5" cy="-141" r="10" fill="${f.haar}"/><path d="M-12 -135Q-5 -131 2 -135" stroke="#e8c07a" stroke-width="3" fill="none"/>`;
     if(f.art==='schwanz') kopf+=kurz+`<path d="M-14 -127Q-40 -138 -33 -110" stroke="${f.haar}" stroke-width="9" fill="none" stroke-linecap="round"/><circle cx="-15" cy="-126" r="4" fill="${f.extra}"/>`;
   }
-  return `<ellipse cx="0" cy="-1" rx="27" ry="7" fill="rgba(0,0,0,.3)"/><g class="koerper">${bein(-11,'b1')}${bein(2,'b2')}<rect x="-30" y="-95" width="15" height="36" rx="5" fill="#8a5a2a"/><path d="M-18 -50L-16 -96Q0 -103 16 -96L18 -50Z" fill="${f.hemd}"/><g class="arm arm2"><rect x="-4" y="-93" width="9" height="38" rx="4" fill="${f.hemd}"/><rect x="-4" y="-93" width="9" height="38" rx="4" fill="#000" opacity=".3"/><circle cx="0.5" cy="-54" r="5" fill="${f.haut}"/><circle cx="0.5" cy="-54" r="5" fill="#000" opacity=".15"/></g><g class="arm"><rect x="-4" y="-93" width="9" height="38" rx="4" fill="${f.hemd}"/><circle cx="0.5" cy="-54" r="5" fill="${f.haut}"/></g><rect x="-5" y="-103" width="10" height="8" fill="${f.haut}"/>${kopf}<circle class="auge" cx="8" cy="-117" r="2.2" fill="#222"/><path d="M5 -108Q9 -106 12 -109" stroke="#222" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>`;
+  return `<ellipse cx="0" cy="-1" rx="27" ry="7" fill="rgba(0,0,0,.3)"/><g class="koerper">${bein(-11,'b1')}${bein(2,'b2')}<rect x="-30" y="-95" width="15" height="36" rx="5" fill="#8a5a2a"/><path d="M-18 -50L-16 -96Q0 -103 16 -96L18 -50Z" fill="${f.hemd}"/>${f.weih?weihGuertel(f):''}<g class="arm arm2"><rect x="-4" y="-93" width="9" height="38" rx="4" fill="${f.hemd}"/><rect x="-4" y="-93" width="9" height="38" rx="4" fill="#000" opacity=".3"/><circle cx="0.5" cy="-54" r="5" fill="${f.haut}"/><circle cx="0.5" cy="-54" r="5" fill="#000" opacity=".15"/></g><g class="arm"><rect x="-4" y="-93" width="9" height="38" rx="4" fill="${f.hemd}"/><circle cx="0.5" cy="-54" r="5" fill="${f.haut}"/></g><rect x="-5" y="-103" width="10" height="8" fill="${f.haut}"/>${kopf}<circle class="auge" cx="8" cy="-117" r="2.2" fill="#222"/><path d="M5 -108Q9 -106 12 -109" stroke="#222" stroke-width="1.6" fill="none" stroke-linecap="round"/>${f.weih?weihKopf(f):''}</g>`;
 }
 const BODEN_Y = 470, FIG_S = 1.15, TEMPO = 300;
 const ruhig = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -492,7 +515,7 @@ function start(){
   app.innerHTML = `<div class="start">${SZ.emblem}
     <div class="szname">${SZNAME}</div>
     <h1>${C.spielname||C.titel}</h1>${C.untertitel?`<div class="unter">${C.untertitel}</div>`:''}
-    <div class="chips">${C.fach?`<span class="chip">${C.fach}</span>`:''}<span class="chip">Klasse ${C.klasse}</span><span class="chip">${C.raeume.length} ${C.raeume.length===1?'Raum':'Räume'}</span><span class="chip">${anzahl} Rätsel</span><span class="chip">${mitTimer?C.timerMinuten+' Minuten':'ohne Zeitlimit'}</span></div>
+    <div class="chips">${C.fach?`<span class="chip">${C.fach}</span>`:''}<span class="chip">${isNaN(parseInt(C.klasse,10))?C.klasse:"Klasse "+C.klasse}</span><span class="chip">${C.raeume.length} ${C.raeume.length===1?'Raum':'Räume'}</span><span class="chip">${anzahl} Rätsel</span><span class="chip">${mitTimer?C.timerMinuten+' Minuten':'ohne Zeitlimit'}</span></div>
     <div class="story">${vorKnopf()}${story}</div>
     <div class="namelabel">${W.figurFrage}</div>
     <div class="figwahl">${FIGUREN.map((f,k)=>`<button class="fig${k===st.figur?' an':''}" data-k="${k}" aria-label="${f.name}" title="${f.name}"><svg viewBox="-45 -152 90 160" aria-hidden="true">${figurSvg(k)}</svg></button>`).join('')}</div>
@@ -767,6 +790,15 @@ function figur3d(n){
   if(f.art==='dutt'){ ball(kopf,.17,haar,0,.4,-.1); const r=ring(kopf,.11,.03,0xe8c07a,0,.3,-.09); r.rotation.x=Math.PI/2; }
   if(f.art==='schwanz'){ ball(kopf,.08,extra,0,.2,-.34); for(let k=0;k<4;k++) ball(kopf,.14-k*.018,haar,0,.14-k*.14,-.45-k*.02); }
   if(f.art==='brille'){ [-.12,.12].forEach(x=>ring(kopf,.095,.018,0x222222,x,.02,.34)); box(kopf,.06,.02,.02,0x222222,0,.03,.35); }
+  /* Weihnachtsfiguren: Zipfelmütze, Bart, Gürtel und weißer Saum */
+  if(f.weih){
+    const weiss=0xffffff, rand=ring(kopf,.31,.07,weiss,0,.2,-.02); rand.rotation.x=Math.PI/2;
+    const zipfel=kegel(kopf,.3,.52,z(f.muetze),0,.46,-.08); zipfel.rotation.x=-.45;
+    ball(kopf,.085,weiss,0,.7,-.2);
+    if(f.bart){ const b=z(f.bart); ball(kopf,.26,b,0,-.21,.15,1.05,1.05,.78); [-.08,.08].forEach(x=>ball(kopf,.1,b,x,-.07,.3,1.2,.55,.6)); }
+    rohr(koerper,.31,.32,.07,0x2a2a2a,0,.82,0); box(koerper,.12,.1,.04,0xe8c040,0,.82,.31);
+    rohr(koerper,.35,.355,.07,weiss,0,.64,0);
+  }
   const sch=new THREE.Mesh(new THREE.CircleGeometry(.45,20),basis(0x000000,{transparent:true,opacity:.28,depthWrite:false})); sch.rotation.x=-Math.PI/2; sch.position.y=.04; g.add(sch);
   g.userData={koerper,beinL,beinR,armL,armR};
   return g;
@@ -888,7 +920,38 @@ function urkundeHtml(){
   const satz=!da ? '' : wir+(alle===1 ? 'den Edelstein' : da+' von '+alle+' Edelsteinen')+' gefunden.';
   return '<div class="urkunde"><div class="ur-rahmen"><div class="ur-stern">★ ★ ★</div><div class="ur-titel">URKUNDE</div><div class="ur-klein">'+(C.spielname||C.titel)+'</div><div class="ur-name">'+wer+'</div><div class="ur-text">'+text+'</div>'+(satz?'<div class="ur-steine">'+bilder+'</div><div class="ur-sammel">'+satz+'</div>':'')+'<div class="ur-fuss"><span>'+new Date().toLocaleDateString('de-DE')+'</span><span>'+SZNAME+'</span></div></div></div>';
 }
+/* Weihnachtskarte statt Urkunde (Assistent "Weihnachts-Escape-Game in 3D": CONFIG.weihnachtskarte = true) */
+const KARTE=!!C.weihnachtskarte;
+const KARTENTEXT='Danke für ein Jahr voller guter Ideen! Frohe Weihnachten, erholsame Feiertage und einen guten Start ins neue Jahr wünscht Ihnen';
+const KARTENABSENDER='das Referat 10';
+function karteHtml(){
+  let flocken=''; for(let i=0;i<26;i++){ const x=(i*37)%100, d=(6+(i*7)%7), v=-((i*13)%11), g=8+(i*5)%10;
+    flocken+='<i style="left:'+x+'%;animation-duration:'+d+'s;animation-delay:'+v+'s;font-size:'+g+'px">❄</i>'; }
+  let lichter=''; const L=[[100,62],[86,92],[116,98],[74,128],[100,134],[128,124],[64,164],[92,170],[120,168],[140,158]];
+  L.forEach((p,i)=>{ lichter+='<circle class="wk-licht" cx="'+p[0]+'" cy="'+p[1]+'" r="4.2" fill="'+['#ffd84a','#ff5a5a','#7fd3ff','#ffffff'][i%4]+'" style="animation-delay:'+(-(i*.37)).toFixed(2)+'s"/>'; });
+  const baum='<svg class="wk-baum" viewBox="0 0 200 230" aria-hidden="true">'
+    +'<rect x="88" y="190" width="24" height="26" rx="3" fill="#7a4a24"/>'
+    +'<path d="M100 30L150 96H128L166 146H140L180 196H20L60 146H34L72 96H50Z" fill="#1f7a47"/>'
+    +'<path d="M100 30L150 96H128L166 146H140L180 196H100Z" fill="#000" opacity=".14"/>'
+    +'<path d="M60 108Q100 126 140 104M48 158Q100 182 154 152" fill="none" stroke="#f3d27a" stroke-width="2.5" opacity=".9"/>'
+    +lichter
+    +'<path class="wk-stern" d="M100 6L106 22L123 22L109 32L114 48L100 38L86 48L91 32L77 22L94 22Z" fill="#ffd84a"/>'
+    +'<rect x="38" y="200" width="30" height="22" rx="2" fill="#c8323c"/><rect x="51" y="200" width="5" height="22" fill="#f3d27a"/>'
+    +'<rect x="132" y="204" width="28" height="18" rx="2" fill="#2f6fd0"/><rect x="144" y="204" width="5" height="18" fill="#fff"/></svg>';
+  const fuer=st.name?'<div class="wk-fuer">Für '+esc(st.name)+'</div>':'';
+  return '<div class="urkunde wkarte"><div class="wk-schnee">'+flocken+'</div><div class="wk-rahmen">'+fuer
+    +'<div class="wk-titel">Frohe Weihnachten!</div>'+baum
+    +'<div class="wk-text">'+KARTENTEXT+'</div><div class="wk-von">'+KARTENABSENDER+'</div>'
+    +'<div class="wk-fuss">'+new Date().getFullYear()+' · '+esc(C.spielname||C.titel)+'</div></div></div>';
+}
+function karte(){
+  D3.urkundeGezeigt=true;
+  const m=modal(vorKnopf()+karteHtml()+'<div class="aktionen mitte"><button class="btn urgrossknopf">Karte groß zeigen</button><button class="btn zweit urzu">Weiter feiern</button></div>',
+    { vorlesen:()=>'Frohe Weihnachten! '+KARTENTEXT+' '+KARTENABSENDER+'.' });
+  m.classList.add('urfenster','wkfenster'); m.querySelector('.urzu').onclick=schliesse; m.querySelector('.urgrossknopf').onclick=urkundeGross;
+}
 function urkunde(){
+  if(KARTE) return karte();
   D3.urkundeGezeigt=true;
   const m=modal(vorKnopf()+urkundeHtml()+'<div class="aktionen mitte"><button class="btn urgrossknopf">Urkunde groß zeigen</button><button class="btn zweit urzu">Weiter feiern</button></div>',
     { vorlesen:()=>{ const q=document.querySelector('.urfenster .urkunde'); return Array.from(q.querySelectorAll('.ur-titel,.ur-klein,.ur-name,.ur-text,.ur-sammel')).map(e=>e.textContent).join('. '); } });
@@ -897,7 +960,7 @@ function urkunde(){
 /* nur die Urkunde auf ruhigem Hintergrund (für das Bildschirmfoto der Kinder); Tippen führt zurück */
 function urkundeGross(){
   const q=document.querySelector('.urfenster .urkunde'); if(!q) return;
-  const o=document.createElement('div'); o.id='urgross';
+  const o=document.createElement('div'); o.id='urgross'; if(KARTE) o.className='wkgross';
   const c=q.cloneNode(true); c.classList.add('urgrossk'); o.appendChild(c);
   const h=document.createElement('div'); h.className='urhinweis'; h.textContent=du?'Mache jetzt dein Bildschirmfoto. Tippe danach irgendwo, um zurückzugehen.':'Macht jetzt euer Bildschirmfoto. Tippt danach irgendwo, um zurückzugehen.'; o.appendChild(h);
   document.body.appendChild(o);
@@ -908,13 +971,13 @@ function urkundeGross(){
 /* auf der Endseite: Knopf zur Urkunde. Nach dem Schlussbild öffnet sie sich von selbst, aber erst, wenn kein Fenster offen ist und nicht mehr vorgelesen wird */
 function urkundeAnbieten(){
   const start=app.querySelector('.start'); if(!start) return;
-  const b=document.createElement('button'); b.className='btn urknopf'; b.textContent='🏆 Urkunde'; b.onclick=urkunde;
+  const b=document.createElement('button'); b.className='btn urknopf'; b.textContent=KARTE?'🎄 Weihnachtskarte':'🏆 Urkunde'; b.onclick=urkunde;
   start.insertBefore(b,start.lastElementChild);
   D3.urkundeGezeigt=false;
   const oeffne=()=>{ if(D3.urkundeGezeigt || !b.isConnected) return;
     if(document.querySelector('.modal-bg') || ('speechSynthesis' in window && speechSynthesis.speaking)){ setTimeout(oeffne,1000); return; }
     urkunde(); };
-  setTimeout(oeffne,9000);
+  setTimeout(oeffne,KARTE?900:9000); /* Weihnachtskarte gleich zu Beginn des Schlussbilds */
 }
 
 /* ---------- Wege (um Gegenstände herum) ---------- */

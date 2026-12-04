@@ -287,3 +287,22 @@ body.voll .toast { top:114px;z-index:4;width:max-content }
 .urgrossk .ur-titel { font-size:42px;letter-spacing:8px }
 .urgrossk { width:560px;flex:none;box-shadow:0 8px 30px #0003;transform-origin:center center }
 #urgross .urhinweis { position:absolute;left:0;right:0;bottom:10px;padding:0 12px;text-align:center;font-size:18px;color:#1f3a4d;transition:opacity 1.2s }
+/* Weihnachtskarte statt Urkunde (CONFIG.weihnachtskarte) */
+.wkarte { position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#24456e,#0d1b33 75%);color:#fff7e0;padding:10px }
+.wk-rahmen { position:relative;z-index:1;border:3px solid #e8b930;outline:1px solid #e8b93099;outline-offset:-9px;border-radius:12px;padding:18px 20px 12px }
+.wk-fuer { font-size:17px;color:#cfe0f0;letter-spacing:.04em }
+.wk-titel { font-size:min(44px,9vw);font-weight:700;color:#f3d27a;text-shadow:0 0 14px #f3d27a88,0 2px 0 #0008;margin:2px 0 0 }
+.wk-baum { width:min(190px,42vw);height:auto;display:block;margin:4px auto 2px;filter:drop-shadow(0 6px 10px #0006) }
+.wk-text { font-size:20px;line-height:1.45;max-width:470px;margin:4px auto 2px }
+.wk-von { font-size:30px;font-weight:700;color:#f3d27a;margin:4px 0 8px;text-shadow:0 2px 0 #0008 }
+.wk-fuss { font-size:14px;color:#9fb6cc }
+.wk-schnee { position:absolute;inset:0;pointer-events:none;z-index:2 }
+.wk-schnee i { position:absolute;top:-24px;color:#fff;opacity:.85;font-style:normal;animation:wkfall linear infinite }
+@keyframes wkfall { from { transform:translate(0,0) rotate(0) } 50% { transform:translate(14px,280px) rotate(160deg) } to { transform:translate(-6px,640px) rotate(330deg) } }
+.wk-licht { animation:wkfunkel 1.6s ease-in-out infinite }
+@keyframes wkfunkel { 50% { opacity:.25 } }
+.wk-stern { transform-origin:100px 28px;animation:wkstern 2.4s ease-in-out infinite }
+@keyframes wkstern { 50% { transform:scale(1.15);filter:drop-shadow(0 0 8px #ffd84a) } }
+.modal.wkfenster { background:#0d1b33;border-color:#e8b930;box-shadow:0 10px 40px #000 }
+#urgross.wkgross { background:#0a1528 }
+#urgross.wkgross .urhinweis { color:#e9f1f8 }
