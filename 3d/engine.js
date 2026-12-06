@@ -864,6 +864,7 @@ function baueRaum(n){
     verdecker:(g,x,z,r)=>{ const m=[]; g.traverse(o=>{ if((o.isMesh || o.isSprite) && o.material.visible){ o.material=o.material.clone(); o.material.userData={ tief:o.material.depthWrite, durch:o.material.transparent, deckung:o.material.opacity }; m.push(o.material); } }); D3.verdeckt.push({x,z,r,m,a:1}); },
     wand:(seite)=>{ const g=gruppe(D3.scene,0,0,0); D3.waende.push({g,seite}); return g; } };
   const erg=def.baue(k);
+  if(erg && erg.pitch) D3.pitch=erg.pitch; /* eigener Startblick eines Raums (z. B. flacher für mehr Himmel) */
   D3.tuer=erg.tuer; D3.start=erg.start;
   if(def.himmel!==undefined) D3.scene.background=new THREE.Color(def.himmel); else obenAbschliessen(def.oben);
   const namen=raumDef(n), alle=[...(namen.objekte||[]),...(namen.infoObjekte||[])];

@@ -79,10 +79,13 @@ function netzBauen(){
   wegBand(BACHS,BACHB+2,0xd8cfa0,.128);wegBand(BACHS,BACHB,WASSER,.136);
   /* Ufer sperren, außer dort, wo ein Weg hinüberführt */
   [-1,1].forEach(seite=>{let vor=null;for(let i=0;i<BACHS.length;i++){const a=BACHS[Math.max(0,i-1)],b=BACHS[Math.min(BACHS.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,p=[BACHS[i][0]-(b[1]-a[1])/l*seite*(BACHB/2-.3),BACHS[i][1]+(b[0]-a[0])/l*seite*(BACHB/2-.3)];
-    if(vor&&wegAbstand((p[0]+vor[0])/2,(p[1]+vor[1])/2)>1.1)sperrLinie(vor[0],vor[1],p[0],p[1],.35);vor=p}});
+    if(vor&&wegAbstand((p[0]+vor[0])/2,(p[1]+vor[1])/2)>.3)sperrLinie(vor[0],vor[1],p[0],p[1],.35);vor=p}});
   /* Brücken: Holzbelag und Geländer, wo ein Weg über dem Wasser liegt */
   NETZ.forEach(q=>{let lauf=[];const bauen=()=>{if(lauf.length>2){wegBand(lauf,q.w+.6,0xa8703e,.16);let rest=0;for(let i=1;i<lauf.length-1;i++){const a=lauf[i-1],b=lauf[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l;
-        rest+=Math.hypot(lauf[i][0]-a[0],lauf[i][1]-a[1]);if(rest<1.4)continue;rest=0;[-1,1].forEach(s=>{const x=lauf[i][0]+nx*s*(q.w/2+.55),z=lauf[i][1]+nz*s*(q.w/2+.55);if(wegAbstand(x,z)<.2)return;cyl(.12,1.2,0x7a4a28,x,.6,z,scene);const h=box(.16,.16,1.9,0xe0605a,x,1.2,z,scene);h.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);kreis(x,z,.3)})}}lauf=[]};
+        rest+=Math.hypot(lauf[i][0]-a[0],lauf[i][1]-a[1]);if(rest<1.4)continue;rest=0;[-1,1].forEach(s=>{const x=lauf[i][0]+nx*s*(q.w/2+.55),z=lauf[i][1]+nz*s*(q.w/2+.55);if(wegAbstand(x,z)<.2)return;cyl(.12,1.2,0x7a4a28,x,.6,z,scene);const h=box(.16,.16,1.9,0xe0605a,x,1.2,z,scene);h.rotation.y=Math.atan2(b[0]-a[0],b[1]-a[1]);kreis(x,z,.3)})}
+        /* Geländer als durchgehende Sperre (06.12.2026): vorher konnte man zwischen den Pfosten von der Brücke ins Wasser laufen */
+        [-1,1].forEach(s=>{let vor=null;for(let i=0;i<lauf.length;i++){const a=lauf[Math.max(0,i-1)],b=lauf[Math.min(lauf.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,x=lauf[i][0]-(b[1]-a[1])/l*s*(q.w/2+.55),z=lauf[i][1]+(b[0]-a[0])/l*s*(q.w/2+.55);
+          if(wegAbstand(x,z)<.2){vor=null;continue}if(vor)sperrLinie(vor[0],vor[1],x,z,.2);vor=[x,z]}})}lauf=[]};
     q.s.forEach(p=>{if(bachAbstand(p[0],p[1])<2.2)lauf.push(p);else bauen()});bauen()});
 }
 function scheibe(x,z,r,farbe,h){h=h||.12;const c=cyl(r,h,farbe,x,h/2,z,scene);c.receiveShadow=true;return c}
