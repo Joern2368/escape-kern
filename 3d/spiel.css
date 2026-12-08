@@ -2,7 +2,7 @@
 @font-face{font-family:'Andika';font-weight:700;font-style:normal;font-display:swap;src:url('../fonts/Andika-Bold.ttf') format('truetype')}
 :root{--gold:#d8a73a;--gold2:#f3d27a;--sand:#efdcae;--papyrus:#f4e6c2;--ink:#3a2812;--ok:#2f7d3e;--bad:#a8321f;--blau:#1f4f6a;--schrift:'Grundschrift','Andika','Trebuchet MS',Arial,sans-serif}
 *{box-sizing:border-box}
-html,body{margin:0;color:var(--sand);font-family:var(--schrift);font-size:18px}
+html,body{margin:0;color:var(--sand);font-family:var(--schrift);font-size:22px}
 body{min-height:100vh;background:#140d06 radial-gradient(ellipse at top,#3a2612,#140d06 70%) no-repeat}
 h1,h2,h3{font-family:var(--schrift);font-weight:700}
 .szname{text-transform:uppercase;letter-spacing:.12em;font-weight:700}
@@ -77,7 +77,7 @@ h1,h2,h3{font-family:var(--schrift);font-weight:700}
 @keyframes auf{from{transform:scale(0)}to{transform:scale(1)}}
 .modal-bg{position:fixed;inset:0;background:rgba(10,6,2,.75);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20;animation:fade .2s}
 @keyframes fade{from{opacity:0}}
-.modal{background:var(--papyrus);color:var(--ink);width:100%;max-width:680px;max-height:92vh;overflow:auto;border-radius:10px;border:4px solid #a07c3c;padding:16px 22px 22px;box-shadow:0 10px 40px #000,inset 0 0 40px rgba(150,110,50,.3);line-height:1.5}
+.modal{background:var(--papyrus);color:var(--ink);width:100%;max-width:780px;max-height:92vh;overflow:auto;border-radius:10px;border:4px solid #a07c3c;padding:16px 22px 22px;box-shadow:0 10px 40px #000,inset 0 0 40px rgba(150,110,50,.3);line-height:1.5}
 .mkopf{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:2px solid #c9a868;margin-bottom:10px;padding-bottom:6px}
 .mkopf h2{margin:0;font-size:1.3em;color:#6b4517}
 .x{background:none;border:none;font-size:30px;cursor:pointer;color:#6b4517;line-height:1;padding:0 4px}
@@ -244,17 +244,17 @@ body.voll .fund { grid-column:1/-1;grid-row:2;justify-self:start;flex-wrap:nowra
 body.voll .namechip { max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis }
 body.voll input,body.voll textarea,body.voll select { -webkit-user-select:text;user-select:text }
 body.voll .hud .raum,body.voll .fund { background:rgba(43,30,16,.9);border:2px solid #8a6a35;border-radius:999px;padding:6px 14px;pointer-events:auto }
-body.voll .hud .raum { font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0 }
-body.voll .fund { font-size:15px }
+body.voll .hud .raum { font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0 }
+body.voll .fund { font-size:18px }
 body.voll .fund:has(.leer) { display:none }
 body.voll .hudrechts { gap:7px;pointer-events:auto;justify-self:end }
 body.voll .hudrechts .btn { height:46px;min-width:46px;padding:0 12px;border-radius:999px }
 body.voll .namechip,body.voll .steinzahl,body.voll .timer { background:rgba(43,30,16,.9);border:2px solid #8a6a35;border-radius:999px;padding:7px 12px }
-body.voll .timer { min-width:0;font-size:18px }
+body.voll .timer { min-width:0;font-size:21px }
 body.voll .auftrag { position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:max-content;max-width:min(760px,94vw);margin:0;
-  background:rgba(20,12,6,.78);border:0;border-radius:18px;padding:6px 16px;font-size:16px;text-align:center;pointer-events:none }
+  background:rgba(20,12,6,.78);border:0;border-radius:18px;padding:6px 16px;font-size:19px;text-align:center;pointer-events:none }
 body.voll .toast { top:114px;z-index:4;width:max-content }
-.szene3d .drehhilfe { position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px);width:max-content;max-width:94%;font-size:15px;color:#fff3cf;background:rgba(0,0,0,.55);border-radius:18px;padding:5px 14px;pointer-events:none;animation:ausblenden 1s 7s forwards }
+.szene3d .drehhilfe { position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 52px);width:max-content;max-width:94%;font-size:18px;color:#fff3cf;background:rgba(0,0,0,.55);border-radius:18px;padding:5px 14px;pointer-events:none;animation:ausblenden 1s 7s forwards }
 @keyframes ausblenden { to { opacity:0 } }
 .steinzahl { white-space:nowrap;font-weight:700;color:#fff3cf;border:2px solid #8a6a35;border-radius:20px;padding:4px 12px }
 .szene3d .steinknopf { position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 96px);font-size:22px;z-index:2 }
@@ -275,13 +275,13 @@ body.voll .toast { top:114px;z-index:4;width:max-content }
 .ur-rahmen { border:10px double #e8b930;border-radius:10px;padding:16px 22px }
 .ur-stern { color:#e8b930;font-size:28px;letter-spacing:6px;line-height:1.1 }
 .ur-titel { font-size:min(42px,8.5vw);font-weight:700;letter-spacing:min(8px,1.4vw);color:#b9792a;margin:2px 0 }
-.ur-klein { font-size:19px;color:#56707f }
+.ur-klein { font-size:21px;color:#56707f }
 .ur-name { font-size:36px;font-weight:700;margin:10px 0 6px;color:#1f3a4d;border-bottom:3px dotted #e8b930;display:inline-block;padding:0 24px;max-width:100%;overflow-wrap:anywhere }
-.ur-text { font-size:20px;line-height:1.4;margin:6px auto 10px;max-width:500px }
+.ur-text { font-size:23px;line-height:1.4;margin:6px auto 10px;max-width:500px }
 .ur-steine { display:flex;justify-content:center;gap:12px }
 .ur-steine svg { width:26px;height:36px }
 .ur-sammel { font-size:19px;font-weight:700;color:#7a3fb0;margin:6px auto 0 }
-.ur-fuss { display:flex;justify-content:space-between;gap:12px;font-size:16px;color:#56707f;margin-top:12px }
+.ur-fuss { display:flex;justify-content:space-between;gap:12px;font-size:18px;color:#56707f;margin-top:12px }
 #urgross { position:fixed;inset:0;z-index:60;background:#dfe9ef;display:flex;align-items:center;justify-content:center;overflow:hidden }
 .urfenster > .vor { display:block;margin:0 0 6px auto }
 .urgrossk .ur-titel { font-size:42px;letter-spacing:8px }
@@ -290,10 +290,10 @@ body.voll .toast { top:114px;z-index:4;width:max-content }
 /* Weihnachtskarte statt Urkunde (CONFIG.weihnachtskarte) */
 .wkarte { position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#24456e,#0d1b33 75%);color:#fff7e0;padding:10px }
 .wk-rahmen { position:relative;z-index:1;border:3px solid #e8b930;outline:1px solid #e8b93099;outline-offset:-9px;border-radius:12px;padding:18px 20px 12px }
-.wk-fuer { font-size:17px;color:#cfe0f0;letter-spacing:.04em }
+.wk-fuer { font-size:19px;color:#cfe0f0;letter-spacing:.04em }
 .wk-titel { font-size:min(44px,9vw);font-weight:700;color:#f3d27a;text-shadow:0 0 14px #f3d27a88,0 2px 0 #0008;margin:2px 0 0 }
 .wk-baum { width:min(190px,42vw);height:auto;display:block;margin:4px auto 2px;filter:drop-shadow(0 6px 10px #0006) }
-.wk-text { font-size:20px;line-height:1.45;max-width:470px;margin:4px auto 2px }
+.wk-text { font-size:23px;line-height:1.45;max-width:470px;margin:4px auto 2px }
 .wk-von { font-size:30px;font-weight:700;color:#f3d27a;margin:4px 0 8px;text-shadow:0 2px 0 #0008 }
 .wk-fuss { font-size:14px;color:#9fb6cc }
 .wk-schnee { position:absolute;inset:0;pointer-events:none;z-index:2 }
