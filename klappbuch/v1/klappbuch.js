@@ -900,7 +900,7 @@ function dreiSeite(bild, sz, api){
         const pk = bildPunkt(e); let best = null, bd = 75;
         Object.values(z.teile).forEach(v => { if(!v.o.visible) return; const b = new DR.T.Box3().setFromObject(v.o); const c = dreiPunkt(z, b.getCenter(new DR.T.Vector3())), d = Math.hypot(c.x - pk.x, c.y - pk.y); if(d < bd){ bd = d; best = v; } });
         if(best){ BILDTIPP(best.t, best.o); dreiZeichnen(); } return; }
-      if(!t) return; let o = t.object; while(!o.userData.id) o = o.parent;
+      if(!t){ if(z.himmelTipp && !BILDTIPP) z.himmelTipp(bildPunkt(e)); return; } let o = t.object; while(!o.userData.id) o = o.parent;
       if(BILDTIPP){ const e = z.teile && z.teile[o.userData.id]; BILDTIPP(e ? e.t : null, e ? e.o : null); dreiZeichnen(); return; }
       z.tippen(o.userData.id); };
     dreiZeichnen();
@@ -1454,6 +1454,29 @@ function aktionSpielen(o, ding){ const ud = o.userData; if(ud.spielt) return;
 const LAUTE = { hund: 'Wuff!', katze: 'Miau!', pferd: 'Wiiieher!', pony: 'Wiiieher!', kuh: 'Muuuh!', schwein: 'Grunz!', huhn: 'Gack, gack!', schaf: 'Määäh!', ziege: 'Meck, meck!', kaninchen: 'Schnupper!', wellensittich: 'Tschilp!', vogel: 'Piep, piep!', igel: 'Schnüff!', wildschwein: 'Grunz!', eichhoernchen: 'Knabber!', frosch: 'Quak!', maikaefer: 'Brumm!', marienkaefer: 'Summ!', schmetterling: 'Flatter!', biene: 'Summ, summ!', fliege: 'Bsssss!',
   elefant: 'Töröö!', loewe: 'Roaar!', affe: 'Uh, uh, ah!', faultier: 'Gääähn ...', pinguin: 'Watschel!', kamel: 'Mampf!', baer: 'Brumm!', gorilla: 'Bumm, bumm!', krokodil: 'Schnapp!', delfin: 'Ki-ki-ki!', hai: 'Platsch!', hammerhai: 'Platsch!', wal: 'Pfffft!', qualle: 'Blubb!', krebs: 'Klapper!', seepferdchen: 'Blubb!', tintenfisch: 'Blubb!', robbe: 'Klatsch!', moewe: 'Kriäh!', storch: 'Klapper!', papagei: 'Krah!', nilpferd: 'Hmpf!', zebra: 'Schnaub!', giraffe: 'Mampf!', fuchs: 'Schnüff!', reh: 'Huch!', schildkroete: 'Gähn ...', schnecke: 'Huch!',
   fackel: 'Fump!', lagerfeuer: 'Knister!', kaminofen: 'Knister!', schatztruhe: 'Knarr!', schaukel: 'Wusch!', foehn: 'Brrrrr!', polizeiauto: 'Tatütata!', bus: 'Zisch!', kleinbus: 'Zisch!', flasche: 'Plopp!', taschenlampe: 'Klick!', auto: 'Tüt, tüt!', fahrrad: 'Kling, kling!', kinderfahrrad: 'Kling, kling!', traktor: 'Tuck, tuck!', bahnhofsuhr: 'Tick, tack!', schiff: 'Tuuut!', lastwagen: 'Brumm!', kutsche: 'Klapp, klapp!', brunnen: 'Plätscher!', zauberstab: 'Simsalabim!' };
+/* Wetter auf Fingertipp: Tippen in den leeren Himmel (nur draußen) zeigt kurz Regen, Sonne, Regenbogen, Schnee oder eine Sternschnuppe */
+function wetterTipp(api, cfg, x, y, nr){ const v = api.q('.vorn'); if(!v) return; const ns = 'http://www.w3.org/2000/svg', el = (n, a) => { const e = document.createElementNS(ns, n); Object.keys(a).forEach(k => e.setAttribute(k, a[k])); return e; };
+  const zeit = cfg.zeit || 'tag', folge = zeit === 'nacht' ? ['sternschnuppe'] : cfg.jahreszeit === 'winter' || cfg.wetter === 'schnee' ? ['schnee', 'sonne'] : ['regen', 'sonne', 'regenbogen'];
+  const art = folge[nr % folge.length], g = el('g', { class: 'wettertipp' }); g.style.pointerEvents = 'none'; v.insertBefore(g, v.querySelector('.oben')); const teile = [];
+  const wort = { regen: 'Plitsch, platsch!', sonne: 'Sonnenschein!', regenbogen: 'Ein Regenbogen!', schnee: 'Schnee!', sternschnuppe: 'Eine Sternschnuppe!' }[art];
+  if(art === 'regen'){ g.appendChild(el('ellipse', { cx: x, cy: Math.max(60, y - 40), rx: 120, ry: 45, fill: '#8a96a2', opacity: .85 })); g.appendChild(el('ellipse', { cx: x - 70, cy: Math.max(60, y - 20), rx: 80, ry: 35, fill: '#9aa6b2', opacity: .85 }));
+    for(let i = 0; i < 70; i++){ const l = el('line', { stroke: '#5aa0e0', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: .8 }); g.appendChild(l); teile.push({ l, x: x - 170 + Math.random() * 340, y0: Math.max(60, y - 20) + Math.random() * 40, s: 500 + Math.random() * 300, d: Math.random() }); } }
+  if(art === 'schnee') for(let i = 0; i < 80; i++){ const c = el('circle', { r: 4 + Math.random() * 5, fill: '#ffffff', stroke: '#c8d8e8', 'stroke-width': 1 }); g.appendChild(c); teile.push({ c, x: Math.random() * 600, y0: -20 - Math.random() * 200, s: 150 + Math.random() * 120, w: Math.random() * 6 }); }
+  if(art === 'sonne'){ const s = el('g', {}); for(let i = 0; i < 12; i++){ const a = i * Math.PI / 6; s.appendChild(el('line', { x1: Math.cos(a) * 62, y1: Math.sin(a) * 62, x2: Math.cos(a) * 95, y2: Math.sin(a) * 95, stroke: '#ffb020', 'stroke-width': 10, 'stroke-linecap': 'round' })); }
+    s.appendChild(el('circle', { r: 50, fill: '#ffd23a', stroke: '#ffb020', 'stroke-width': 6 })); g.appendChild(s); teile.push({ s }); }
+  if(art === 'regenbogen'){ ['#e8433a', '#f39a2a', '#f7d33a', '#5cb85c', '#3a8ee0', '#8a5ad0'].forEach((f, i) => { const r = 240 - i * 14; g.appendChild(el('path', { d: 'M' + (300 - r) + ' 400A' + r + ' ' + r + ' 0 0 1 ' + (300 + r) + ' 400', fill: 'none', stroke: f, 'stroke-width': 15, opacity: .75 })); }); }
+  if(art === 'sternschnuppe'){ const s = el('g', {}); s.appendChild(el('line', { x1: 0, y1: 0, x2: 110, y2: -45, stroke: '#fff6c8', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: .7 }));
+    s.appendChild(el('path', { d: 'M0 -14L4 -4L14 -4L6 3L9 13L0 7L-9 13L-6 3L-14 -4L-4 -4Z', fill: '#fff2a0' })); g.appendChild(s); teile.push({ s }); }
+  comicWort(api, x, Math.min(y + 90, 600), wort);
+  const t0 = performance.now(), dauer = art === 'sternschnuppe' ? 1600 : 2800;
+  const schritt = () => { const t = performance.now() - t0, f = Math.min(1, t / dauer), deck = f < .12 ? f / .12 : f > .8 ? (1 - f) / .2 : 1;
+    g.style.opacity = String(deck);
+    teile.forEach(p => { if(p.l){ const yy = p.y0 + 40 + ((t / 1000 * p.s + p.d * 400) % 420); p.l.setAttribute('x1', p.x); p.l.setAttribute('y1', yy); p.l.setAttribute('x2', p.x - 4); p.l.setAttribute('y2', yy + 22); }
+      if(p.c){ p.c.setAttribute('cx', p.x + Math.sin(t / 400 + p.w) * 14); p.c.setAttribute('cy', p.y0 + t / 1000 * p.s); }
+      if(p.s && art === 'sonne') p.s.setAttribute('transform', 'translate(' + x + ' ' + Math.max(110, y) + ') rotate(' + (t / 30) + ') scale(' + (f < .15 ? f / .15 : 1) + ')');
+      if(p.s && art === 'sternschnuppe') p.s.setAttribute('transform', 'translate(' + (520 - f * 460) + ' ' + (60 + f * 190) + ')'); });
+    if(f < 1) requestAnimationFrame(schritt); else g.remove(); };
+  schritt(); }
 function comicWort(api, x, y, wort){ const v = api.q('.vorn'); if(!v) return; const ns = 'http://www.w3.org/2000/svg', g = document.createElementNS(ns, 'g'); g.setAttribute('class', 'comicwort'); g.style.pointerEvents = 'none';
   const halb = Math.min(260, wort.length * 14 + 20); x = Math.max(halb + 10, Math.min(590 - halb, x)); y = Math.max(140, Math.min(720, y));
   ['#4a2a10', '#ffd23a'].forEach((farbe, i) => { const t = document.createElementNS(ns, 'text'); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', '50'); t.setAttribute('font-weight', '800'); t.setAttribute('fill', farbe); if(!i){ t.setAttribute('stroke', farbe); t.setAttribute('stroke-width', '10'); t.setAttribute('stroke-linejoin', 'round'); } t.textContent = wort; g.appendChild(t); });
@@ -1705,6 +1728,7 @@ function buehneSzene(sz, cfg){ return {
       const w = Math.atan2(ziel.o.position.x - e.o.position.x, ziel.o.position.z - e.o.position.z); e.o.rotation.y = w * .35; });
     return z; },
   init(api, z){
+    let wetterNr = 0, wetterBis = 0; z.himmelTipp = p => { if(z.innen || p.y > 420 || performance.now() < wetterBis) return; wetterBis = performance.now() + 1200; wetterTipp(api, cfg, p.x, p.y, wetterNr++); };
     const griff = api.q('.lasche'); if(z.mechanik) z.mechanik(!griff && ['kommen', 'ankommen', 'auftauchen', 'zaubern'].indexOf(cfg.lasche) >= 0 ? 1 : 0); /* Fragenseite ohne Lasche: alle Figuren im Bild */ z.fenster = []; z.szene.traverse(o => { if(o.isMesh && o.material && o.material.name === 'fenster' && z.fenster.indexOf(o.material) < 0) z.fenster.push(o.material); }); z.himmelM = []; z.szene.traverse(o => { if(o.isMesh && o.material && o.material.name === 'himmel' && z.himmelM.indexOf(o.material) < 0) z.himmelM.push(o.material); });
     if(griff && z.mechanik) lasche(griff, { achse: 'y', von: 0, bis: 250, aendern(v){ z.mechanik(v); if(cfg.lasche === 'tag-nacht'){ const i = api.q('.licon'); if(i) i.innerHTML = v > .5 ? mondIcon : sonneIcon; } dreiZeichnen(); },
       fertig(v){ if(v > .9){ api.fund('lasche'); if(cfg.lasche === 'fang') api.blase(300, 770, 'Ein Karpfen! Gut gezogen!', 2400); } } });
