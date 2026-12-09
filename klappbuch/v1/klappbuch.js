@@ -1585,7 +1585,7 @@ function buehneSzene(sz, cfg){ return {
       const w = Math.atan2(ziel.o.position.x - e.o.position.x, ziel.o.position.z - e.o.position.z); e.o.rotation.y = w * .35; });
     return z; },
   init(api, z){
-    const griff = api.q('.lasche'); if(z.mechanik) z.mechanik(0); z.fenster = []; z.szene.traverse(o => { if(o.isMesh && o.material && o.material.name === 'fenster' && z.fenster.indexOf(o.material) < 0) z.fenster.push(o.material); }); z.himmelM = []; z.szene.traverse(o => { if(o.isMesh && o.material && o.material.name === 'himmel' && z.himmelM.indexOf(o.material) < 0) z.himmelM.push(o.material); });
+    const griff = api.q('.lasche'); if(z.mechanik) z.mechanik(!griff && ['kommen', 'auftauchen', 'zaubern'].indexOf(cfg.lasche) >= 0 ? 1 : 0); /* Fragenseite ohne Lasche: alle Figuren im Bild */ z.fenster = []; z.szene.traverse(o => { if(o.isMesh && o.material && o.material.name === 'fenster' && z.fenster.indexOf(o.material) < 0) z.fenster.push(o.material); }); z.himmelM = []; z.szene.traverse(o => { if(o.isMesh && o.material && o.material.name === 'himmel' && z.himmelM.indexOf(o.material) < 0) z.himmelM.push(o.material); });
     if(griff && z.mechanik) lasche(griff, { achse: 'y', von: 0, bis: 250, aendern(v){ z.mechanik(v); if(cfg.lasche === 'tag-nacht'){ const i = api.q('.licon'); if(i) i.innerHTML = v > .5 ? mondIcon : sonneIcon; } dreiZeichnen(); },
       fertig(v){ if(v > .9){ api.fund('lasche'); if(cfg.lasche === 'fang') api.blase(300, 770, 'Ein Karpfen! Gut gezogen!', 2400); } } });
     /* nur zum Prüfen: ?lasche=0.6 zeigt die Lasche halb gezogen */
