@@ -1372,7 +1372,8 @@ function figurForm(H, art, t){ const T = H.T, g = new T.Group(), { ohne, kugel, 
       if(gs !== 'traurig') bog.rotation.z = Math.PI; bog.rotation.x = -.25; gg.add(bog);
       if(lachen){ const zahn = ohne(H.netz(new T.CircleGeometry(R * .2, 16, Math.PI, Math.PI), H.farbe('#ffffff', .5), 0, -R * .36, R * .905)); zahn.rotation.x = -.25; gg.add(zahn); } }
     return gg; };
-  const gesichtG = gesichtTeile(gesicht); kopf.add(gesichtG); g.userData.gesichtG = gesichtG; g.userData.gesichtTeile = gesichtTeile; g.userData.figKopf = kopf; g.userData.figH = h;
+  const gesichtG = gesichtTeile(gesicht); kopf.add(gesichtG); g.userData.gesichtG = gesichtG; g.userData.gesichtTeile = gesichtTeile; g.userData.figKopf = kopf;
+  if(gesicht !== 'lachen'){ const frohG = gesichtTeile('lachen'); frohG.visible = false; kopf.add(frohG); g.userData.frohG = frohG; } g.userData.figH = h;
   /* Haare */
   const kappe = (r, bis, start, laenge) => new T.SphereGeometry(r, 26, 16, start || 0, laenge || Math.PI * 2, 0, bis);
   if(A.frisur !== 'glatze'){
@@ -1460,6 +1461,34 @@ function comicWort(api, x, y, wort){ const v = api.q('.vorn'); if(!v) return; co
   const schritt = () => { const f = Math.min(1, (performance.now() - t0) / 1500), sk = f < .15 ? .3 + f / .15 * .9 : f < .25 ? 1.2 - (f - .15) / .1 * .2 : 1;
     g.setAttribute('transform', 'translate(' + x + ' ' + (y - f * 60) + ') rotate(-8) scale(' + sk.toFixed(3) + ')'); g.style.opacity = f > .7 ? String(1 - (f - .7) / .3) : '1';
     if(f < 1) requestAnimationFrame(schritt); else g.remove(); }; schritt(); }
+/* Gesten der Figuren beim Antippen: Arme, Körper und ein frohes Gesicht, danach zurück in die alte Haltung */
+const FIG_GESTE = { polizistin: 'stopp', polizist: 'stopp', kontrolleur: 'stopp', busfahrerin: 'winken', lehrerin: 'winken', verkaeuferin: 'winken', friseurin: 'winken', baecker: 'verbeugen', tierpflegerin: 'winken',
+  prinzessin: 'drehen', prinz: 'verbeugen', koenig: 'verbeugen', koenigin: 'verbeugen', raeuber: 'jubeln', fee: 'schweben', engel: 'schweben', meerjungfrau: 'winken', zwergin: 'jubeln', zwerg: 'jubeln', minotaurus: 'jubeln',
+  flaschengeist: 'zaubern', teufelchen: 'jubeln', hexe: 'zaubern', zauberer: 'zaubern', steinzeitmensch: 'jubeln', baby: 'jubeln', oma: 'winken', opa: 'verbeugen' };
+const FIG_WORT = { polizistin: 'Stopp!', polizist: 'Stopp!', kontrolleur: 'Fahrkarten, bitte!', busfahrerin: 'Einsteigen!', lehrerin: 'Prima!', verkaeuferin: 'Hallo!', friseurin: 'Schnipp, schnapp!', baecker: 'Frisches Brot!', tierpflegerin: 'Futterzeit!',
+  prinzessin: 'Hallo!', prinz: 'Willkommen!', koenig: 'Willkommen!', koenigin: 'Willkommen!', raeuber: 'Hoho!', fee: 'Pling!', engel: 'Pling!', meerjungfrau: 'Platsch!', zwergin: 'Hallo!', zwerg: 'Hallo!', minotaurus: 'Muuh?',
+  flaschengeist: 'Wusch!', teufelchen: 'Hihi!', hexe: 'Simsalabim!', zauberer: 'Simsalabim!', steinzeitmensch: 'Uga!', baby: 'Dada!', oma: 'Hallo!', opa: 'Hallo!', junge: 'Juhu!', maedchen: 'Juhu!', mann: 'Hallo!', frau: 'Hallo!' };
+const GESTE_POSE = { winken: [null, { z: 2.55, x: .1, ez: .55 }], jubeln: [{ z: 2.35, x: -.2, ez: .3 }, { z: 2.35, x: -.2, ez: .3 }], stopp: [null, { z: .35, x: -1.45, ex: -.25 }],
+  zaubern: [null, { z: .35, x: -2.25, ex: .1 }], verbeugen: [{ z: .25, x: -.5, ex: -1.2 }, { z: .25, x: .3, ex: -.3 }], drehen: [{ z: 1.35, x: -.1, ez: .65 }, { z: 1.35, x: -.1, ez: .65 }], schweben: [{ z: 1.4, x: .1, ex: -.1 }, { z: 1.4, x: .1, ex: -.1 }] };
+function figurIn(o){ let f = null; o.traverse(q => { if(!f && q.userData.arme) f = q; }); return f; }
+function figurGeste(e, nr){ const f = figurIn(e.o); if(!f || f.userData.geste) return false; const ud = f.userData, art = e.t.teil;
+  const sitzt = e.t.haltung === 'sitzen' || e.t.haltung === 'fahren';
+  let geste = FIG_GESTE[art] || ['winken', 'jubeln', 'drehen'][nr % 3]; if(sitzt && (geste === 'jubeln' || geste === 'drehen' || geste === 'schweben' || geste === 'verbeugen')) geste = 'winken';
+  const pose = GESTE_POSE[geste], kopf = ud.figKopf, koerper = kopf ? kopf.parent : null, alt = ud.arme.map(a => ({ z: a.o.rotation.z, x: a.o.rotation.x, ex: a.u.rotation.x, ez: a.u.rotation.z }));
+  const p0 = f.position.y, r0 = f.rotation.y, k0 = koerper ? koerper.rotation.x : 0, froh = ud.frohG, normal = ud.gesichtG, frohZeigen = froh && normal && normal.visible;
+  ud.geste = true; const t0 = performance.now(), dauer = geste === 'drehen' ? 1300 : 1500;
+  const schritt = () => { const f1 = Math.min(1, (performance.now() - t0) / dauer), w = f1 < .2 ? .5 - Math.cos(f1 / .2 * Math.PI) / 2 : f1 < .8 ? 1 : .5 + Math.cos((f1 - .8) / .2 * Math.PI) / 2;
+    ud.arme.forEach((a, i) => { const p = pose[i], b = alt[i]; if(!p) return; const zz = a.s * p.z + (geste === 'winken' && i === 1 ? Math.sin(f1 * Math.PI * 8) * .3 * w : 0);
+      a.o.rotation.z = b.z + (zz - b.z) * w; a.o.rotation.x = b.x + ((p.x || 0) - b.x) * w; a.u.rotation.x = b.ex + ((p.ex || 0) - b.ex) * w; a.u.rotation.z = b.ez + (a.s * (p.ez || 0) - b.ez) * w; });
+    if(geste === 'jubeln') f.position.y = p0 + Math.abs(Math.sin(f1 * Math.PI * 3)) * .18 * w;
+    if(geste === 'schweben') f.position.y = p0 + Math.sin(f1 * Math.PI) * .35;
+    if(geste === 'drehen') f.rotation.y = r0 + (.5 - Math.cos(f1 * Math.PI) / 2) * Math.PI * 2;
+    if(geste === 'verbeugen' && koerper) koerper.rotation.x = k0 + .45 * w;
+    if(frohZeigen){ froh.visible = w > .3; normal.visible = !froh.visible; }
+    dreiZeichnen();
+    if(f1 < 1) requestAnimationFrame(schritt); else { ud.arme.forEach((a, i) => { a.o.rotation.z = alt[i].z; a.o.rotation.x = alt[i].x; a.u.rotation.x = alt[i].ex; a.u.rotation.z = alt[i].ez; });
+      f.position.y = p0; f.rotation.y = r0; if(koerper) koerper.rotation.x = k0; if(frohZeigen){ froh.visible = false; normal.visible = true; } ud.geste = false; dreiZeichnen(); } };
+  schritt(); return true; }
 /* ===================== ZUGLASCHEN (Mechaniken) =====================
    CONFIG je Seite: buehne.lasche = tag-nacht | fang | skifahrer | schnee | wind
    Die Lasche links am Bildrand ziehen (nach unten); am Ende gibt es einen Stern. */
@@ -1687,8 +1716,9 @@ function buehneSzene(sz, cfg){ return {
       Object.keys(z.teile).forEach(k => { const v = z.teile[k]; if(!v.sichtbar && v.t.versteckt === platz){ v.sichtbar = true; v.o.visible = true; neu = k; } });
       const zeigen = neu ? z.teile[neu] : e, k = neu || id;
       const lz = cfg.ziel ? laschenZiel(z, cfg) : null, gesperrt = e.o === z.laschenObj || (lz && lz === e);
-      if(neu) huepfen(zeigen.o); else if(e.o.userData.aktion && !gesperrt) aktionSpielen(e.o, (TEILE[e.t.teil] || {}).art === 'ding'); else wackeln(e.o);
-      const laut = LAUTE[zeigen.t.teil]; if(laut){ const b = new DR.T.Box3().setFromObject(zeigen.o), q = dreiPunkt(z, new DR.T.Vector3((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2)); setTimeout(() => comicWort(api, q.x, q.y + 20, laut), neu ? 380 : 120); }
+      e.tipps = (e.tipps || 0) + 1;
+      if(neu) huepfen(zeigen.o); else if(FIG_ART[e.t.teil] && !gesperrt && figurGeste(e, e.tipps - 1)); else if(e.o.userData.aktion && !gesperrt) aktionSpielen(e.o, (TEILE[e.t.teil] || {}).art === 'ding'); else wackeln(e.o);
+      const laut = LAUTE[zeigen.t.teil] || FIG_WORT[zeigen.t.teil]; if(laut){ const b = new DR.T.Box3().setFromObject(zeigen.o), q = dreiPunkt(z, new DR.T.Vector3((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2)); setTimeout(() => comicWort(api, q.x, q.y + 20, laut), neu ? 380 : 120); }
       TON.klappe(); if(zeigen.t.sagt){ const kopfVon = e2 => { const fa = FIG_ART[e2.t.teil], o = e2.o; if(fa){ const sitzt = e2.t.haltung === 'sitzen' ? .72 : 1; return dreiPunkt(z, o.getWorldPosition(new DR.T.Vector3()).add(new DR.T.Vector3(0, fa.h * o.scale.y * sitzt * .9, 0))); }
         const b = new DR.T.Box3().setFromObject(o); return dreiPunkt(z, new DR.T.Vector3((b.min.x + b.max.x) / 2, b.max.y - (b.max.y - b.min.y) * .08, (b.min.z + b.max.z) / 2)); };
       const p = kopfVon(zeigen), andere = Object.values(z.teile).filter(e2 => e2 !== zeigen && e2.o.visible && FIG_ART[e2.t.teil]).map(e2 => { const q = kopfVon(e2); return { x: q.x, y: q.y, r: 60, w: 10 }; }).concat([{ x: 520, y: 40, r: 70, w: 10 }]);
