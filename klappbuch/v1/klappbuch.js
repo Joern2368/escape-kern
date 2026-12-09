@@ -1433,6 +1433,26 @@ function huepfen(o){ const y0 = o.position.y, s0 = o.scale.x, t0 = performance.n
 function wackeln(o){ if(o.userData.wackelt) return; o.userData.wackelt = true; const r0 = o.rotation.z, y0 = o.position.y, t0 = performance.now();
   const schritt = () => { const f = Math.min(1, (performance.now() - t0) / 420); o.rotation.z = r0 + Math.sin(f * Math.PI * 4) * .07 * (1 - f); o.position.y = y0 + Math.sin(f * Math.PI) * .08; dreiZeichnen();
     if(f < 1) requestAnimationFrame(schritt); else { o.rotation.z = r0; o.position.y = y0; o.userData.wackelt = false; dreiZeichnen(); } }; schritt(); }
+/* Antippen spielt die eigene Bewegung eines Teils: Tiere einmal hin und zurück, Dinge schalten um (an/aus, auf/zu) */
+function aktionZustand(o){ let t = ''; const r = x => Math.round(x * 100); o.traverse(c => { t += (c.visible ? 1 : 0) + ',' + r(c.position.x) + ',' + r(c.position.y) + ',' + r(c.position.z) + ',' + r(c.scale.x) + ',' + r(c.scale.y) + ',' + r(c.rotation.x) + ',' + r(c.rotation.z) + ';'; const m = c.material; if(m && !Array.isArray(m)) t += r(m.opacity) + ',' + (m.emissiveIntensity !== undefined ? r(m.emissiveIntensity) : '') + ',' + (m.color ? m.color.getHex() : '') + ';'; }); return t; }
+function aktionSpielen(o, ding){ const ud = o.userData; if(ud.spielt) return;
+  /* Grundzustand einmal ermitteln: Steht das Ding schon auf an/offen, schaltet das erste Antippen aus */
+  if(ding && ud.aktWert === undefined){ const vorher = aktionZustand(o); ud.aktion(1); ud.aktWert = aktionZustand(o) === vorher ? 1 : 0; ud.aktion(ud.aktWert); }
+  ud.spielt = true; const von = ud.aktWert || 0, nach = ding ? (von > .5 ? 0 : 1) : 1, t0 = performance.now(), dauer = ding ? 700 : 2000;
+  const schritt = () => { const f = Math.min(1, (performance.now() - t0) / dauer); let v;
+    if(ding) v = von + (nach - von) * (.5 - Math.cos(f * Math.PI) / 2); else v = f < .35 ? .5 - Math.cos(f / .35 * Math.PI) / 2 : f < .65 ? 1 : .5 + Math.cos((f - .65) / .35 * Math.PI) / 2;
+    ud.aktion(v); ud.aktWert = v; dreiZeichnen(); if(f < 1) requestAnimationFrame(schritt); else { ud.aktion(ding ? nach : 0); ud.aktWert = ding ? nach : 0; ud.spielt = false; dreiZeichnen(); } }; schritt(); }
+/* Comic-Wörter beim Antippen (Tierlaute und Geräusche) */
+const LAUTE = { hund: 'Wuff!', katze: 'Miau!', pferd: 'Wiiieher!', pony: 'Wiiieher!', kuh: 'Muuuh!', schwein: 'Grunz!', huhn: 'Gack, gack!', schaf: 'Määäh!', ziege: 'Meck, meck!', kaninchen: 'Schnupper!', wellensittich: 'Tschilp!', vogel: 'Piep, piep!', igel: 'Schnüff!', wildschwein: 'Grunz!', eichhoernchen: 'Knabber!', frosch: 'Quak!', maikaefer: 'Brumm!', marienkaefer: 'Summ!', schmetterling: 'Flatter!', biene: 'Summ, summ!', fliege: 'Bsssss!',
+  elefant: 'Töröö!', loewe: 'Roaar!', affe: 'Uh, uh, ah!', faultier: 'Gääähn ...', pinguin: 'Watschel!', kamel: 'Mampf!', baer: 'Brumm!', gorilla: 'Bumm, bumm!', krokodil: 'Schnapp!', delfin: 'Ki-ki-ki!', hai: 'Platsch!', hammerhai: 'Platsch!', wal: 'Pfffft!', qualle: 'Blubb!', krebs: 'Klapper!', seepferdchen: 'Blubb!', tintenfisch: 'Blubb!', robbe: 'Klatsch!', moewe: 'Kriäh!', storch: 'Klapper!', papagei: 'Krah!', nilpferd: 'Hmpf!', zebra: 'Schnaub!', giraffe: 'Mampf!', fuchs: 'Schnüff!', reh: 'Huch!', schildkroete: 'Gähn ...', schnecke: 'Huch!',
+  fackel: 'Fump!', lagerfeuer: 'Knister!', kaminofen: 'Knister!', schatztruhe: 'Knarr!', schaukel: 'Wusch!', foehn: 'Brrrrr!', polizeiauto: 'Tatütata!', bus: 'Zisch!', kleinbus: 'Zisch!', flasche: 'Plopp!', taschenlampe: 'Klick!', auto: 'Tüt, tüt!', fahrrad: 'Kling, kling!', kinderfahrrad: 'Kling, kling!', traktor: 'Tuck, tuck!', bahnhofsuhr: 'Tick, tack!', schiff: 'Tuuut!', lastwagen: 'Brumm!', kutsche: 'Klapp, klapp!', brunnen: 'Plätscher!', zauberstab: 'Simsalabim!' };
+function comicWort(api, x, y, wort){ const v = api.q('.vorn'); if(!v) return; const ns = 'http://www.w3.org/2000/svg', g = document.createElementNS(ns, 'g'); g.setAttribute('class', 'comicwort'); g.style.pointerEvents = 'none';
+  const halb = Math.min(260, wort.length * 14 + 20); x = Math.max(halb + 10, Math.min(590 - halb, x)); y = Math.max(140, Math.min(720, y));
+  ['#4a2a10', '#ffd23a'].forEach((farbe, i) => { const t = document.createElementNS(ns, 'text'); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', '50'); t.setAttribute('font-weight', '800'); t.setAttribute('fill', farbe); if(!i){ t.setAttribute('stroke', farbe); t.setAttribute('stroke-width', '10'); t.setAttribute('stroke-linejoin', 'round'); } t.textContent = wort; g.appendChild(t); });
+  v.appendChild(g); const t0 = performance.now();
+  const schritt = () => { const f = Math.min(1, (performance.now() - t0) / 1500), sk = f < .15 ? .3 + f / .15 * .9 : f < .25 ? 1.2 - (f - .15) / .1 * .2 : 1;
+    g.setAttribute('transform', 'translate(' + x + ' ' + (y - f * 60) + ') rotate(-8) scale(' + sk.toFixed(3) + ')'); g.style.opacity = f > .7 ? String(1 - (f - .7) / .3) : '1';
+    if(f < 1) requestAnimationFrame(schritt); else g.remove(); }; schritt(); }
 /* ===================== ZUGLASCHEN (Mechaniken) =====================
    CONFIG je Seite: buehne.lasche = tag-nacht | fang | skifahrer | schnee | wind
    Die Lasche links am Bildrand ziehen (nach unten); am Ende gibt es einen Stern. */
@@ -1453,7 +1473,7 @@ function laschenZiel(z, cfg){ const n = String(cfg.ziel || '').toLowerCase(); co
   return alle.find(e => String(e.t.name || '').toLowerCase() === n) || alle.find(e => String(e.t.teil || '').toLowerCase() === n) || null; }
 function mechanikBauen(H, z, cfg){ const T = H.T, art = cfg.lasche; if(!art) return;
   if(art === 'ort' && z.aktion) z.mechanik = v => z.aktion(v);
-  if(art === 'aktion'){ const e = laschenZiel(z, cfg) || Object.values(z.teile || {}).find(e2 => e2.o.userData.aktion); if(e && e.o.userData.aktion) z.mechanik = v => e.o.userData.aktion(v); }
+  if(art === 'aktion'){ const e = laschenZiel(z, cfg) || Object.values(z.teile || {}).find(e2 => e2.o.userData.aktion); if(e && e.o.userData.aktion){ z.laschenObj = e.o; z.mechanik = v => e.o.userData.aktion(v); } }
   if(art === 'tuer' && z.tueren && z.tueren.length){ const t = z.tueren[0], r0 = t.o.rotation.y; z.mechanik = v => { t.o.rotation.y = r0 + (t.auf || -1.6) * v; }; }
   if(art === 'tag-nacht'){ const s0 = z.sonne.intensity, h0 = z.hemi.intensity, b0 = z.belichtung, bg = z.szene.background, nachtBg = new T.Color('#0f1838'), f0 = z.szene.fog.color.clone(), fN = new T.Color('#141c3a'), c0 = z.sonne.color.clone(), cN = new T.Color('#9fb4ff');
     const sp = []; for(let i = 0; i < 400; i++){ const a = H.zufall() * Math.PI * 2, b = .12 + H.zufall() * 1.3; sp.push(Math.cos(a) * Math.cos(b) * 190, Math.sin(b) * 190, Math.sin(a) * Math.cos(b) * 190); }
@@ -1595,7 +1615,9 @@ function buehneSzene(sz, cfg){ return {
       const platz = e.t.platz; let neu = null;
       Object.keys(z.teile).forEach(k => { const v = z.teile[k]; if(!v.sichtbar && v.t.versteckt === platz){ v.sichtbar = true; v.o.visible = true; neu = k; } });
       const zeigen = neu ? z.teile[neu] : e, k = neu || id;
-      if(neu) huepfen(zeigen.o); else wackeln(e.o);
+      const lz = cfg.ziel ? laschenZiel(z, cfg) : null, gesperrt = e.o === z.laschenObj || (lz && lz === e);
+      if(neu) huepfen(zeigen.o); else if(e.o.userData.aktion && !gesperrt) aktionSpielen(e.o, (TEILE[e.t.teil] || {}).art === 'ding'); else wackeln(e.o);
+      const laut = LAUTE[zeigen.t.teil]; if(laut){ const b = new DR.T.Box3().setFromObject(zeigen.o), q = dreiPunkt(z, new DR.T.Vector3((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2)); setTimeout(() => comicWort(api, q.x, q.y + 20, laut), neu ? 380 : 120); }
       TON.klappe(); if(zeigen.t.sagt){ const kopfVon = e2 => { const fa = FIG_ART[e2.t.teil], o = e2.o; if(fa){ const sitzt = e2.t.haltung === 'sitzen' ? .72 : 1; return dreiPunkt(z, o.getWorldPosition(new DR.T.Vector3()).add(new DR.T.Vector3(0, fa.h * o.scale.y * sitzt * .9, 0))); }
         const b = new DR.T.Box3().setFromObject(o); return dreiPunkt(z, new DR.T.Vector3((b.min.x + b.max.x) / 2, b.max.y - (b.max.y - b.min.y) * .08, (b.min.z + b.max.z) / 2)); };
       const p = kopfVon(zeigen), andere = Object.values(z.teile).filter(e2 => e2 !== zeigen && e2.o.visible && FIG_ART[e2.t.teil]).map(e2 => { const q = kopfVon(e2); return { x: q.x, y: q.y, r: 60, w: 10 }; }).concat([{ x: 520, y: 40, r: 70, w: 10 }]);
