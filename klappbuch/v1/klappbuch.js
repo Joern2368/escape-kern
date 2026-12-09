@@ -1477,6 +1477,32 @@ function wetterTipp(api, cfg, x, y, nr){ const v = api.q('.vorn'); if(!v) return
       if(p.s && art === 'sternschnuppe') p.s.setAttribute('transform', 'translate(' + (520 - f * 460) + ' ' + (60 + f * 190) + ')'); });
     if(f < 1) requestAnimationFrame(schritt); else g.remove(); };
   schritt(); }
+/* Geräusch-Bilder: beim Antippen steigen kleine Symbole auf (Note, Zzz, Dampf, Herz, Blasen, Funkeln) */
+const SYMBOL_VON = {};
+[['note', 'vogel wellensittich papagei moewe storch wecker bahnhofsuhr'],
+ ['zzz', 'faultier eule etagenbett hundekorb sitzsack lesekissen sofa schnecke'],
+ ['dampf', 'kakaobecher topf kuchen torte brot brote brezel broetchenkorb kaminofen lagerfeuer fackel misthaufen foehn bus kleinbus auto lastwagen traktor polizeiauto'],
+ ['herz', 'hund katze kaninchen pony pferd schaf ziege kuh schwein teddy puppe robbe delfin pinguin igel reh blumenstrauss sonnenblume blumentopf vase kinderwagen'],
+ ['blase', 'fisch karpfen wal hai hammerhai qualle krebs seepferdchen tintenfisch schildkroete muschel seestern koralle frosch brunnen wassertrog giesskanne flasche'],
+ ['funkeln', 'zauberstab krone schatztruhe goldklumpen edelsteine muenze geldstueck spiegel vitrine statue fee hexe zauberer engel flaschengeist']
+].forEach(([art, teile]) => teile.split(' ').forEach(t => { SYMBOL_VON[t] = art; }));
+function geraeuschSymbol(api, x, y, art){ const v = api.q('.vorn'); if(!v || !art) return; const ns = 'http://www.w3.org/2000/svg', el = (n, a) => { const e = document.createElementNS(ns, n); Object.keys(a).forEach(k => e.setAttribute(k, a[k])); return e; };
+  const g = el('g', { class: 'geraeusch' }); g.style.pointerEvents = 'none'; v.insertBefore(g, v.querySelector('.oben'));
+  const form = i => { const s = el('g', {});
+    if(art === 'note'){ s.appendChild(el('path', { d: i % 2 ? 'M-10 10a8 6 -20 1 0 0.1 0M-2 8V-22L14 -16V2a8 6 -20 1 0 0.1 0V-10L-2 -15' : 'M-6 10a8 6 -20 1 0 0.1 0M2 8V-22Q12 -16 12 -6Q12 -12 2 -14', fill: i % 2 ? '#4a3a8a' : 'none', stroke: '#4a3a8a', 'stroke-width': 4, 'stroke-linejoin': 'round' })); }
+    if(art === 'zzz'){ const t = el('text', { 'text-anchor': 'middle', 'font-size': 26 + i * 8, 'font-weight': 800, fill: '#5a7ad0', stroke: '#ffffff', 'stroke-width': 3, 'paint-order': 'stroke' }); t.textContent = 'Z'; s.appendChild(t); }
+    if(art === 'dampf') s.appendChild(el('path', { d: 'M0 14Q-9 6 0 0Q9 -6 0 -14Q-8 -20 0 -26', fill: 'none', stroke: '#ffffff', 'stroke-width': 7, 'stroke-linecap': 'round', opacity: .85 }));
+    if(art === 'herz') s.appendChild(el('path', { d: 'M0 12C-16 0 -18 -10 -10 -14C-5 -16 -1 -12 0 -8C1 -12 5 -16 10 -14C18 -10 16 0 0 12Z', fill: '#e8435a', stroke: '#ffffff', 'stroke-width': 3 }));
+    if(art === 'blase'){ s.appendChild(el('circle', { r: 8 + i * 3, fill: 'rgba(200,235,255,.35)', stroke: '#7ac0ec', 'stroke-width': 3 })); s.appendChild(el('circle', { cx: -3, cy: -3, r: 2.5, fill: '#ffffff' })); }
+    if(art === 'funkeln') s.appendChild(el('path', { d: 'M0 -16Q2 -2 16 0Q2 2 0 16Q-2 2 -16 0Q-2 -2 0 -16Z', fill: '#ffe066', stroke: '#e8a020', 'stroke-width': 2 }));
+    g.appendChild(s); return s; };
+  const teile = [0, 1, 2].map(i => ({ s: form(i), dx: (i - 1) * 36, start: i * 260, w: Math.random() * 6 }));
+  const t0 = performance.now(), dauer = 1500;
+  const schritt = () => { const t = performance.now() - t0; let fertig = true;
+    teile.forEach(p => { const f = (t - p.start) / dauer; if(f < 1) fertig = false; if(f < 0){ p.s.style.opacity = '0'; return; } const ff = Math.min(1, f), sk = ff < .2 ? ff / .2 : 1;
+      p.s.setAttribute('transform', 'translate(' + (x + p.dx + Math.sin(ff * 6 + p.w) * 10) + ' ' + (y - 10 - ff * 100) + ') scale(' + (sk * 1.5).toFixed(3) + ')'); p.s.style.opacity = String(ff > .6 ? 1 - (ff - .6) / .4 : 1); });
+    if(!fertig) requestAnimationFrame(schritt); else g.remove(); };
+  schritt(); }
 function comicWort(api, x, y, wort){ const v = api.q('.vorn'); if(!v) return; const ns = 'http://www.w3.org/2000/svg', g = document.createElementNS(ns, 'g'); g.setAttribute('class', 'comicwort'); g.style.pointerEvents = 'none';
   const halb = Math.min(260, wort.length * 14 + 20); x = Math.max(halb + 10, Math.min(590 - halb, x)); y = Math.max(140, Math.min(720, y));
   ['#4a2a10', '#ffd23a'].forEach((farbe, i) => { const t = document.createElementNS(ns, 'text'); t.setAttribute('text-anchor', 'middle'); t.setAttribute('font-size', '50'); t.setAttribute('font-weight', '800'); t.setAttribute('fill', farbe); if(!i){ t.setAttribute('stroke', farbe); t.setAttribute('stroke-width', '10'); t.setAttribute('stroke-linejoin', 'round'); } t.textContent = wort; g.appendChild(t); });
@@ -1743,6 +1769,7 @@ function buehneSzene(sz, cfg){ return {
       e.tipps = (e.tipps || 0) + 1;
       if(neu) huepfen(zeigen.o); else if(FIG_ART[e.t.teil] && !gesperrt && figurGeste(e, e.tipps - 1)); else if(e.o.userData.aktion && !gesperrt) aktionSpielen(e.o, (TEILE[e.t.teil] || {}).art === 'ding'); else wackeln(e.o);
       const laut = LAUTE[zeigen.t.teil] || FIG_WORT[zeigen.t.teil]; if(laut){ const b = new DR.T.Box3().setFromObject(zeigen.o), q = dreiPunkt(z, new DR.T.Vector3((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2)); setTimeout(() => comicWort(api, q.x, q.y + 20, laut), neu ? 380 : 120); }
+      { const sa = zeigen.t.haltung === 'schlafen' ? 'zzz' : SYMBOL_VON[zeigen.t.teil]; if(sa){ const b = new DR.T.Box3().setFromObject(zeigen.o), q = dreiPunkt(z, new DR.T.Vector3((b.min.x + b.max.x) / 2, b.max.y, (b.min.z + b.max.z) / 2)); setTimeout(() => geraeuschSymbol(api, q.x, q.y, sa), neu ? 380 : 100); } }
       TON.klappe(); if(zeigen.t.sagt){ const kopfVon = e2 => { const fa = FIG_ART[e2.t.teil], o = e2.o; if(fa){ const sitzt = e2.t.haltung === 'sitzen' ? .72 : 1; return dreiPunkt(z, o.getWorldPosition(new DR.T.Vector3()).add(new DR.T.Vector3(0, fa.h * o.scale.y * sitzt * .9, 0))); }
         const b = new DR.T.Box3().setFromObject(o); return dreiPunkt(z, new DR.T.Vector3((b.min.x + b.max.x) / 2, b.max.y - (b.max.y - b.min.y) * .08, (b.min.z + b.max.z) / 2)); };
       const p = kopfVon(zeigen), andere = Object.values(z.teile).filter(e2 => e2 !== zeigen && e2.o.visible && FIG_ART[e2.t.teil]).map(e2 => { const q = kopfVon(e2); return { x: q.x, y: q.y, r: 60, w: 10 }; }).concat([{ x: 520, y: 40, r: 70, w: 10 }]);
