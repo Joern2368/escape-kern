@@ -130,6 +130,13 @@ button{font-family:var(--schrift);font-size:22px;color:var(--tinte);cursor:point
 .bildwahl{display:block;width:100%;text-align:left;font-size:21px;padding:8px 12px;border:3px dashed #b9a47e;border-radius:14px;min-height:50px;background:#fff}.bildwahl.aktiv{border-style:solid;border-color:#f0b020;background:#fff8e0}
 .tippbanner{position:absolute;left:12px;right:12px;bottom:14px;background:rgba(255,250,235,.95);border:3px solid var(--tinte);border-radius:14px;padding:6px 10px;font-size:22px;text-align:center;pointer-events:none}
 .aufgabe.geschafft h3{color:var(--gruen)}.aufgabe.geschafft h3:after{content:" ✓"}.aufgabe.geschafft .inhalt{display:none}
+.pruefen.weiter{background:#8fd18a}
+.glitzer{pointer-events:none}.glitzer path{animation:glitzern 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes glitzern{0%,100%{opacity:.6;transform:scale(.75) rotate(0deg)}50%{opacity:1;transform:scale(1.2) rotate(20deg)}}
+.sternhinweis{top:62px;bottom:auto;animation:weg 6s forwards}
+@keyframes weg{0%,85%{opacity:1}100%{opacity:0}}
+.fragenbild{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;font-size:26px;text-align:center;color:#6a5a40;padding:30px}
+.fragenbild .gross{font-size:90px}
 .knopf.nochmal{display:block;margin:12px auto 0;font-size:23px;padding:10px 22px;background:#9ad6f2}
 .siegelhaelfte{transition:transform 1s cubic-bezier(.5,-.3,.7,1),opacity 1s}
 

@@ -20,7 +20,7 @@ const SIEGELZAHL = SP.filter(x=>x.typ==='siegel').length;
 let pos = 0, offen = {}, dreht = false;
 const funde = {};
 const GESCHAFFT = {}, STELLEN = {};
-let BILDTIPP = null;
+let BILDTIPP = null, STERNHINWEIS = false;
 
 /* ---------- Töne (Web Audio, ohne Dateien) ---------- */
 let AC = null;
@@ -866,9 +866,11 @@ function zeichentrick(z){ const T = DR.T, stufen = trickStufen(T), neu = new Map
     if(!m.map && !/^Human/.test(m.name || '')) t.color.convertSRGBToLinear();
     if(m.userData.ohneUmriss) t.userData.outlineParameters = { visible: false };
     const figur = /suit|shoes|body/i.test(t.name), haar = /^Human/.test(t.name) && !figur;
+    /* gemalte Bilder mit Linien oder Mustern (z. B. Spielfeld) bleiben auch im Zeichentrick erhalten */
+    if(m.userData.bildBehalten) t.userData.bildBehalten = true;
     /* Figuren ohne Umriss: bei den feinen MakeHuman-Köpfen färbt er das Gesicht dunkel */
     if(figur || haar || m.alphaTest > 0 || m.transparent) t.userData.outlineParameters = { visible: false };
-    else if(m.map && (!figur || /body/i.test(t.name))) { t.userData.flachVon = m.map; FLACH.push(t); }
+    else if(m.map && !m.userData.bildBehalten && (!figur || /body/i.test(t.name))) { t.userData.flachVon = m.map; FLACH.push(t); }
     neu.set(m, t); return t; };
   z.szene.traverse(o => { if(o.isMesh){ o.material = Array.isArray(o.material) ? o.material.map(umbauen) : umbauen(o.material); if(o.material && o.material.side === T.BackSide) o.material.userData.outlineParameters = { visible: false }; } if(o.isPoints || o.isSprite) o.material.userData.outlineParameters = { visible: false }; });
   /* Figuren: eigener Umriss als etwas größere, dunkle Rückseite (statt OutlineEffect) */
@@ -1514,7 +1516,22 @@ function buehneSzene(sz, cfg){ return {
       const p = kopfVon(zeigen), andere = Object.values(z.teile).filter(e2 => e2 !== zeigen && e2.o.visible && FIG_ART[e2.t.teil]).map(e2 => { const q = kopfVon(e2); return { x: q.x, y: q.y, r: 60, w: 10 }; }).concat([{ x: 520, y: 40, r: 70, w: 10 }]);
       setTimeout(() => api.blase(p.x, p.y, zeigen.t.sagt, 2800, andere), neu ? 380 : 0); }
       if(zeigen.t.sagt) api.fund(k); if(neu && e.t.sagt && !e.gefunden){ e.gefunden = true; api.fund(id); }
+      if(z.glitzern) setTimeout(z.glitzern, 60);
       dreiZeichnen(); };
+    /* Glitzern: zeigt, wo es noch einen Stern gibt (Dinge mit Sprechblase, Verstecke, Lasche) */
+    z.glitzern = null;
+    if(api.gefunden){ const stern = (x, y, k) => `<g class="glitzer f-${k}" transform="translate(${Math.round(x)} ${Math.round(y)})"><path d="M0 -22L5 -5L22 0L5 5L0 22L-5 5L-22 0L-5 -5Z" fill="#ffc21a" stroke="#5a3a10" stroke-width="2.5" stroke-linejoin="round"/></g>`;
+      z.glitzern = () => { const v = api.q('.vorn'); if(!v || !z.halter || !z.halter.isConnected || AKTIV !== z) return; v.querySelectorAll('.glitzer').forEach(g => g.remove()); let h = '';
+        Object.keys(z.teile).forEach(k => { const e = z.teile[k]; if(!e.o.visible) return;
+          const versteckt = Object.values(z.teile).some(v2 => !v2.sichtbar && v2.t.versteckt === e.t.platz);
+          if(!versteckt && !(e.t.sagt && !api.gefunden(k))) return;
+          const b = new DR.T.Box3().setFromObject(e.o); if(b.isEmpty()) return; const fa = FIG_ART[e.t.teil];
+          const oben = fa ? e.o.position.y + fa.h * e.o.scale.y * (e.t.haltung === 'sitzen' ? .72 : 1) : b.max.y;
+          const p = dreiPunkt(z, new DR.T.Vector3((b.min.x + b.max.x) / 2, oben, (b.min.z + b.max.z) / 2));
+          if(p.x < 10 || p.x > 590 || p.y < 10 || p.y > 790) return; h += stern(p.x + 26, Math.max(30, p.y - 6), k); });
+        if(griff && z.mechanik && !api.gefunden('lasche')) h += stern(64, 70, 'lasche');
+        v.insertAdjacentHTML('afterbegin', h); };
+      setTimeout(z.glitzern, 160); }
   } }; }
 function buehneFunde(cfg){ return (cfg.teile || []).filter(t => t.sagt && TEILE[t.teil]).length + (cfg.lasche && LASCHEN[cfg.lasche] ? 1 : 0); }
 
@@ -2507,6 +2524,99 @@ TEILE.fossil = { art: 'ding', text: 'Steinscheibe mit versteinerter Ammonit-Schn
 TEILE.muenze = { art: 'ding', text: 'große Goldmünze auf rotem Kissen', bauen: H => musMuenze(H) };
 TEILE.statue = { art: 'ding', text: 'Marmorstatue: Mädchen mit Ball auf einem Sockel', bauen: H => musStatue(H) };
 
+/* ===================== BÜHNE: SPORTPLATZ =====================
+   Fußballplatz draußen: Rasen mit weißen Linien, großes Tor mit Netz, Ballfangzaun, Spielerbank, Flutlichtmasten, Vereinsheim, Bäume.
+   Alle Hilfsfunktionen dieser Datei beginnen mit spl. */
+/* Rasen mit gemähten Streifen und Linien. Feld: x von -7 bis 7, z von -5.5 (Torlinie) bis 8.5 */
+function splRasen(H, j){ const hell = j.schnee ? '#eef3f8' : '#5f9e3c', dunkel = j.schnee ? '#e2e9f2' : '#538f33';
+  return H.leinwand(1024, 1024, (g, b, h) => { const px = x => (x + 7) / 14 * b, pz = zz => (zz + 5.5) / 14 * h;
+    for(let i = 0; i < 10; i++){ g.fillStyle = i % 2 ? hell : dunkel; g.fillRect(0, i * h / 10, b, h / 10 + 1); }
+    g.strokeStyle = j.schnee ? 'rgba(255,255,255,.35)' : '#f6f6f0'; g.lineWidth = 7;
+    const linie = (x1, z1, x2, z2) => { g.beginPath(); g.moveTo(px(x1), pz(z1)); g.lineTo(px(x2), pz(z2)); g.stroke(); };
+    linie(-6.9, -5.5, 6.9, -5.5); linie(-6.9, -5.5, -6.9, 8.5); linie(6.9, -5.5, 6.9, 8.5);
+    linie(-3.6, -5.5, -3.6, -1.5); linie(3.6, -5.5, 3.6, -1.5); linie(-3.6, -1.5, 3.6, -1.5);
+    linie(-1.7, -5.5, -1.7, -4.4); linie(1.7, -5.5, 1.7, -4.4); linie(-1.7, -4.4, 1.7, -4.4);
+    g.beginPath(); g.arc(px(0), pz(-1.5), 1.25 / 14 * b, 0, Math.PI); g.stroke();
+    g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(px(0), pz(-2.6), 9, 0, Math.PI * 2); g.fill();
+    linie(-6.9, 7.6, 6.9, 7.6); }); }
+/* Tor mit Netz: steht auf der Torlinie, Öffnung zeigt nach vorn (+z) */
+function splTor(H, breite, hoehe){ const T = H.T, g = new T.Group(), weiss = H.farbe('#fafafa', .35), r = .06 * Math.max(.5, hoehe / 2);
+  [-1, 1].forEach(s => g.add(H.netz(new T.CylinderGeometry(r, r, hoehe, 12), weiss, s * breite / 2, hoehe / 2, 0)));
+  const latte = H.netz(new T.CylinderGeometry(r, r, breite + r * 2, 12), weiss, 0, hoehe, 0); latte.rotation.z = Math.PI / 2; g.add(latte);
+  const tief = hoehe * .55, metall = H.farbe('#9aa2aa', .4, { metalness: .5 });
+  [-1, 1].forEach(s => { const st = H.netz(new T.CylinderGeometry(r * .5, r * .5, Math.hypot(tief, hoehe), 8), metall, s * breite / 2, hoehe / 2, -tief / 2); st.rotation.x = -Math.atan2(tief, hoehe); g.add(st); });
+  const netzTex = H.leinwand(128, 128, (c, b, h) => { c.clearRect(0, 0, b, h); c.strokeStyle = '#ffffff'; c.lineWidth = 3; for(let i = 0; i <= 8; i++){ c.beginPath(); c.moveTo(i * 16, 0); c.lineTo(i * 16, h); c.stroke(); c.beginPath(); c.moveTo(0, i * 16); c.lineTo(b, i * 16); c.stroke(); } });
+  netzTex.wrapS = netzTex.wrapT = T.RepeatWrapping; netzTex.repeat.set(breite * 2.2, hoehe * 2.2);
+  const nm = new T.MeshStandardMaterial({ map: netzTex, transparent: true, alphaTest: .3, side: T.DoubleSide, roughness: .9 }); nm.userData.ohneUmriss = true;
+  const hinten = H.netz(new T.PlaneGeometry(breite, Math.hypot(tief, hoehe)), nm, 0, hoehe / 2, -tief / 2, false); hinten.rotation.x = -Math.atan2(tief, hoehe); g.add(hinten);
+  [-1, 1].forEach(s => { const sg = new T.BufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute([0, 0, 0, 0, hoehe, 0, 0, 0, -tief], 3)); sg.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 0, 1, 1, 0], 2)); sg.computeVertexNormals();
+    const seite = new T.Mesh(sg, nm); seite.position.x = s * breite / 2; g.add(seite); });
+  return g; }
+function splBank(H){ const T = H.T, g = new T.Group(), rahmen = H.farbe('#8a9096', .4, { metalness: .5 }), sitz = H.farbe('#2a6ac8', .5);
+  for(let i = 0; i < 4; i++) g.add(H.netz(new T.BoxGeometry(.42, .08, .42), sitz, -.69 + i * .46, .45, 0));
+  for(let i = 0; i < 4; i++) g.add(H.netz(new T.BoxGeometry(.42, .4, .06), sitz, -.69 + i * .46, .7, -.2));
+  g.add(H.netz(new T.BoxGeometry(2, .05, .05), rahmen, 0, .4, 0));
+  [-1, 1].forEach(s => { g.add(H.netz(new T.BoxGeometry(.06, 1.7, .06), rahmen, s * 1.05, .85, -.45)); g.add(H.netz(new T.BoxGeometry(.06, .45, .06), rahmen, s * .95, .22, 0)); });
+  const dach = new T.MeshStandardMaterial({ color: '#cfe6f2', transparent: true, opacity: .45, roughness: .2, side: T.DoubleSide }); dach.userData.ohneUmriss = true;
+  const d = H.netz(new T.BoxGeometry(2.3, .04, 1.1), dach, 0, 1.72, -.05, false); d.rotation.x = .12; g.add(d);
+  const w = H.netz(new T.BoxGeometry(2.3, 1.3, .04), dach, 0, 1.05, -.5, false); g.add(w);
+  return g; }
+function splMast(H, hoehe){ const T = H.T, g = new T.Group(), metall = H.farbe('#a4acb4', .4, { metalness: .5 });
+  g.add(H.netz(new T.CylinderGeometry(.09, .14, hoehe, 10), metall, 0, hoehe / 2, 0));
+  const lampe = H.farbe('#f4f0dc', .4, { emissive: new T.Color('#fff4c0'), emissiveIntensity: .25 }); lampe.name = 'fenster';
+  const kopf = new T.Group(); kopf.position.y = hoehe;
+  kopf.add(H.netz(new T.BoxGeometry(1.4, .9, .2), H.farbe('#5a6068', .5), 0, .3, 0));
+  for(let i = 0; i < 3; i++) for(let k = 0; k < 2; k++) kopf.add(H.netz(new T.BoxGeometry(.36, .3, .05), lampe, -.44 + i * .44, .1 + k * .4, .12, false));
+  kopf.rotation.x = .35; g.add(kopf); return g; }
+function splHeim(H){ const T = H.T, g = new T.Group(), wand = H.farbe('#f0e2c4', .85), dach = H.farbe('#b8452e', .8);
+  g.add(H.netz(new T.BoxGeometry(5, 2.6, 3.2), wand, 0, 1.3, 0));
+  const d = H.netz(new T.CylinderGeometry(.01, 2.9, 1.3, 4, 1), dach, 0, 3.25, 0); d.rotation.y = Math.PI / 4; d.scale.set(1.25, 1, .85); g.add(d);
+  const glas = H.farbe('#8ac0dc', .2, { emissive: new T.Color('#ffc26a'), emissiveIntensity: 0 }); glas.name = 'fenster';
+  [-1.6, 0, 1.6].forEach(x => g.add(H.netz(new T.BoxGeometry(.9, .8, .05), glas, x, 1.6, 1.61, false)));
+  g.add(H.netz(new T.BoxGeometry(.9, 1.7, .05), H.farbe('#6a4a2a', .8), -.8, .85, 1.62, false));
+  const fahne = H.netz(new T.CylinderGeometry(.04, .04, 4.6, 8), H.farbe('#d8d8d8', .4, { metalness: .4 }), 2.9, 2.3, 1.2); g.add(fahne);
+  g.add(H.netz(new T.BoxGeometry(.04, .7, 1.1), H.farbe('#2a8a4a', .7), 2.9, 4.2, 1.75, false));
+  return g; }
+function splZaun(H, breite, hoehe){ const T = H.T, g = new T.Group(), metall = H.farbe('#7a8a7a', .5, { metalness: .3 });
+  const n = Math.round(breite / 3); for(let i = 0; i <= n; i++) g.add(H.netz(new T.CylinderGeometry(.05, .05, hoehe, 8), metall, -breite / 2 + i * breite / n, hoehe / 2, 0));
+  const t = H.leinwand(64, 64, (c, b, h) => { c.clearRect(0, 0, b, h); c.strokeStyle = '#3a4a3a'; c.lineWidth = 2; for(let i = -1; i <= 4; i++){ c.beginPath(); c.moveTo(i * 16, 0); c.lineTo(i * 16 + 32, h); c.stroke(); c.beginPath(); c.moveTo(i * 16 + 32, 0); c.lineTo(i * 16, h); c.stroke(); } });
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(breite * 2, hoehe * 2);
+  const m = new T.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .3, side: T.DoubleSide, roughness: .8 }); m.userData.ohneUmriss = true;
+  g.add(H.netz(new T.PlaneGeometry(breite, hoehe), m, 0, hoehe / 2, 0, false)); return g; }
+
+BUEHNEN.sportplatz = {
+  titel: 'Sportplatz mit Fußballtor, Rasen, Spielerbank und Flutlicht',
+  plaetze: { 1: 'im Tor', 2: 'im Strafraum links', 3: 'im Strafraum rechts', 4: 'Spielfeld Mitte links', 5: 'Spielfeld Mitte rechts', 6: 'an der Spielerbank', 7: 'am Spielfeldrand rechts', 8: 'vorn links', 9: 'vorn rechts', 10: 'auf dem Elfmeterpunkt' },
+  bauen(o){ const { H, T, z } = neueBuehne('sportplatz', o, { pos: [0, 1.75, 9.4], ziel: [0, .9, -1] }); const szene = z.szene, j = jz(o);
+    z.hoehe = () => 0;
+    szene.add(bodenFeld(H, 90, 60, (x, zz) => (Math.abs(x) < 9 && zz > -9 && zz < 12) ? 0 : Math.min(.6, Math.max(0, (Math.max(Math.abs(x) - 9, -9 - zz, zz - 12)) * .05)), () => H.zufall() < .5 ? j.gras : j.gras2));
+    const rasenM = H.farbe('#ffffff', .95, { map: splRasen(H, j) }); rasenM.userData.bildBehalten = true;
+    const rasen = H.netz(new T.PlaneGeometry(14, 14), rasenM, 0, .015, 1.5, false); rasen.rotation.x = -Math.PI / 2; szene.add(rasen);
+    /* Großes Tor hinten in der Mitte */
+    const tor = splTor(H, 4.6, 1.95); tor.position.set(0, 0, -5.5); szene.add(tor);
+    /* Ballfangzaun hinter dem Tor, Bäume und Hügel dahinter */
+    const zaun = splZaun(H, 22, 3.2); zaun.position.set(0, 0, -8.4); szene.add(zaun);
+    const rinde = DR.stoff('rinde', [1, 3]), bm = baumStoffeJZ(H, o);
+    for(let i = 0; i < 20; i++){ const x = -22 + i * 2.3 + H.zufall(), zz = -11 - H.zufall() * 5; szene.add(i % 3 === 1 ? bTanne(H, x, zz, 0, 7 + H.zufall() * 4, rinde, bm) : bBaum(H, x, zz, 0, 6 + H.zufall() * 3, rinde, bm)); }
+    [[-30, -40, 22], [8, -46, 26], [36, -40, 20]].forEach(([x, zz, r]) => { const h = H.netz(new T.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), H.farbe(j.schnee ? '#e4ecf4' : '#5d8a4a', 1), x, -2, zz, false); h.scale.y = .35; szene.add(h); });
+    /* Spielerbank links, Vereinsheim rechts hinten, Flutlicht in den Ecken */
+    const bank = splBank(H); bank.position.set(-4.4, 0, -1.9); bank.rotation.y = Math.PI / 2 - .25; szene.add(bank);
+    const heim = splHeim(H); heim.position.set(8.4, 0, -6.6); heim.rotation.y = -.45; szene.add(heim);
+    [[-8.2, -6.4], [8.2, -3.2], [-8.6, 5.5]].forEach(([x, zz]) => { const m = splMast(H, 9); m.position.set(x, 0, zz); m.rotation.y = Math.atan2(-x, -zz - 1); szene.add(m); });
+    /* Eckfahnen */
+    [[-6.9, -5.5], [6.9, -5.5]].forEach(([x, zz]) => { szene.add(H.netz(new T.CylinderGeometry(.025, .025, 1.3, 6), H.farbe('#f0f0f0', .4), x, .65, zz)); szene.add(H.netz(new T.BoxGeometry(.03, .3, .4), H.farbe('#e8d020', .6), x, 1.15, zz + .2, false)); });
+    /* Büsche am Rand vorn */
+    if(!j.schnee) [[-6.5, 6.6], [6.2, 6.0], [-5.6, 7.8]].forEach(([x, zz], i) => szene.add(H.kopie('fern_02', 2.2, x, 0, zz, i)));
+    const P = (n, x, zz, dreh, y) => { z.plaetze[n] = { x, y: y || 0, z: zz, dreh: dreh || 0 }; };
+    P(1, 0, -4.9, 0); P(2, -1.7, -3.1, .3); P(3, 1.7, -3.1, -.3); P(4, -.8, .2, .2); P(5, .8, .2, -.2);
+    P(6, -2.6, -1.6, .6); P(7, 2.6, -1.3, -.6); P(8, -1.5, 3.6, .3); P(9, 1.5, 3.6, -.3); P(10, 0, -2.6, 0);
+    return z; }
+};
+TEILE.fussballtor = { art: 'ding', text: 'kleines Fußballtor mit Netz', bauen: H => splTor(H, 1.6, .9) };
+TEILE.fussball = { art: 'ding', text: 'Fußball (schwarz-weiß)', bauen: H => { const T = H.T, g = new T.Group(), t = H.leinwand(256, 128, (c, b, h) => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, b, h); c.fillStyle = '#1a1a1a';
+    for(let i = 0; i < 6; i++) for(let k = 0; k < 3; k++){ const x = (i + (k % 2) * .5) * b / 6, y = (k + .5) * h / 3; c.beginPath(); for(let e = 0; e < 5; e++){ const a = e / 5 * Math.PI * 2 - Math.PI / 2; c.lineTo(x + Math.cos(a) * 11, y + Math.sin(a) * 11); } c.closePath(); c.fill(); } });
+  const m = H.farbe('#ffffff', .5, { map: t }); m.userData.bildBehalten = true; g.add(H.netz(new T.SphereGeometry(.13, 24, 16), m, 0, .13, 0)); return g; } };
+
 /* ===================== BÜHNE: SUPERMARKT =====================
    Heller Supermarkt: Warenregal, Kühlregal, Obst- und Gemüsestand, Kasse mit Band, Dosen-Pyramide, Eingangstür.
    Alle Hilfsfunktionen dieser Datei beginnen mit smk. */
@@ -3048,10 +3158,10 @@ function bauRechts(el, sp){
     const S=SZENEN[sz], Z=[0,70,150,230,310], PER=1100;
     const eb=S.ebenen().map((inhalt,i)=>`<div class="ebene${i?'':' wand'}" style="--z:${Z[i]}px;--k:${((PER-Z[i])/PER).toFixed(4)};--d:${(i*.09).toFixed(2)}s"><div class="klapp"><svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">${inhalt}</svg></div></div>`).join('');
     const D3 = (C.stil===`3d`||C.stil===`trick`||sp.buehne) && typeof DREI!=='undefined' && DREI[sz];
-    if(D3) el.innerHTML=`<div class="bild"><div class="drei">${SCHNAPP[sz]?`<img class="schnapp" alt="" src="${SCHNAPP[sz]}">`:`<div class="laden">Das Bild wird geladen ...</div>`}</div><svg class="vorn" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">${S.vorn()}<g class="oben"></g></svg>${S.funde&&sp.typ!=='ende'?`<div class="zaehler">${zaehlerText(sz)}</div>`:''}</div>`;
+    if(D3) el.innerHTML=`<div class="bild"><div class="drei">${SCHNAPP[sz]?`<img class="schnapp" alt="" src="${SCHNAPP[sz]}">`:`<div class="laden">Das Bild wird geladen ...</div>`}</div><svg class="vorn" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">${S.vorn()}<g class="oben"></g></svg>${S.funde&&sp.typ!=='ende'?`<div class="zaehler">${zaehlerText(sz)}</div>`:''}${S.funde&&sp.typ==='lesen'&&!STERNHINWEIS&&el===R_?(STERNHINWEIS=true,'<div class="tippbanner sternhinweis">Tippe auf alles, was glitzert. So sammelst du Sterne!</div>'):''}</div>`;
     else el.innerHTML=`<div class="bild"><div class="kipp"><div class="welt">${eb}</div></div>${(C.stil===`papier`||C.stil===`gemalt`)&&sz===`waldrand`?`<div class="koernung ${C.stil}" style="background-image:url(${kornBild(C.stil)})"></div>`:``}<svg class="vorn" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">${S.vorn()}<g class="oben"></g></svg>${S.funde?`<div class="zaehler">${zaehlerText(sz)}</div>`:''}</div>`;
     const bild=el.querySelector('.bild'); if(el===R_) BILD=bild;
-    const api={ q:s=>bild.querySelector(s), qa:s=>bild.querySelectorAll(s), blase:(x,y,t,d,k)=>zeigeBlase(bild.querySelector('.vorn'),x,y,t,d,k),
+    const api={ gefunden:id=>(funde[sz]||new Set()).has(id), q:s=>bild.querySelector(s), qa:s=>bild.querySelectorAll(s), blase:(x,y,t,d,k)=>zeigeBlase(bild.querySelector('.vorn'),x,y,t,d,k),
       nacht:v=>{ const m=document.getElementById('nachtmatrix'); m.setAttribute('values',`${1-.62*v} 0 0 0 0  0 ${1-.58*v} 0 0 0  0 0 ${1-.38*v} 0 ${.06*v}  0 0 0 1 0`);
         bild.querySelectorAll('.tg').forEach(g=>{ if(v>.01) g.setAttribute('filter','url(#nacht)'); else g.removeAttribute('filter'); }); },
       fund:id=>{ bild.querySelectorAll('.f-'+id).forEach(f=>f.remove()); const m=funde[sz]||(funde[sz]=new Set()); if(m.has(id)) return; m.add(id); TON.stern(); const z=el.querySelector('.zaehler'); if(z){ z.textContent=zaehlerText(sz); z.classList.remove('neu'); void z.offsetWidth; z.classList.add('neu'); } } };
@@ -3061,9 +3171,11 @@ function bauRechts(el, sp){
     kippen(bild);
     return;
   }
-  if(sp.typ==='siegel' && !offen[SP.indexOf(sp)] && sp.buehne && sp.aufgaben.some((a,ai)=>a.typ==='bildtippen' && !(GESCHAFFT[SP.indexOf(sp)]||new Set()).has(ai)) && typeof buehneSzene!=='undefined'){
+  const tippOffen = sp.typ==='siegel' && !offen[SP.indexOf(sp)] && sp.aufgaben.some((a,ai)=>a.typ==='bildtippen' && !(GESCHAFFT[SP.indexOf(sp)]||new Set()).has(ai));
+  if(sp.typ==='siegel' && sp.lesen && !sp.buehne){ el.innerHTML=`<div class="fragenbild">${offen[SP.indexOf(sp)]?'<div class="gross">🌟</div><div>Alles richtig!</div>':'<div class="gross">📖</div><div>Beantworte links die Fragen zur Seite.</div>'}</div>`; return; }
+  if(sp.typ==='siegel' && (tippOffen || sp.lesen) && sp.buehne && typeof buehneSzene!=='undefined'){
     const sz=sp.szene; if(!SZENEN[sz]){ SZENEN[sz]={ funde:buehneFunde(sp.buehne), ebenen(){ return []; }, vorn(){ return buehneVorn(sp.buehne); } }; DREI[sz]=buehneSzene(sz, sp.buehne); }
-    el.innerHTML=`<div class="bild"><div class="drei">${SCHNAPP[sz]?`<img class="schnapp" alt="" src="${SCHNAPP[sz]}">`:`<div class="laden">Das Bild wird geladen ...</div>`}</div><svg class="vorn" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice"><g class="oben"></g></svg><div class="tippbanner">Tippe hier im Bild.</div></div>`;
+    el.innerHTML=`<div class="bild"><div class="drei">${SCHNAPP[sz]?`<img class="schnapp" alt="" src="${SCHNAPP[sz]}">`:`<div class="laden">Das Bild wird geladen ...</div>`}</div><svg class="vorn" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice"><g class="oben"></g></svg>${tippOffen?'<div class="tippbanner">Tippe hier im Bild.</div>':''}</div>`;
     const bild=el.querySelector('.bild'); if(el===R_){ BILD=bild; dreiSeite(bild, sz, { q:s=>bild.querySelector(s), qa:s=>bild.querySelectorAll(s), blase:(x,y,t,d,k)=>zeigeBlase(bild.querySelector('.vorn'),x,y,t,d,k), nacht(){}, fund(){} }); }
     return; }
   if(sp.typ==='siegel'){
@@ -3111,7 +3223,7 @@ function bauLinks(el, sp){
   if(sp.typ==='siegel') return bauSiegel(el, sp);
   if(sp.typ==='ende'){
     let f=0, n=0; const imBuch=new Set(SP.map(s=>s.szene).filter(Boolean)); imBuch.forEach(k=>{ if(!SZENEN[k]) return; n+=SZENEN[k].funde; f+=(funde[k]||new Set()).size; });
-    el.innerHTML=`<div class="urkunde"><div class="gross">📖</div><h2>Super gelesen!</h2><p>Du hast das Buch <b>${esc(C.titel)}</b> bis zum Ende gelesen.</p><p>Du hast alle ${SIEGELZAHL} Siegel geöffnet.</p><p>Im Buch hast du ${f} von ${n} Sternen entdeckt.</p>${f<n?'<p style="font-size:19px">Blättere zurück und suche die anderen Sterne!</p>':''}</div>`;
+    el.innerHTML=`<div class="urkunde"><div class="gross">📖</div><h2>Super gelesen!</h2><p>Du hast das Buch <b>${esc(C.titel)}</b> bis zum Ende gelesen.</p><p>${SP.some(s=>s.lesen)?'Du hast alle Fragen richtig beantwortet.':`Du hast alle ${SIEGELZAHL} Siegel geöffnet.`}</p><p>Im Buch hast du ${f} von ${n} Sternen entdeckt.</p>${f<n?'<p style="font-size:19px">Blättere zurück und suche die anderen Sterne!</p>':''}</div>`;
   }
 }
 
@@ -3143,7 +3255,8 @@ function bauSiegel(el, sp){
     if(a.typ==='bildtippen'){ h+=`<button class="bildwahl">Tippe rechts im Bild.</button>`; }
     h+='</div></div>';
   });
-  h+=`</div><div class="meldung"></div><button class="knopf pruefen">${geloest?'Siegel ist offen':'Siegel öffnen'}</button></div>`;
+  const weiterText = sp.lesen ? weiterZu(idx) : 'Siegel ist offen';
+  h+=`</div><div class="meldung">${geloest&&sp.lesen?'<b>Alles richtig! Super gelesen.</b>':''}</div><button class="knopf pruefen${geloest&&sp.lesen?' weiter':''}">${geloest?weiterText:(sp.lesen?'Prüfen':'Siegel öffnen')}</button></div>`;
   el.innerHTML=h;
   const vb=el.querySelector('.vor'); if(vb) vb.onclick=()=>{ sprich(sp.aufgaben.filter((a,ai)=>!fertig.has(ai)).map(a=>a.frage+' '+(a.aussagen?a.aussagen.map(s=>s.satz).join(' '):'')+(a.optionen?a.optionen.join(' '):'')).join(' ')); };
   let aktiv=null;
@@ -3156,8 +3269,9 @@ function bauSiegel(el, sp){
   });
   if(aktiv!==null) BILDTIPP=(t,o)=>{ if(!t || aktiv===null) return; zustand[aktiv]=t; TON.klappe(); if(o && typeof wackeln!=='undefined') wackeln(o);
     const bw=el.querySelector(`.aufgabe[data-ai="${aktiv}"] .bildwahl`); if(bw) bw.textContent='Du hast getippt: '+teilName(t); };
-  el.querySelector('.pruefen').onclick=()=>{ if(offen[idx]) return; pruefen(el, sp, zustand); };
+  el.querySelector('.pruefen').onclick=()=>{ if(offen[idx]){ if(sp.lesen) blaettern(1); return; } pruefen(el, sp, zustand); };
 }
+function weiterZu(idx){ const n=SP.slice(idx+1).find(s=>s.typ==='lesen'); return n ? `Weiter zu Seite ${n.seite}` : 'Weiter zum Ende'; }
 function sortieren(box){
   let gewaehlt=null;
   const waehle=c=>{ box.querySelectorAll('.chip').forEach(x=>x.classList.toggle('an',x===c)); gewaehlt=c; };
@@ -3177,18 +3291,19 @@ function sortieren(box){
 }
 function pruefen(el, sp, zustand){
   const idx=SP.indexOf(sp), fertig=GESCHAFFT[idx]||(GESCHAFFT[idx]=new Set());
-  const tipps=[], falsch=[], neu=[]; let fehlt=false;
+  const tipps=[], falsch=[], neu=[], stellen=[]; let fehlt=false;
+  const stelleDazu=x=>{ [].concat(x||[]).forEach(t=>{ if(t && !stellen.includes(t)) stellen.push(t); }); };
   const gleich=(x,y)=>String(x).trim().toLowerCase()===String(y).trim().toLowerCase();
-  sp.aufgaben.forEach((a,ai)=>{ if(fertig.has(ai)) return; const box=el.querySelector(`.aufgabe[data-ai="${ai}"]`); let leer=false, f=false; const tp=[];
-    if(a.typ==='wahrfalsch'){ a.aussagen.forEach((s,si)=>{ const z=zustand[ai][si]; if(z===null) leer=true; else if(z!==s.richtig){ f=true; if(s.hinweis) tp.push(s.hinweis); } }); }
+  sp.aufgaben.forEach((a,ai)=>{ if(fertig.has(ai)) return; const box=el.querySelector(`.aufgabe[data-ai="${ai}"]`); let leer=false, f=false; const tp=[], st=[];
+    if(a.typ==='wahrfalsch'){ a.aussagen.forEach((s,si)=>{ const z=zustand[ai][si]; if(z===null) leer=true; else if(z!==s.richtig){ f=true; if(s.hinweis) tp.push(s.hinweis); if(s.stelle) st.push(s.stelle); } }); }
     if(a.typ==='auswahl'){ const z=zustand[ai]; if(z===null) leer=true; else if(z!==0) f=true; }
     if(a.typ==='gruppen'){ if(box.querySelector('.vorrat .chip')) leer=true;
-      else a.gruppen.forEach((g,gi)=>{ const drin=[...box.querySelectorAll(`.korb[data-gi="${gi}"] .chip`)].map(c=>c.textContent); if(drin.length!==g.begriffe.length || drin.some(b=>!g.begriffe.includes(b))){ f=true; if(g.hinweis) tp.push(g.hinweis); } }); }
+      else a.gruppen.forEach((g,gi)=>{ const drin=[...box.querySelectorAll(`.korb[data-gi="${gi}"] .chip`)].map(c=>c.textContent); if(drin.length!==g.begriffe.length || drin.some(b=>!g.begriffe.includes(b))){ f=true; if(g.hinweis) tp.push(g.hinweis); if(g.stelle) st.push(g.stelle); } }); }
     if(a.typ==='zuordnen' || a.typ==='reihenfolge' || a.typ==='luecke'){
       const soll = a.typ==='zuordnen' ? a.paare.map(p=>[p.rechts]) : a.typ==='reihenfolge' ? a.schritte.map(x=>[x]) : lueckenTeile(a.satz).woerter;
       box.querySelectorAll('.ablage.eins').forEach(ab=>{ const c=ab.querySelector('.chip'); if(!c){ leer=true; return; } if(!soll[+ab.dataset.pi].some(w=>gleich(w,c.textContent))) f=true; }); }
     if(a.typ==='bildtippen'){ const t=zustand[ai]; if(!t) leer=true; else if(!(gleich(t.name||'',a.richtig) || gleich(t.teil,a.richtig))) f=true; }
-    if(leer) fehlt=true; else if(f){ falsch.push(ai); if(a.hinweis) tp.push(a.hinweis); tp.forEach(x=>{ if(!tipps.includes(x)) tipps.push(x); }); } else neu.push(ai);
+    if(leer) fehlt=true; else if(f){ falsch.push(ai); stelleDazu(st.length?st:a.stelle); if(a.hinweis) tp.push(a.hinweis); tp.forEach(x=>{ if(!tipps.includes(x)) tipps.push(x); }); } else neu.push(ai);
   });
   const m=el.querySelector('.meldung'), k=el.querySelector('.pruefen');
   const wackel=()=>{ k.classList.remove('wackeln'); void k.offsetWidth; k.classList.add('wackeln'); };
@@ -3196,14 +3311,16 @@ function pruefen(el, sp, zustand){
   neu.forEach(ai=>{ fertig.add(ai); const b=el.querySelector(`.aufgabe[data-ai="${ai}"]`); if(b) b.classList.add('geschafft'); });
   if(falsch.length){ TON.falsch();
     m.innerHTML='<b>'+(neu.length?'Einiges stimmt schon. ':'')+'Das stimmt noch nicht.</b>'+tipps.map(t=>`<div class="tipp">${esc(t)}</div>`).join('');
-    if(sp.lesen){ const li=SP.indexOf(sp.lesen); STELLEN[li]=falsch.map(ai=>sp.aufgaben[ai].stelle).filter(Boolean);
+    if(sp.lesen){ const li=SP.indexOf(sp.lesen); STELLEN[li]=stellen;
       m.innerHTML+='<div>Lies die Seite noch einmal. Die wichtigen Stellen sind blau markiert.</div><button class="knopf nochmal">Seite noch einmal lesen</button>';
       k.style.display='none'; m.querySelector('.nochmal').onclick=()=>{ const r=li-pos; if(r<0) blaettern(r); };
       setTimeout(()=>{ const f=el.querySelector('.fragen'); if(f) f.scrollTop=f.scrollHeight; },30); }
     else wackel();
     return; }
   offen[idx]=true; if(sp.lesen) STELLEN[SP.indexOf(sp.lesen)]=null; BILDTIPP=null;
-  TON.richtig(); m.innerHTML='<b>Richtig! Das Siegel bricht auf.</b>'; k.textContent='Siegel ist offen';
+  TON.richtig();
+  if(sp.lesen){ const tb=R_.querySelector('.tippbanner'); if(tb) tb.remove(); m.innerHTML='<b>Alles richtig! Super gelesen.</b>'; k.textContent=weiterZu(idx); k.classList.add('weiter'); k.classList.remove('wackeln'); void k.offsetWidth; k.classList.add('wackeln'); navZeigen(); if(!sp.buehne) bauRechts(R_, sp); return; }
+  m.innerHTML='<b>Richtig! Das Siegel bricht auf.</b>'; k.textContent='Siegel ist offen';
   setTimeout(()=>{ TON.siegel(); siegelBrechen(R_); }, 500);
   setTimeout(()=>{ navZeigen(); blaettern(1); }, 1900);
 }
