@@ -7880,6 +7880,14 @@ const DECKELBILD = `<svg viewBox="0 0 600 600"><rect width="600" height="600" fi
   <g transform="translate(250 560) scale(1.05)">${JENNA}</g><g transform="translate(340 570) scale(.85)">${MAX}</g><g transform="translate(470 560)">${eichhoernchen()}</g></svg>`;
 
 /* ---------- Seiten bauen ---------- */
+/* Konfetti: nur wenn alle Sterne einer Seite gefunden sind */
+function konfetti(bild){ const farben=['#e8433a','#f39a2a','#f7d33a','#5cb85c','#3a8ee0','#8a5ad0','#ff7ab0'], r=bild.getBoundingClientRect(), box=document.createElement('div');
+  box.style.cssText='position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:30'; bild.appendChild(box);
+  for(let i=0;i<90;i++){ const k=document.createElement('div'), w=7+Math.random()*7, rund=Math.random()<.3;
+    k.style.cssText=`position:absolute;left:${Math.random()*100}%;top:-20px;width:${w}px;height:${rund?w:w*1.6}px;background:${farben[i%farben.length]};border-radius:${rund?'50%':'2px'}`;
+    box.appendChild(k); const dx=(Math.random()-.5)*120, dreh=(Math.random()-.5)*1440, dauer=1800+Math.random()*1400;
+    k.animate([{transform:'translate(0,0) rotate(0deg)',opacity:1},{transform:`translate(${dx}px,${r.height*.75}px) rotate(${dreh*.75}deg)`,opacity:1,offset:.8},{transform:`translate(${dx*1.2}px,${r.height+30}px) rotate(${dreh}deg)`,opacity:0}],{duration:dauer,delay:Math.random()*500,easing:'cubic-bezier(.3,.1,.6,1)',fill:'forwards'}); }
+  setTimeout(()=>box.remove(),3600); }
 function zaehlerText(sz){ const n=SZENEN[sz].funde, f=(funde[sz]||new Set()).size; return `★ ${f} von ${n}`; }
 function bauRechts(el, sp){
   el.innerHTML=''; el.className='seite rechts';
@@ -7899,7 +7907,8 @@ function bauRechts(el, sp){
     const api={ gefunden:id=>(funde[sz]||new Set()).has(id), q:s=>bild.querySelector(s), qa:s=>bild.querySelectorAll(s), blase:(x,y,t,d,k)=>zeigeBlase(bild.querySelector('.vorn'),x,y,t,d,k),
       nacht:v=>{ const m=document.getElementById('nachtmatrix'); m.setAttribute('values',`${1-.62*v} 0 0 0 0  0 ${1-.58*v} 0 0 0  0 0 ${1-.38*v} 0 ${.06*v}  0 0 0 1 0`);
         bild.querySelectorAll('.tg').forEach(g=>{ if(v>.01) g.setAttribute('filter','url(#nacht)'); else g.removeAttribute('filter'); }); },
-      fund:id=>{ bild.querySelectorAll('.f-'+id).forEach(f=>f.remove()); const m=funde[sz]||(funde[sz]=new Set()); if(m.has(id)) return; m.add(id); TON.stern(); const z=el.querySelector('.zaehler'); if(z){ z.textContent=zaehlerText(sz); z.classList.remove('neu'); void z.offsetWidth; z.classList.add('neu'); } } };
+      fund:id=>{ bild.querySelectorAll('.f-'+id).forEach(f=>f.remove()); const m=funde[sz]||(funde[sz]=new Set()); if(m.has(id)) return; m.add(id); TON.stern(); const z=el.querySelector('.zaehler'); if(z){ z.textContent=zaehlerText(sz); z.classList.remove('neu'); void z.offsetWidth; z.classList.add('neu'); }
+        if(m.size===SZENEN[sz].funde){ setTimeout(()=>{ konfetti(bild); TON.stern(); },400); setTimeout(()=>zeigeBlase(bild.querySelector('.vorn'),300,200,'Super! Du hast alle Sterne gefunden!',3000),2600); } } };
     if(D3){ if(el===R_) dreiSeite(bild, sz, api); return; }
     S.init(api);
     (funde[sz]||[]).forEach(id=>bild.querySelectorAll('.f-'+id).forEach(f=>f.remove()));
