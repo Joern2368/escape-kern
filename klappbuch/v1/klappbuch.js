@@ -1567,7 +1567,7 @@ function mechanikBauen(H, z, cfg){ const T = H.T, art = cfg.lasche; if(!art) ret
   if(zielArten.indexOf(art) >= 0){ const alle = Object.values(z.teile || {}), e = laschenZiel(z, cfg) || alle[alle.length - 1]; if(!e) return;
     const o = e.o, p0 = o.position.clone(), s0 = o.scale.clone(), r0 = o.rotation.clone(), k = z.kamera; k.updateMatrixWorld(true);
     const rechts = new T.Vector3().setFromMatrixColumn(k.matrixWorld, 0); rechts.y = 0; rechts.normalize(); const seite = p0.x >= 0 ? 1 : -1;
-    const b0 = new T.Box3().setFromObject(o), groesse = b0.isEmpty() ? 1 : Math.max(.3, b0.max.y - b0.min.y);
+    const b0 = new T.Box3().setFromObject(o), groesse = b0.isEmpty() ? 1 : Math.max(.3, b0.max.y - b0.min.y), weit = b0.isEmpty() ? 4.5 : Math.max(4.5, Math.max(b0.max.x - b0.min.x, b0.max.z - b0.min.z) + 3.5);
     /* eigene Stoffe je Netz (Zeichentrick teilt Stoffe), Ausgangswerte merken */
     const eigen = f => o.traverse(q => { if(!q.isMesh || !q.material || Array.isArray(q.material) || q.material.visible === false) return;
       if(q.material.userData.kbEigen !== q.uuid){ const m = q.material.clone(), ol = q.material.userData.outlineParameters, u = q.userData;
@@ -1585,10 +1585,10 @@ function mechanikBauen(H, z, cfg){ const T = H.T, art = cfg.lasche; if(!art) ret
       funken = new T.Points(geo, new T.PointsMaterial({ color: '#ffffff', size: .22, map: new T.CanvasTexture(cv), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
       funken.userData.outlineParameters = { visible: false }; funken.material.userData.outlineParameters = { visible: false }; z.szene.add(funken); funken.userData.n = n; }
     z.mechanik = v => { o.position.copy(p0); o.scale.copy(s0); o.rotation.copy(r0);
-      if(art === 'abfahren') o.position.addScaledVector(rechts, seite * v * v * 10);
-      if(art === 'ankommen') o.position.addScaledVector(rechts, seite * (1 - v) * (1 - v) * 10);
-      if(art === 'kommen') o.position.addScaledVector(rechts, seite * (1 - v) * 4.5).y += Math.abs(Math.sin(v * Math.PI * 7)) * .06 * (1 - v);
-      if(art === 'weggehen') o.position.addScaledVector(rechts, seite * v * 4.5).y += Math.abs(Math.sin(v * Math.PI * 7)) * .06 * v;
+      if(art === 'abfahren') o.position.addScaledVector(rechts, seite * v * v * Math.max(10, weit + 2));
+      if(art === 'ankommen') o.position.addScaledVector(rechts, seite * (1 - v) * (1 - v) * Math.max(10, weit + 2));
+      if(art === 'kommen') o.position.addScaledVector(rechts, seite * (1 - v) * weit).y += Math.abs(Math.sin(v * Math.PI * 7)) * .06 * (1 - v);
+      if(art === 'weggehen') o.position.addScaledVector(rechts, seite * v * weit).y += Math.abs(Math.sin(v * Math.PI * 7)) * .06 * v;
       if(art === 'auftauchen'){ blenden(glatt(0, .85, v)); o.scale.copy(s0).multiplyScalar(.7 + .3 * glatt(0, 1, v)); }
       if(art === 'unsichtbar') blenden(1 - glatt(.1, 1, v) * .94);
       if(art === 'fliegen'){ o.position.y += glatt(0, 1, v) * 2.2; o.position.addScaledVector(rechts, Math.sin(v * Math.PI * 2) * .4); o.rotation.z = r0.z + Math.sin(v * Math.PI * 3) * .12; }
@@ -4301,7 +4301,7 @@ BUEHNEN.klassenzimmer = {
     tuer.add(H.netz(new T.BoxGeometry(.16, .04, .06), H.farbe('#c8c8c8', .3, { metalness: .6 }), .4, 1.05, .06, false));
     const P = (n, x, zz, dreh, y) => { z.plaetze[n] = { x, y: y || 0, z: zz, dreh: dreh || 0 }; };
     P(1, 1.1, -2.9, -.2); P(2, -2.0, -2.0, .3); P(3, .2, 3.6, 0); P(4, -1.5, 4.8, .3); P(5, 1.5, 4.8, -.3);
-    P(6, -4.0, .5, .7); P(7, 3.4, .5, -.4); P(8, 3.6, -2.4, -.5); P(9, 4.0, -.4, -.8); P(10, -.7, .6, .2);
+    P(6, -3.3, .3, .7); P(7, 3.4, .5, -.4); P(8, 3.6, -2.4, -.5); P(9, 4.0, -.4, -.8); P(10, -.7, .6, .2);
     return z; }
 };
 function dingGlobus(H){ const T = H.T, g = new T.Group(), tex = H.leinwand(256, 128, (x, b, h) => { x.fillStyle = '#3a8ad8'; x.fillRect(0, 0, b, h); x.fillStyle = '#6ab84a';
