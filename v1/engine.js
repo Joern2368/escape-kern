@@ -28,6 +28,8 @@ nameFrage:'Wie heißt ihr?',namePlatz:'Name oder Teamname',figurFrage:'Wählt eu
 gefunden:'Ihr habt etwas gefunden:',
 anl:['Tippt auf den Boden, dann läuft eure Figur dorthin. Tippt auf Gegenstände und löst die Aufgaben. Nicht überall ist ein Rätsel versteckt.','Für jede gelöste Aufgabe bekommt ihr eine Ziffer','Habt ihr alle Ziffern, tippt auf die Tür und stellt das Zahlenschloss ein.','Kommt ihr nicht weiter? Nutzt den Hinweis-Knopf','Die gefundenen Ziffern seht ihr oben in der Leiste.']
 };
+const zw=s=>einfach?String(s).split('Ziffern').join('Zahlen').split('Ziffer').join('Zahl'):s;
+Object.keys(W).forEach(k=>{W[k]=Array.isArray(W[k])?W[k].map(zw):zw(W[k]);});
 const app=document.getElementById('app');
 const st={raum:0,name:'',figur:0,pos:{x:500,y:588,r:1},laeuft:false,geloest:new Set(),neu:-1,hinweise:0,hinweisSet:new Set(),fehler:{},start:0,rest:(C.timerMinuten||0)*60,tid:null,zeitUm:false};
 let beimSchliessen=null;
@@ -109,7 +111,7 @@ const u=new SpeechSynthesisUtterance(sprechbar(text));u.lang='de-DE';u.rate=0.9;
 const v=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.toLowerCase().startsWith('de'));if(v)u.voice=v;
 speechSynthesis.speak(u);
 }
-const vorKnopf=()=>C.vorlesen?'<button class="vor" title="Vorlesen" aria-label="Vorlesen">🔊</button>':'';
+const vorKnopf=()=>C.vorlesen?'<button class="vor" title="Vorlesen" aria-label="Vorlesen">🗣️</button>':'';
 const nurText=html=>{const d=document.createElement('div');d.innerHTML=html;return d.textContent;};
 function modal(inhalt,opt={}){
 schliesse();
@@ -511,7 +513,7 @@ tief.push({z:st.pos.y,html:figurHtml()});
 tief.sort((a,b)=>a.z-b.z);
 const frischI=st.neu;st.neu=-1;
 const nr=st.raum%SZ.raeume.length;
-const fund=rl.filter(r=>st.geloest.has(r.i)).map(r=>`<span class="f" data-i="${r.i}" title="${symbolModus?r.symbolName:'Stelle '+r.stelle}">${symbolModus?sym(r.symbol):`<small>${r.stelle}.</small>`}${r.ziffer}</span>`).join('')||'<span class="leer">Noch keine Ziffern gefunden</span>';
+const fund=rl.filter(r=>st.geloest.has(r.i)).map(r=>`<span class="f" data-i="${r.i}" title="${symbolModus?r.symbolName:'Stelle '+r.stelle}">${symbolModus?sym(r.symbol):`<small>${r.stelle}.</small>`}${r.ziffer}</span>`).join('')||`<span class="leer">Noch keine ${zw('Ziffern')} gefunden</span>`;
 const raumName=R.name||def.titel;
 app.innerHTML=`<div class="hud"><div class="raum">Raum ${st.raum+1} von ${C.raeume.length}: ${raumName}<span class="punkte">${C.raeume.map((_,k)=>k<st.raum?'●':k===st.raum?'◉':'○').join('')}</span></div>
      <div class="fund">${fund}</div>
@@ -595,7 +597,7 @@ speichere();
 };
 }
 function zeigeFund(r,o,frisch){
-const satz=symbolModus?`Das Zeichen <b>${r.symbolName}</b> steht für die Ziffer <b>${r.ziffer}</b>. ${W.merken}`:`Die Ziffer <b>${r.ziffer}</b> gehört an die <b>${r.stelle}. Stelle</b> des Schlosses. ${W.merken}`;
+const satz=symbolModus?`Das Zeichen <b>${r.symbolName}</b> steht für die ${zw('Ziffer')} <b>${r.ziffer}</b>. ${W.merken}`:`Die ${zw('Ziffer')} <b>${r.ziffer}</b> gehört an die <b>${r.stelle}. Stelle</b> des Schlosses. ${W.merken}`;
 const m=modal(`<div class="mkopf"><h2>${frisch?T.richtig:o.name}</h2>${vorKnopf()}${frisch?'':'<button class="x" aria-label="Schließen">×</button>'}</div>
     ${frisch&&r.erklaerung?`<div class="erklaerung">${r.erklaerung}</div>`:''}
     <p class="center">${o.fund||W.gefunden}</p>
@@ -609,15 +611,19 @@ function oeffneSchloss(){
 const sortiert=[...liste()].sort((a,b)=>a.stelle-b.stelle),werte=sortiert.map(()=>0);
 const text=symbolModus?T.schlossSymbol:T.schlossStelle;
 const frei=sortiert.some(r=>!st.geloest.has(r.i));
+const funde=liste().filter(r=>st.geloest.has(r.i));
+const fundHtml=funde.length?`<div class="schlossfunde"><span class="sfk">${du?'Deine':'Eure'} Funde:</span><div class="fund">${funde.map(r=>`<span class="f" title="${symbolModus?r.symbolName:'Stelle '+r.stelle}">${symbolModus?sym(r.symbol):`<small>${r.stelle}.</small>`}${r.ziffer}</span>`).join('')}</div></div>`:'';
+const fundText=funde.length?' '+(du?'Deine':'Eure')+' Funde: '+funde.map(r=>(symbolModus?r.symbolName:r.stelle+'. Stelle')+' '+r.ziffer).join(', ')+'.':'';
 const m=modal(`<div class="mkopf"><h2>${T.schlossTitel}</h2>${vorKnopf()}<button class="x" aria-label="Schließen">×</button></div>
     <p>${text}${frei?' '+W.radFrei:''}</p>
+    ${fundHtml}
     <div class="buegel"><svg viewBox="0 0 70 62" aria-hidden="true"><path class="bg" d="M16 30V20A19 19 0 0 1 54 20V30" fill="none" stroke="#9aa3ad" stroke-width="7" stroke-linecap="round"/><rect class="kasten" x="8" y="30" width="54" height="30" rx="6" fill="#d8a73a" stroke="#6b4a1c" stroke-width="3"/><circle cx="35" cy="42" r="4" fill="#3a2610"/><rect x="33" y="44" width="4" height="9" fill="#3a2610"/></svg></div>
     <div class="schloss">${sortiert.map((r,k)=>{const f=!st.geloest.has(r.i);return`<div class="rad${f?' frei':''}" data-k="${k}"><div class="sy" title="${symbolModus?r.symbolName:''}">${symbolModus?sym(r.symbol):(k+1)+'.'}</div><button class="hoch" aria-label="Ziffer erhöhen"${f?' disabled':''}>▲</button><div class="zahl">${f?'?':0}</div><button class="runter" aria-label="Ziffer verringern"${f?' disabled':''}>▼</button></div>`;}).join('')}</div>
     <div class="feedback" aria-live="polite"></div>
-    <div class="aktionen mitte"><button class="btn oeffnen">Schloss öffnen</button></div>`,{vorlesen:()=>text+(frei?' '+W.radFrei:'')});
+    <div class="aktionen mitte"><button class="btn oeffnen">Schloss öffnen</button></div>`,{vorlesen:()=>nurText(text+(frei?' '+W.radFrei:''))+fundText});
 m.querySelectorAll('.rad:not(.frei)').forEach(rad=>{const k=+rad.dataset.k,z=rad.querySelector('.zahl');
 const setze=d=>{werte[k]=(werte[k]+d+10)%10;z.textContent=werte[k];z.classList.remove('roll','ab');void z.offsetWidth;z.classList.add('roll');if(d<0)z.classList.add('ab');TON.spiele('tick');};
-rad.querySelector('.hoch').onclick=()=>setze(1);rad.querySelector('.runter').onclick=()=>setze(-1);
+rad.querySelector('.hoch').onclick=()=>setze(1);rad.querySelector('.runter').onclick=()=>setze(-1);z.onclick=()=>setze(1);
 rad.addEventListener('wheel',e=>{e.preventDefault();setze(e.deltaY<0?1:-1);},{passive:false});});
 m.querySelector('.oeffnen').onclick=()=>{
 const bg=m.querySelector('.buegel');

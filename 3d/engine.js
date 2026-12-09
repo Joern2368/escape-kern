@@ -30,6 +30,9 @@ const W = du ? {
   gefunden: 'Ihr habt etwas gefunden:',
   anl: ['Tippt auf den Boden, dann läuft eure Figur dorthin. Tippt auf Gegenstände und löst die Aufgaben. Nicht überall ist ein Rätsel versteckt.', 'Für jede gelöste Aufgabe bekommt ihr eine Ziffer', 'Habt ihr alle Ziffern, tippt auf den Ausgang und stellt das Zahlenschloss ein.', 'Kommt ihr nicht weiter? Nutzt den Hinweis-Knopf', 'Die gefundenen Ziffern seht ihr oben in der Leiste.']
 };
+/* Einfache Sprache: überall Zahl statt Ziffer, wie in den einfachen Szenario-Texten */
+const zw = s => einfach ? String(s).split('Ziffern').join('Zahlen').split('Ziffer').join('Zahl') : s;
+Object.keys(W).forEach(k=>{ W[k] = Array.isArray(W[k]) ? W[k].map(zw) : zw(W[k]); });
 const app = document.getElementById('app');
 const st = { raum:0, name:'', figur:0, pos:{x:500,y:588,r:1}, laeuft:false, geloest:new Set(), neu:-1, hinweise:0, hinweisSet:new Set(), fehler:{}, start:0, rest:(C.timerMinuten||0)*60, tid:null, zeitUm:false };
 let beimSchliessen = null;
@@ -118,7 +121,8 @@ function sprich(text){
   const v=speechSynthesis.getVoices().find(x=>x.lang && x.lang.toLowerCase().startsWith('de')); if(v) u.voice=v;
   speechSynthesis.speak(u);
 }
-const vorKnopf = () => C.vorlesen ? '<button class="vor" title="Vorlesen" aria-label="Vorlesen">🔊</button>' : '';
+/* Vorlesen: sprechender Kopf, damit es nicht wie der Ton-Knopf (🔊/🔇) oben aussieht */
+const vorKnopf = () => C.vorlesen ? '<button class="vor" title="Vorlesen" aria-label="Vorlesen">🗣️</button>' : '';
 const nurText = html => { const d=document.createElement('div'); d.innerHTML=html; return d.textContent; };
 
 /* ---------- Fenster ---------- */
@@ -563,7 +567,7 @@ function zeigeRaum(neu){
   tief.sort((a,b)=>a.z-b.z);
   const frischI=st.neu; st.neu=-1;
   const nr=st.raum % SZ.raeume.length;
-  const fund = rl.filter(r=>st.geloest.has(r.i)).map(r=>`<span class="f" data-i="${r.i}" title="${symbolModus?r.symbolName:'Stelle '+r.stelle}">${symbolModus?sym(r.symbol):`<small>${r.stelle}.</small>`}${r.ziffer}</span>`).join('') || '<span class="leer">Noch keine Ziffern gefunden</span>';
+  const fund = rl.filter(r=>st.geloest.has(r.i)).map(r=>`<span class="f" data-i="${r.i}" title="${symbolModus?r.symbolName:'Stelle '+r.stelle}">${symbolModus?sym(r.symbol):`<small>${r.stelle}.</small>`}${r.ziffer}</span>`).join('') || `<span class="leer">Noch keine ${zw('Ziffern')} gefunden</span>`;
   const raumName = R.name || def.titel;
   app.innerHTML = `<div class="hud"><div class="raum">Raum ${st.raum+1} von ${C.raeume.length}: ${raumName}<span class="punkte">${C.raeume.map((_,k)=>k<st.raum?'●':k===st.raum?'◉':'○').join('')}</span></div>
      <div class="fund">${fund}</div>
@@ -649,7 +653,7 @@ function raetselFenster(i){
   };
 }
 function zeigeFund(r,o,frisch){
-  const satz = symbolModus ? `Das Zeichen <b>${r.symbolName}</b> steht für die Ziffer <b>${r.ziffer}</b>. ${W.merken}` : `Die Ziffer <b>${r.ziffer}</b> gehört an die <b>${r.stelle}. Stelle</b> des Schlosses. ${W.merken}`;
+  const satz = symbolModus ? `Das Zeichen <b>${r.symbolName}</b> steht für die ${zw('Ziffer')} <b>${r.ziffer}</b>. ${W.merken}` : `Die ${zw('Ziffer')} <b>${r.ziffer}</b> gehört an die <b>${r.stelle}. Stelle</b> des Schlosses. ${W.merken}`;
   const m=modal(`<div class="mkopf"><h2>${frisch?T.richtig:o.name}</h2>${vorKnopf()}${frisch?'':'<button class="x" aria-label="Schließen">×</button>'}</div>
     ${frisch&&r.erklaerung?`<div class="erklaerung">${r.erklaerung}</div>`:''}
     <p class="center">${o.fund||W.gefunden}</p>
@@ -665,15 +669,20 @@ function oeffneSchloss(){
   const sortiert=[...liste()].sort((a,b)=>a.stelle-b.stelle), werte=sortiert.map(()=>0);
   const text = symbolModus ? T.schlossSymbol : T.schlossStelle;
   const frei = sortiert.some(r=>!st.geloest.has(r.i));
+  /* Die gefundenen Zeichen und Zahlen stehen auch im Fenster (in der Reihenfolge der Leiste, nicht der Räder) */
+  const funde = liste().filter(r=>st.geloest.has(r.i));
+  const fundHtml = funde.length ? `<div class="schlossfunde"><span class="sfk">${du?'Deine':'Eure'} Funde:</span><div class="fund">${funde.map(r=>`<span class="f" title="${symbolModus?r.symbolName:'Stelle '+r.stelle}">${symbolModus?sym(r.symbol):`<small>${r.stelle}.</small>`}${r.ziffer}</span>`).join('')}</div></div>` : '';
+  const fundText = funde.length ? ' '+(du?'Deine':'Eure')+' Funde: '+funde.map(r=>(symbolModus?r.symbolName:r.stelle+'. Stelle')+' '+r.ziffer).join(', ')+'.' : '';
   const m=modal(`<div class="mkopf"><h2>${T.schlossTitel}</h2>${vorKnopf()}<button class="x" aria-label="Schließen">×</button></div>
     <p>${text}${frei?' '+W.radFrei:''}</p>
+    ${fundHtml}
     <div class="buegel"><svg viewBox="0 0 70 62" aria-hidden="true"><path class="bg" d="M16 30V20A19 19 0 0 1 54 20V30" fill="none" stroke="#9aa3ad" stroke-width="7" stroke-linecap="round"/><rect class="kasten" x="8" y="30" width="54" height="30" rx="6" fill="#d8a73a" stroke="#6b4a1c" stroke-width="3"/><circle cx="35" cy="42" r="4" fill="#3a2610"/><rect x="33" y="44" width="4" height="9" fill="#3a2610"/></svg></div>
     <div class="schloss">${sortiert.map((r,k)=>{ const f=!st.geloest.has(r.i); return `<div class="rad${f?' frei':''}" data-k="${k}"><div class="sy" title="${symbolModus?r.symbolName:''}">${symbolModus?sym(r.symbol):(k+1)+'.'}</div><button class="hoch" aria-label="Ziffer erhöhen"${f?' disabled':''}>▲</button><div class="zahl">${f?'?':0}</div><button class="runter" aria-label="Ziffer verringern"${f?' disabled':''}>▼</button></div>`; }).join('')}</div>
     <div class="feedback" aria-live="polite"></div>
-    <div class="aktionen mitte"><button class="btn oeffnen">Schloss öffnen</button></div>`, { vorlesen: ()=>text+(frei?' '+W.radFrei:'') });
+    <div class="aktionen mitte"><button class="btn oeffnen">Schloss öffnen</button></div>`, { vorlesen: ()=>nurText(text+(frei?' '+W.radFrei:''))+fundText });
   m.querySelectorAll('.rad:not(.frei)').forEach(rad=>{ const k=+rad.dataset.k, z=rad.querySelector('.zahl');
     const setze=d=>{ werte[k]=(werte[k]+d+10)%10; z.textContent=werte[k]; z.classList.remove('roll','ab'); void z.offsetWidth; z.classList.add('roll'); if(d<0) z.classList.add('ab'); TON.spiele('tick'); };
-    rad.querySelector('.hoch').onclick=()=>setze(1); rad.querySelector('.runter').onclick=()=>setze(-1);
+    rad.querySelector('.hoch').onclick=()=>setze(1); rad.querySelector('.runter').onclick=()=>setze(-1); z.onclick=()=>setze(1);
     rad.addEventListener('wheel',e=>{ e.preventDefault(); setze(e.deltaY<0?1:-1); },{passive:false}); });
   m.querySelector('.oeffnen').onclick=()=>{
     const bg=m.querySelector('.buegel');
@@ -1186,7 +1195,7 @@ function zeigeRaum(neu){
     o.schild.position.y=o.oben+(o.ziffer?1.15:.45);
   });
   D3.tuer.bereit=alle;
-  const fund = rl.filter(r=>st.geloest.has(r.i)).map(r=>`<span class="f" data-i="${r.i}" title="${symbolModus?r.symbolName:'Stelle '+r.stelle}">${symbolModus?sym(r.symbol):`<small>${r.stelle}.</small>`}${r.ziffer}</span>`).join('') || '<span class="leer">Noch keine Ziffern gefunden</span>';
+  const fund = rl.filter(r=>st.geloest.has(r.i)).map(r=>`<span class="f" data-i="${r.i}" title="${symbolModus?r.symbolName:'Stelle '+r.stelle}">${symbolModus?sym(r.symbol):`<small>${r.stelle}.</small>`}${r.ziffer}</span>`).join('') || `<span class="leer">Noch keine ${zw('Ziffern')} gefunden</span>`;
   const raumName = R.name || def.titel;
   const cv=D3.renderer.domElement;
   app.innerHTML = `<div class="hud"><div class="raum">Raum ${st.raum+1} von ${C.raeume.length}: ${raumName}<span class="punkte">${C.raeume.map((_,k)=>k<st.raum?'●':k===st.raum?'◉':'○').join('')}</span></div>
@@ -1296,7 +1305,9 @@ function anfHolzBild(text,pw,ph,opt){
     if(!text) return;
     const rand=Math.max(16,Math.round(w*.07)), mass=x=>g.measureText(ohnePunkte(x)).width;
     let gr=opt.gross||52; g.fillStyle=opt.tinte||K.tinte; g.textAlign='center'; g.textBaseline='middle';
-    let z; do { g.font='700 '+gr+'px Andika, Arial, sans-serif'; z=anfZeilen(g,text,w-rand*2); gr-=2; } while((z.length*gr*1.2>h-24 || z.some(x=>mass(x)>w-rand*2+6)) && gr>14);
+    /* Lieber etwas kleiner schreiben als ein Wort trennen (bis auf gut die Hälfte der Größe, nicht unter 30 Pixel) */
+    const ohneTrennBis=Math.max(30,Math.round(gr*.55));
+    let z; do { g.font='700 '+gr+'px Andika, Arial, sans-serif'; z=anfZeilen(g,text,w-rand*2); gr-=2; } while((z.length*gr*1.2>h-24 || z.some(x=>mass(x)>w-rand*2+6) || (gr>=ohneTrennBis && z.some(x=>x.slice(-1)==='-'))) && gr>14);
     gr+=2; const lh=gr*1.18, silben=C.silbenschrift && !opt.ohneSilben && ohnePunkte(text).length>1;
     z.forEach((x,k)=>{ const y=h/2+(k-(z.length-1)/2)*lh+2;
       if(!silben){ g.fillText(ohnePunkte(x),w/2,y); return; }
@@ -1309,9 +1320,9 @@ function anfHolzBild(text,pw,ph,opt){
       g.textAlign='center'; });
   });
 }
-/* Klotz: Text oben (bei dicken Klötzen auch vorne), Seiten aus Holz. b, h, t in Raum-Einheiten */
+/* Klotz: Text oben (nur bei Würfeln auch vorne), Seiten aus Holz. b, h, t in Raum-Einheiten */
 function anfKlotz(text,b,h,t,opt){
-  const pro=128, oben=anfHolzBild(text,Math.round(b*pro),Math.round(t*pro),opt), vorn=anfHolzBild(h<.3?'':text,Math.round(b*pro),Math.max(64,Math.round(h*pro)),Object.assign({},opt,{gross:(opt&&opt.gross||52)*.8}));
+  const pro=128, oben=anfHolzBild(text,Math.round(b*pro),Math.round(t*pro),opt), vorn=anfHolzBild(h<.8?'':text,Math.round(b*pro),Math.max(64,Math.round(h*pro)),Object.assign({},opt,{gross:(opt&&opt.gross||52)*.8}));
   [oben,vorn].forEach(x=>{ x.minFilter=THREE.LinearFilter; });
   const seite=mat(opt&&opt.seite||ANF.W.klotz.seite), mO=new THREE.MeshLambertMaterial({map:oben}), mV=new THREE.MeshLambertMaterial({map:vorn});
   const m=new THREE.Mesh(new THREE.BoxGeometry(b,h,t),[seite,seite,mO,seite,mV,seite]);
@@ -1381,6 +1392,7 @@ function anfOeffnen(i){
   ANF.scene=anfBuehne(breit,tief);
   ANF.cam=new THREE.PerspectiveCamera(hoch?44:38,1,.3,80);
   anfAufbau(r,breit,tief);
+  ANF.box=anfInhaltBox();
   /* Renderer umleiten: solange der Tisch offen ist, zeigt er die Bühne */
   const rd=D3.renderer;
   if(!rd.__anf){ const zeichne=rd.render.bind(rd); rd.render=(s,c)=>{ if(ANF.aktiv && ANF.scene){ anfBild(); zeichne(ANF.scene,ANF.cam); } else zeichne(s,c); }; rd.__anf=1; }
@@ -1388,8 +1400,8 @@ function anfOeffnen(i){
   const tipp={ auswahl:'Tippe die richtige Antwort an. Sie springt auf den Sockel.',
     reihenfolge:'Tippe die Klötze in der richtigen Reihenfolge an. Antippen auf dem Feld legt ihn zurück.',
     buchstaben:'Tippe die Buchstaben in der richtigen Reihenfolge an. Antippen auf dem Feld legt ihn zurück.',
-    gruppen:'Tippe einen Klotz an und dann die passende Kiste.',
-    wahrfalsch:'Tippe eine Tafel an und dann die Kiste &bdquo;Wahr&ldquo; oder &bdquo;Falsch&ldquo;.',
+    gruppen:'Tippe zuerst ein Wort an. Tippe dann an, wohin es gehört.',
+    wahrfalsch:'Tippe zuerst einen Satz an. Tippe dann &bdquo;Wahr&ldquo; oder &bdquo;Falsch&ldquo; an.',
     zuordnen:'Tippe ein Schild an und dann den passenden Pfosten.',
     leine:'Tippe die Zettel in der richtigen Reihenfolge an. Sie hängen sich an die Leine. Antippen an der Leine nimmt ihn wieder ab.',
     waage:'Tippe eine Tafel an und dann die Waagschale &bdquo;Wahr&ldquo; oder &bdquo;Falsch&ldquo;.',
@@ -1398,7 +1410,7 @@ function anfOeffnen(i){
   const ihr=x=>[['Tippe','Tippt'],['Decke','Deckt'],['Finde','Findet'],['Stelle','Stellt']].reduce((a,w)=>a.split(w[0]).join(w[1]),x);
   const el=document.createElement('div'); el.className='anf';
   el.innerHTML='<div class="modal-bg anf-sperre" style="display:none"></div><div class="ablende" style="opacity:1"></div>'
-    +'<div class="akopf"><h2><span>'+o.name+'</span>'+(ANF_NEU[r.typ]&&ANF_PRUEF?'<button class="aknopf awechsel" title="Andere Spielweise">⇄ '+(ANF.v==='alt'?'neu':'alt')+'</button>':'')+(C.vorlesen?'<button class="aknopf avor" aria-label="Vorlesen">🔊</button>':'')+'<button class="aknopf azu" aria-label="Schließen">×</button></h2>'
+    +'<div class="akopf"><h2><span>'+o.name+'</span>'+(ANF_NEU[r.typ]&&ANF_PRUEF?'<button class="aknopf awechsel" title="Andere Spielweise">⇄ '+(ANF.v==='alt'?'neu':'alt')+'</button>':'')+(C.vorlesen?'<button class="aknopf avor" aria-label="Vorlesen">🗣️</button>':'')+'<button class="aknopf azu" aria-label="Schließen">×</button></h2>'
     +'<div class="afrage">'+(r.frage||'')+'</div><div class="atipp">'+(du?tipp:ihr(tipp))+'</div><div class="afb" aria-live="polite"></div></div><div class="ahin" hidden></div>'
     +'<div class="afuss"><button class="aknopf ahinweis">Hinweis</button>'+(r.typ==='auswahl'||ANF.v==='memory'?'':'<button class="aknopf apruefen">Prüfen</button>')+'</div>';
   if(ANF.W.panel) Object.keys(ANF.W.panel).forEach(k=>el.style.setProperty(k,ANF.W.panel[k]));
@@ -1439,7 +1451,7 @@ function anfVorrat(liste,breit,zVorn,zHinten){
 }
 function anfNeuerKlotz(text,daten,opt){
   opt=opt||{};
-  const b=opt.b||anfBreite(text,1.3,opt.max||3.4), h=opt.h||.42, t=opt.t||.95;
+  const b=opt.b||anfBreite(text,1.3,opt.max||3.9), h=opt.h||.42, t=opt.t||.95;
   const g=anfKlotz(text,b,h,t,opt); ANF.scene.add(g);
   const teil={g,b,t,h,text:ohnePunkte(text),roh:text,daten,platz:null,heim:null,ziel:null};
   g.userData.anfTeil=teil; ANF.teile.push(teil); return teil;
@@ -1490,6 +1502,20 @@ function anfAufbau(r,breit,tief){
   ANF.teile.forEach(t=>{ t.g.position.copy(t.heim); t.g.position.y=3+Math.random()*2; t.ziel={p:t.heim.clone(),t0:-Math.random()*.25,d:.55,von:t.g.position.clone(),hops:0}; });
   ANF.flug=ANF.teile.slice();
   if(['gruppen','wahrfalsch','zuordnen'].indexOf(r.typ)>=0) anfWaehle(ANF.teile[0]);
+}
+
+/* Raum, den Plätze und Klötze einnehmen (ohne Kulisse): danach richtet sich der Bildausschnitt */
+function anfInhaltBox(){
+  ANF.scene.updateMatrixWorld(true); const b=new THREE.Box3();
+  ANF.plaetze.forEach(pl=>{ if(pl.g) b.expandByObject(pl.g); });
+  ANF.teile.forEach(t=>{ const p=t.heim||t.g.position, s=t.s||1; b.expandByPoint(V(p.x-t.b*s/2,0,p.z-t.t*s/2)); b.expandByPoint(V(p.x+t.b*s/2,t.h*s+.6,p.z+t.t*s/2)); });
+  return b.isEmpty()?null:b;
+}
+/* Höhe des Inhalts auf dem Bildschirm (Pixel oben und unten) */
+function anfInhaltPixel(h){
+  const b=ANF.box; let o=1e9, u=-1e9;
+  for(let k=0;k<8;k++){ const v=V(k&1?b.max.x:b.min.x,k&2?b.max.y:b.min.y,k&4?b.max.z:b.min.z).project(ANF.cam); const y=(1-v.y)/2*h; o=Math.min(o,y); u=Math.max(u,y); }
+  return [o,u];
 }
 
 /* ---------- Bewegen ---------- */
@@ -1738,8 +1764,17 @@ function anfBild(){
   const zz=ANF.wackel>0?Math.sin(t*55)*ANF.wackel*.12:0; ANF.wackel=Math.max(0,ANF.wackel-dt);
   /* Der Blick zielt etwas vor die Tischmitte, damit oben Platz für die Frage bleibt */
   const ziel=V(zz,0,ANF.hoch?-.9:-.85);
-  ANF.cam.position.set(ziel.x,Math.sin(wi)*abst,ziel.z+Math.cos(wi)*abst);
-  ANF.cam.lookAt(ziel); ANF.cam.updateProjectionMatrix();
+  const stelle=d=>{ ANF.cam.position.set(ziel.x,Math.sin(wi)*d,ziel.z+Math.cos(wi)*d); ANF.cam.lookAt(ziel); ANF.cam.clearViewOffset(); ANF.cam.updateProjectionMatrix(); };
+  stelle(abst);
+  /* Der Inhalt (mit den Schildern der Kisten) soll zwischen Fragefenster und Knöpfen liegen, nicht dahinter */
+  const kopf=ANF.el&&ANF.el.querySelector('.akopf'), fuss=ANF.el&&ANF.el.querySelector('.afuss');
+  if(ANF.box && kopf && fuss){
+    const oben0=cv.getBoundingClientRect().top, frO=kopf.getBoundingClientRect().bottom-oben0+10, frU=fuss.getBoundingClientRect().top-oben0-8;
+    let p=anfInhaltPixel(h);
+    if(frU-frO>80 && p[1]-p[0]>frU-frO){ stelle(abst*(p[1]-p[0])/(frU-frO)*1.03); p=anfInhaltPixel(h); }
+    const dy=(frO+frU)/2-(p[0]+p[1])/2;
+    if(Math.abs(dy)>1){ ANF.cam.setViewOffset(w,h,0,-dy,w,h); ANF.cam.updateProjectionMatrix(); }
+  }
   /* Flüge im Bogen */
   ANF.flug=ANF.flug.filter(x=>{ const z=x.ziel; if(!z) return false; z.t0+=dt; const u=Math.max(0,Math.min(1,z.t0/z.d)), s=u*u*(3-2*u);
     x.g.position.lerpVectors(z.von,z.p,s); x.g.position.y+=Math.sin(u*Math.PI)*(z.hops?1.1:0);

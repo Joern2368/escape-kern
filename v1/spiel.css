@@ -125,12 +125,14 @@ input.ein,select{font:inherit;font-size:1.05em;padding:7px 10px;border:2px solid
 .tafel small{display:block;font-size:.9em;text-align:center}
 .center{text-align:center}
 .schloss{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:16px 0}
-.rad{display:flex;flex-direction:column;align-items:center;gap:5px;background:linear-gradient(#8a6a3a,#5a3f1e);border:3px solid #3a2610;border-radius:10px;padding:8px 6px;width:72px}
+.rad{display:flex;flex-direction:column;align-items:center;gap:5px;background:linear-gradient(#8a6a3a,#5a3f1e);border:3px solid #3a2610;border-radius:10px;padding:8px 6px;width:80px}
 .rad .sy{height:42px;display:flex;align-items:center;justify-content:center;color:var(--gold2);font-weight:800;font-size:1.3em}
 .rad .sy svg{width:40px;height:40px}
-.rad button{width:46px;height:32px;border-radius:6px;border:1px solid #2a1a08;background:#efdcae;cursor:pointer;font-size:14px;color:#2a1a08}
+.rad button{width:62px;height:46px;border-radius:8px;border:1px solid #2a1a08;background:#efdcae;cursor:pointer;font-size:20px;color:#2a1a08}
 .rad.frei{opacity:.45}.rad.frei button{cursor:default}
-.rad .zahl{font-size:34px;font-weight:800;color:#fff3cf;background:#2a1a08;width:52px;text-align:center;border-radius:6px;padding:2px 0}
+.rad .zahl{font-size:34px;font-weight:800;color:#fff3cf;background:#2a1a08;width:52px;text-align:center;border-radius:6px;padding:2px 0;cursor:pointer}.rad.frei .zahl{cursor:default}
+.schlossfunde{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0 10px}.schlossfunde .sfk{font-weight:bold}
+.schlossfunde .f{background:#fff;border:2px solid #b8945a;font-size:1.3em;padding:4px 12px}.schlossfunde .f svg{width:30px;height:30px}
 .blende{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .7s;z-index:30}
 .blende.an{opacity:1}
 .figurpos:not(.laeuft) .koerper{transform-box:fill-box;transform-origin:50% 100%;animation:atmen 2.6s ease-in-out infinite}
@@ -211,7 +213,7 @@ button.sk:active{transform:scale(.98)}
 .lin.da{background:#d8a73a}
 .lin i{position:absolute;left:0;top:0;bottom:0;width:0;background:#d8a73a;animation:fuell 1s .4s forwards}
 @keyframes fuell{to{width:100%}}
-@media (max-width:600px){.rad{width:58px}.rad .zahl{width:44px;font-size:28px}.modal{padding:12px 14px 16px}}
+@media (max-width:600px){.rad{width:58px}.rad button{width:50px;height:40px}.rad .zahl{width:44px;font-size:28px}.modal{padding:12px 14px 16px}}
 .staende{margin:6px auto 16px;max-width:560px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
 .stand{display:flex;gap:8px;justify-content:center}
 .stand .weiter{flex:1;text-align:center}
