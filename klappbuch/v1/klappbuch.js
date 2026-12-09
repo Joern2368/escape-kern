@@ -1723,6 +1723,10 @@ function buehneSzene(sz, cfg){ return {
         const b = new DR.T.Box3().setFromObject(o); return dreiPunkt(z, new DR.T.Vector3((b.min.x + b.max.x) / 2, b.max.y - (b.max.y - b.min.y) * .08, (b.min.z + b.max.z) / 2)); };
       const p = kopfVon(zeigen), andere = Object.values(z.teile).filter(e2 => e2 !== zeigen && e2.o.visible && FIG_ART[e2.t.teil]).map(e2 => { const q = kopfVon(e2); return { x: q.x, y: q.y, r: 60, w: 10 }; }).concat([{ x: 520, y: 40, r: 70, w: 10 }]);
       setTimeout(() => api.blase(p.x, p.y, zeigen.t.sagt, 2800, andere), neu ? 380 : 0); }
+      /* passenden Satz im Text markieren: Name, Wort aus dem CONFIG, Teil-Name und erstes Hauptwort der Beschreibung */
+      if(typeof satzZeigen === 'function'){ const tz = zeigen.t, d = TEILE[tz.teil] || {}, haupt = (String(d.text || '').match(/[A-ZÄÖÜ][a-zäöüß]+/) || [])[0], teilWort = String(tz.teil || '').split('ae').join('ä').split('oe').join('ö').split('ue').join('ü');
+        const dazu = { mann: ['Vater', 'Papa'], frau: ['Mutter', 'Mama'], oma: ['Großmutter'], opa: ['Großvater'], maedchen: ['Mädchen'], junge: ['Junge'] }[tz.teil] || [];
+        satzZeigen([tz.name, tz.wort, teilWort, haupt].concat(dazu), (e.tipps || 1) - 1); }
       if(zeigen.t.sagt) api.fund(k); if(neu && e.t.sagt && !e.gefunden){ e.gefunden = true; api.fund(id); }
       if(z.glitzern) setTimeout(z.glitzern, 60);
       dreiZeichnen(); };
@@ -7882,6 +7886,21 @@ function siegelBrechen(el, sofort){
   const set=(s,tr)=>{ const g=q(s); if(sofort) g.style.transition='none'; g.style.transform=tr; g.style.opacity='0'; };
   const g0=q('.ganz'); g0.style.transition='none'; g0.style.opacity='0'; set('.s1','translate(-140px,260px) rotate(-60deg)'); set('.s2','translate(150px,280px) rotate(70deg)'); set('.bandL','translateX(-320px)'); set('.bandR','translateX(320px)');
 }
+/* Antippen im Bild: den Satz im Text markieren, in dem das Teil vorkommt (bei jedem Antippen der nächste) */
+function satzZeigen(begriffe, nr){ const lt = L_.querySelector('.lesetext'), text = lt && lt.kbText; if(!text) return false;
+  const klein = w => { w = w.toLowerCase(); while(w && '.,!?;:„“"»«()'.includes(w.slice(-1))) w = w.slice(0, -1); while(w && '„“"»«('.includes(w[0])) w = w.slice(1); return w; };
+  const such = begriffe.filter(b => b && b.length > 1).map(b => b.toLowerCase());
+  const passt = w => such.some(t => w === t || w.startsWith(t) || (t.length >= 4 && w.endsWith(t)));
+  const saetze = []; let a = 0;
+  for(let i = 0; i < text.length; i++){ const c = text[i]; if(c !== '.' && c !== '!' && c !== '?') continue; let j = i + 1; while(j < text.length && '„“"»«'.includes(text[j])) j++;
+    if(j >= text.length || text[j] === ' '){ saetze.push([a, j]); a = j + 1; i = j; } }
+  if(a < text.length) saetze.push([a, text.length]);
+  const treffer = saetze.filter(s => text.slice(s[0], s[1]).split(' ').some(w => passt(klein(w)))); if(!treffer.length){ lt.querySelectorAll('.wort.antipp').forEach(w => w.classList.remove('antipp')); return false; }
+  const s = treffer[nr % treffer.length]; let erste = null;
+  lt.querySelectorAll('.wort').forEach(w => { const an = +w.dataset.a >= s[0] && +w.dataset.e <= s[1]; w.classList.toggle('antipp', an); if(an && !erste) erste = w; });
+  if(erste && (erste.offsetTop < lt.scrollTop || erste.offsetTop > lt.scrollTop + lt.clientHeight - 40)) lt.scrollTop = Math.max(0, erste.offsetTop - lt.clientHeight / 3);
+  clearTimeout(satzZeigen.uhr); satzZeigen.uhr = setTimeout(() => lt.querySelectorAll('.wort.antipp').forEach(w => w.classList.remove('antipp')), 4000);
+  return true; }
 function wortHtml(text){ let out='', i=0; text.split(' ').forEach((w,k)=>{ if(k) { out+=' '; i++; } out+=`<span class="wort" data-a="${i}" data-e="${i+w.length}">${silben?silbenHtml(w):esc(w)}</span>`; i+=w.length; }); return out; }
 function bauLinks(el, sp){
   el.innerHTML=''; el.className='seite links';
@@ -7889,7 +7908,7 @@ function bauLinks(el, sp){
   if(sp.typ==='lesen'){
     el.innerHTML=`<div class="text"><div class="kopf"><div class="titel">${esc(C.titel)}</div>${C.vorlesen!==false?'<button class="knopf vor" aria-label="Vorlesen">🔊</button>':''}<button class="knopf silb${silben?' an':''}">Silben</button></div>
       <div class="lesetext">${wortHtml(sp.text)}</div><div class="fuss">Seite ${sp.seite}</div></div>`;
-    const lt=el.querySelector('.lesetext');
+    const lt=el.querySelector('.lesetext'); lt.kbText=sp.text;
     const markiere=i=>{ lt.querySelectorAll('.wort').forEach(w=>w.classList.toggle('jetzt', i>=+w.dataset.a && i<+w.dataset.e)); };
     const vb=el.querySelector('.vor');
     if(vb) vb.onclick=()=>{ if(vb.classList.contains('an')){ stumm(); vb.classList.remove('an'); markiere(-1); return; } vb.classList.add('an'); sprich(sp.text, markiere, ()=>{ vb.classList.remove('an'); markiere(-1); }); };
