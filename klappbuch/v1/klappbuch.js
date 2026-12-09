@@ -1464,7 +1464,8 @@ function laschenIcon(art){ if(art === 'tag-nacht') return `<g class="licon">${so
   if(art === 'wind') return Li('M-14 -6H8A5 5 0 1 0 3 -11M-14 4H12A5 5 0 1 1 7 9', O, 3);
   if(art === 'fang') return P('M-12 0Q-2 -10 9 0Q-2 10 -12 0ZM9 0L15 -6L15 6Z', '#e8962e', O, 2);
   if(art === 'regen' || art === 'sturm') return P('M-6 -14Q-12 -4 -6 0Q0 -4 -6 -14ZM6 -2Q0 8 6 12Q12 8 6 -2Z', '#5aa0e0', O, 2);
-  if(art === 'zaubern' || art === 'auftauchen') return P('M0 -15L4 -4L15 0L4 4L0 15L-4 4L-15 0L-4 -4Z', '#ffd23a', O, 2);
+  if(art === 'kommen' || art === 'weggehen' || art === 'auftauchen' || art === 'unsichtbar') return `<circle cx="-3" cy="-9" r="5" fill="#ffe0b0" stroke="${O}" stroke-width="2"/>` + P('M-10 14V4Q-10 -2 -3 -2Q4 -2 4 4V14Z', '#7ab0e0', O, 2) + (art === 'kommen' || art === 'weggehen' ? Li(art === 'kommen' ? 'M15 -2L8 4L15 10' : 'M8 -2L15 4L8 10', O, 2.5) : '');
+  if(art === 'zaubern') return P('M0 -15L4 -4L15 0L4 4L0 15L-4 4L-15 0L-4 -4Z', '#ffd23a', O, 2);
   if(art === 'licht') return P('M0 -14A9 9 0 0 1 5 3V8H-5V3A9 9 0 0 1 0 -14ZM-4 11H4', '#ffe680', O, 2);
   return Li('M0 -14V14M-6 8L0 14L6 8', O, 3); }
 function buehneVorn(cfg){ if(!cfg.lasche || !LASCHEN[cfg.lasche]) return '';
@@ -1504,8 +1505,10 @@ function mechanikBauen(H, z, cfg){ const T = H.T, art = cfg.lasche; if(!art) ret
     const b0 = new T.Box3().setFromObject(o), groesse = b0.isEmpty() ? 1 : Math.max(.3, b0.max.y - b0.min.y);
     /* eigene Stoffe je Netz (Zeichentrick teilt Stoffe), Ausgangswerte merken */
     const eigen = f => o.traverse(q => { if(!q.isMesh || !q.material || Array.isArray(q.material) || q.material.visible === false) return;
-      if(q.material.userData.kbEigen !== q.uuid){ const m = q.material.clone(), ol = q.material.userData.outlineParameters; m.userData.kbEigen = q.uuid; m.userData.op0 = m.opacity; m.userData.tr0 = m.transparent;
-        m.userData.ol0 = !(ol && ol.visible === false); m.userData.c0 = m.color ? m.color.toArray() : null; q.material = m; if(q.userData.cs0 === undefined) q.userData.cs0 = q.castShadow; }
+      if(q.material.userData.kbEigen !== q.uuid){ const m = q.material.clone(), ol = q.material.userData.outlineParameters, u = q.userData;
+        /* Ausgangswerte am Netz merken: der Zeichentrick tauscht die Stoffe später aus und übernähme sonst eine schon ausgeblendete Deckkraft */
+        if(u.kbOp0 === undefined){ u.kbOp0 = m.opacity; u.kbTr0 = m.transparent; u.kbOl0 = !(ol && ol.visible === false); u.kbC0 = m.color ? m.color.toArray() : null; }
+        m.userData.kbEigen = q.uuid; m.userData.op0 = u.kbOp0; m.userData.tr0 = u.kbTr0; m.userData.ol0 = u.kbOl0; m.userData.c0 = u.kbC0; q.material = m; if(u.cs0 === undefined) u.cs0 = q.castShadow; }
       f(q.material, q); });
     const blenden = a => { o.visible = a > .02; eigen((m, q) => { m.transparent = a < .999 || m.userData.tr0; m.opacity = m.userData.op0 * a; m.depthWrite = a > .5;
       m.userData.outlineParameters = { visible: m.userData.ol0 && a > .9 }; q.castShadow = q.userData.cs0 && a > .5; }); };
@@ -1627,7 +1630,7 @@ function buehneSzene(sz, cfg){ return {
       dreiZeichnen(); };
     /* Glitzern: zeigt, wo es noch einen Stern gibt (Dinge mit Sprechblase, Verstecke, Lasche) */
     z.glitzern = null;
-    if(api.gefunden){ const stern = (x, y, k) => `<g class="glitzer f-${k}" transform="translate(${Math.round(x)} ${Math.round(y)})"><path d="M0 -22L5 -5L22 0L5 5L0 22L-5 5L-22 0L-5 -5Z" fill="#ffc21a" stroke="#5a3a10" stroke-width="2.5" stroke-linejoin="round"/></g>`;
+    if(api.gefunden && typeof CONFIG !== 'undefined' && CONFIG.glitzern){ const stern = (x, y, k) => `<g class="glitzer f-${k}" transform="translate(${Math.round(x)} ${Math.round(y)})"><path d="M0 -22L5 -5L22 0L5 5L0 22L-5 5L-22 0L-5 -5Z" fill="#ffc21a" stroke="#5a3a10" stroke-width="2.5" stroke-linejoin="round"/></g>`;
       z.glitzern = () => { const v = api.q('.vorn'); if(!v || !z.halter || !z.halter.isConnected || AKTIV !== z) return; v.querySelectorAll('.glitzer').forEach(g => g.remove()); let h = '';
         Object.keys(z.teile).forEach(k => { const e = z.teile[k]; if(!e.o.visible) return;
           const versteckt = Object.values(z.teile).some(v2 => !v2.sichtbar && v2.t.versteckt === e.t.platz);
@@ -7737,7 +7740,7 @@ function bauRechts(el, sp){
     const S=SZENEN[sz], Z=[0,70,150,230,310], PER=1100;
     const eb=S.ebenen().map((inhalt,i)=>`<div class="ebene${i?'':' wand'}" style="--z:${Z[i]}px;--k:${((PER-Z[i])/PER).toFixed(4)};--d:${(i*.09).toFixed(2)}s"><div class="klapp"><svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">${inhalt}</svg></div></div>`).join('');
     const D3 = (C.stil===`3d`||C.stil===`trick`||sp.buehne) && typeof DREI!=='undefined' && DREI[sz];
-    if(D3) el.innerHTML=`<div class="bild"><div class="drei">${SCHNAPP[sz]?`<img class="schnapp" alt="" src="${SCHNAPP[sz]}">`:`<div class="laden">Das Bild wird geladen ...</div>`}</div><svg class="vorn" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">${S.vorn()}<g class="oben"></g></svg>${S.funde&&sp.typ!=='ende'?`<div class="zaehler">${zaehlerText(sz)}</div>`:''}${S.funde&&sp.typ==='lesen'&&!STERNHINWEIS&&el===R_?(STERNHINWEIS=true,'<div class="tippbanner sternhinweis">Tippe auf alles, was glitzert. So sammelst du Sterne!</div>'):''}</div>`;
+    if(D3) el.innerHTML=`<div class="bild"><div class="drei">${SCHNAPP[sz]?`<img class="schnapp" alt="" src="${SCHNAPP[sz]}">`:`<div class="laden">Das Bild wird geladen ...</div>`}</div><svg class="vorn" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">${S.vorn()}<g class="oben"></g></svg>${S.funde&&sp.typ!=='ende'?`<div class="zaehler">${zaehlerText(sz)}</div>`:''}${S.funde&&sp.typ==='lesen'&&!STERNHINWEIS&&el===R_?(STERNHINWEIS=true,'<div class="tippbanner sternhinweis">Tippe auf Figuren und Dinge. So sammelst du Sterne!</div>'):''}</div>`;
     else el.innerHTML=`<div class="bild"><div class="kipp"><div class="welt">${eb}</div></div>${(C.stil===`papier`||C.stil===`gemalt`)&&sz===`waldrand`?`<div class="koernung ${C.stil}" style="background-image:url(${kornBild(C.stil)})"></div>`:``}<svg class="vorn" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">${S.vorn()}<g class="oben"></g></svg>${S.funde?`<div class="zaehler">${zaehlerText(sz)}</div>`:''}</div>`;
     const bild=el.querySelector('.bild'); if(el===R_) BILD=bild;
     const api={ gefunden:id=>(funde[sz]||new Set()).has(id), q:s=>bild.querySelector(s), qa:s=>bild.querySelectorAll(s), blase:(x,y,t,d,k)=>zeigeBlase(bild.querySelector('.vorn'),x,y,t,d,k),
