@@ -1358,15 +1358,21 @@ function figurForm(H, art, t){ const T = H.T, g = new T.Group(), { ohne, kugel, 
   kopf.add(kugel(R, haut, 0, 0, 0, 1, .97, .95));
   [-1, 1].forEach(s => { kopf.add(kugel(R * .17, haut, s * R * .97, -R * .05, 0, .55, 1, .8));
     auge(kopf, s * R * .36, R * .02, R * .8, R * .2);
-    const braue = ohne(H.netz(new T.BoxGeometry(R * .26, R * .05, R * .06), H.farbe(A.haar, .6), s * R * .37, R * .3, R * .88));
-    braue.rotation.z = gesicht === 'angst' || gesicht === 'traurig' ? -s * .38 : s * .12; kopf.add(braue);
     kopf.add(kugel(R * .14, ohne(H.farbe('#f29a98', .8)), s * R * .55, -R * .25, R * .75, 1, .62, .4)); });
   kopf.add(kugel(R * .1, haut, 0, -R * .1, R * .96, 1, .85, 1));
   const mundMat = ohne(H.farbe('#9a2a2a', .6));
-  if(gesicht === 'angst' || gesicht === 'staunen') kopf.add(kugel(R * .09, mundMat, 0, -R * .4, R * .89, 1, 1.25, .5));
-  else { const lachen = gesicht === 'lachen', bog = ohne(H.netz(new T.TorusGeometry(R * (lachen ? .22 : .18), R * .035, 6, 18, Math.PI), mundMat, 0, -R * (gesicht === 'traurig' ? .48 : .36), R * .9));
-    if(gesicht !== 'traurig') bog.rotation.z = Math.PI; bog.rotation.x = -.25; kopf.add(bog);
-    if(lachen){ const zahn = ohne(H.netz(new T.CircleGeometry(R * .2, 16, Math.PI, Math.PI), H.farbe('#ffffff', .5), 0, -R * .36, R * .905)); zahn.rotation.x = -.25; kopf.add(zahn); } }
+  /* Brauen und Mund als eigene Gruppe, damit eine Lasche das Gesicht wechseln kann (gefuehl, einschlafen) */
+  const gesichtTeile = gs => { const gg = new T.Group();
+    [-1, 1].forEach(s => { const braue = ohne(H.netz(new T.BoxGeometry(R * .26, R * .05, R * .06), H.farbe(A.haar, .6), s * R * .37, R * (gs === 'staunen' ? .38 : .3), R * .88));
+      braue.rotation.z = gs === 'angst' || gs === 'traurig' ? -s * .38 : s * .12; gg.add(braue);
+      if(gs === 'schlafen'){ gg.add(kugel(R * .235, haut, s * R * .36, R * .02, R * .8));
+        const lid = ohne(H.netz(new T.TorusGeometry(R * .13, R * .028, 6, 14, Math.PI), H.farbe('#3a2418', .6), s * R * .36, R * .0, R * 1.03)); lid.rotation.z = Math.PI; gg.add(lid); } });
+    if(gs === 'angst' || gs === 'staunen') gg.add(kugel(R * .09, mundMat, 0, -R * .4, R * .89, 1, 1.25, .5));
+    else { const lachen = gs === 'lachen', bog = ohne(H.netz(new T.TorusGeometry(R * (lachen ? .22 : gs === 'schlafen' ? .1 : .18), R * .035, 6, 18, Math.PI), mundMat, 0, -R * (gs === 'traurig' ? .48 : .36), R * .9));
+      if(gs !== 'traurig') bog.rotation.z = Math.PI; bog.rotation.x = -.25; gg.add(bog);
+      if(lachen){ const zahn = ohne(H.netz(new T.CircleGeometry(R * .2, 16, Math.PI, Math.PI), H.farbe('#ffffff', .5), 0, -R * .36, R * .905)); zahn.rotation.x = -.25; gg.add(zahn); } }
+    return gg; };
+  const gesichtG = gesichtTeile(gesicht); kopf.add(gesichtG); g.userData.gesichtG = gesichtG; g.userData.gesichtTeile = gesichtTeile; g.userData.figKopf = kopf; g.userData.figH = h;
   /* Haare */
   const kappe = (r, bis, start, laenge) => new T.SphereGeometry(r, 26, 16, start || 0, laenge || Math.PI * 2, 0, bis);
   if(A.frisur !== 'glatze'){
@@ -1385,12 +1391,13 @@ function figurForm(H, art, t){ const T = H.T, g = new T.Group(), { ohne, kugel, 
   if(winter){ const sf = H.farbe(t.schal || '#f4f4f4', .9), schal = H.netz(new T.TorusGeometry(R * .48, R * .17, 10, 22), sf, 0, halsY + .005 * h, R * .03); schal.rotation.x = Math.PI / 2; schal.scale.y = .85; koerper.add(schal);
     const ende = H.netz(new T.BoxGeometry(R * .28, rL * .42, R * .1), sf, rb * .35, halsY - rL * .2, rb * .75); ende.rotation.z = .12; koerper.add(ende); }
   /* Arme mit Ellbogen und Händen (Fäustlinge im Winter) */
-  const haltungArme = FIG_HALTUNG[haltung], haende = [];
+  const haltungArme = FIG_HALTUNG[haltung], haende = [], arme = []; g.userData.arme = arme;
   [-1, 1].forEach((s, i) => { const hw = haltungArme[i], schulter = new T.Group(); schulter.position.set(s * rb * .97, halsY - rL * .12, 0); koerper.add(schulter);
     const o = glied(ar, ar * .92, la, jacke); schulter.add(o); o.rotation.z = s * hw.z; o.rotation.x = hw.x || 0;
     const u = glied(ar * .92, ar * .85, la, t.kurzarm && !winter ? haut : jacke); u.position.y = -la; o.add(u); u.rotation.x = hw.ex || 0; u.rotation.z = s * (hw.ez || 0);
     if(t.kurzarm && !winter) o.add(kugel(ar * 1.1, jacke, 0, -la * .25, 0, 1, 1.4, 1));
-    const hand = kugel(ar * 1.15, winter ? H.farbe(t.schal || '#e8e8e8', .9) : haut, 0, -la - ar * .9, 0); u.add(hand); haende.push(hand); });
+    const hand = kugel(ar * 1.15, winter ? H.farbe(t.schal || '#e8e8e8', .9) : haut, 0, -la - ar * .9, 0); u.add(hand); haende.push(hand);
+    arme.push({ o, u, s, z0: o.rotation.z, x0: o.rotation.x, ex0: u.rotation.x, ez0: u.rotation.z }); });
   if(haltung === 'aengstlich' || haltung === 'traurig') kopf.rotation.x = .18; if(haltung === 'froh') kopf.rotation.x = -.12;
   kopf.rotation.y = (t.blick || 0) * .5;
   /* Sitzen: auf dem Boden oder Steg, Beine nach vorn */
@@ -1457,19 +1464,26 @@ function comicWort(api, x, y, wort){ const v = api.q('.vorn'); if(!v) return; co
    CONFIG je Seite: buehne.lasche = tag-nacht | fang | skifahrer | schnee | wind
    Die Lasche links am Bildrand ziehen (nach unten); am Ende gibt es einen Stern. */
 const LASCHEN = { 'tag-nacht': 'Tag und Nacht', licht: 'Licht geht an (drinnen, vorher dunkel)', regen: 'Regen wird stärker', sturm: 'Sturm mit Regen zieht auf',
-  kommen: 'ziel kommt von der Seite herein', weggehen: 'ziel geht zur Seite weg', auftauchen: 'ziel taucht auf (wird sichtbar)', unsichtbar: 'ziel wird unsichtbar', zaubern: 'ziel wird mit Glitzer herbeigezaubert',
+  kommen: 'ziel kommt von der Seite herein', ankommen: 'ziel (Fahrzeug oder Figur) fährt herein und hält an', abfahren: 'ziel (Fahrzeug oder Figur) fährt schnell aus dem Bild', umarmen: 'ziel läuft zu mit (Name) und beide umarmen sich, ein Herz erscheint', gefuehl: 'Gesicht von ziel wechselt zu wird (lachen, froh, traurig, angst, staunen), die Arme machen mit', einschlafen: 'ziel schläft ein (Augen zu, Zzz, Licht gedämpft)', aufwachen: 'ziel wacht auf (Augen auf, Licht heller)', abend: 'Die Sonne geht unter, der Himmel wird rot', morgen: 'Die Sonne geht auf (vom roten Morgenhimmel zum Tag)', spaeter: 'Eine Uhr im Bild dreht sich weiter: es wird später', weggehen: 'ziel geht zur Seite weg', auftauchen: 'ziel taucht auf (wird sichtbar)', unsichtbar: 'ziel wird unsichtbar', zaubern: 'ziel wird mit Glitzer herbeigezaubert',
   fliegen: 'ziel fliegt hoch', springen: 'ziel springt', tanzen: 'ziel dreht sich im Tanz', wachsen: 'ziel wächst', schrumpfen: 'ziel wird klein', fallen: 'ziel fällt von oben herunter', rollen: 'ziel rollt weg', reifen: 'ziel reift (von grün zu bunt)', ort: 'Die eigene Bewegung der Bühne (steht bei der Bühne unter aktion)', aktion: 'Die eigene Bewegung eines Teils (ziel: Name oder teil; steht beim Teil unter aktion)', tuer: 'Eine Tür der Bühne geht auf', fang: 'Fisch an der Angel einholen (See, eine Figur mit haelt: angel)', skifahrer: 'Skifahrer den Hang hinunter (Skipiste)', schnee: 'Schneefall stärker werden lassen', wind: 'Wind stärker werden lassen (See)' };
 function laschenIcon(art){ if(art === 'tag-nacht') return `<g class="licon">${sonneIcon}</g>`;
   if(art === 'schnee') return Li('M0 -14V14M-12 -7L12 7M-12 7L12 -7', '#7ab0e0', 4) + Li('M0 -14V14M-12 -7L12 7M-12 7L12 -7', O, 1.5);
   if(art === 'wind') return Li('M-14 -6H8A5 5 0 1 0 3 -11M-14 4H12A5 5 0 1 1 7 9', O, 3);
   if(art === 'fang') return P('M-12 0Q-2 -10 9 0Q-2 10 -12 0ZM9 0L15 -6L15 6Z', '#e8962e', O, 2);
   if(art === 'regen' || art === 'sturm') return P('M-6 -14Q-12 -4 -6 0Q0 -4 -6 -14ZM6 -2Q0 8 6 12Q12 8 6 -2Z', '#5aa0e0', O, 2);
+  if(art === 'umarmen') return P('M0 12L-12 0A6.5 6.5 0 0 1 0 -9A6.5 6.5 0 0 1 12 0Z', '#ff5a7a', O, 2);
+  if(art === 'abfahren' || art === 'ankommen') return P('M-14 5V-9H5L12 -2V5Z', '#f0c030', O, 2) + `<circle cx="-8" cy="7" r="3.5" fill="${O}"/><circle cx="6" cy="7" r="3.5" fill="${O}"/>`;
+  if(art === 'gefuehl') return `<circle r="13" fill="#ffd23a" stroke="${O}" stroke-width="2"/><circle cx="-4.5" cy="-3" r="1.8" fill="${O}"/><circle cx="4.5" cy="-3" r="1.8" fill="${O}"/>` + Li('M-6 4Q0 10 6 4', O, 2);
+  if(art === 'einschlafen' || art === 'aufwachen') return P('M3 -13A12 12 0 1 0 13 4A9 9 0 0 1 3 -13Z', '#ffe680', O, 2);
+  if(art === 'abend' || art === 'morgen') return P('M-11 5A11 11 0 0 1 11 5Z', '#ff9a40', O, 2) + Li('M-15 5H15M0 -12V-9M-11 -7L-9 -5M11 -7L9 -5', O, 2.5);
+  if(art === 'spaeter') return `<circle r="13" fill="#fffaf0" stroke="${O}" stroke-width="2.5"/>` + Li('M0 0V-8M0 0L6 3', O, 2.5);
   if(art === 'kommen' || art === 'weggehen' || art === 'auftauchen' || art === 'unsichtbar') return `<circle cx="-3" cy="-9" r="5" fill="#ffe0b0" stroke="${O}" stroke-width="2"/>` + P('M-10 14V4Q-10 -2 -3 -2Q4 -2 4 4V14Z', '#7ab0e0', O, 2) + (art === 'kommen' || art === 'weggehen' ? Li(art === 'kommen' ? 'M15 -2L8 4L15 10' : 'M8 -2L15 4L8 10', O, 2.5) : '');
   if(art === 'zaubern') return P('M0 -15L4 -4L15 0L4 4L0 15L-4 4L-15 0L-4 -4Z', '#ffd23a', O, 2);
   if(art === 'licht') return P('M0 -14A9 9 0 0 1 5 3V8H-5V3A9 9 0 0 1 0 -14ZM-4 11H4', '#ffe680', O, 2);
   return Li('M0 -14V14M-6 8L0 14L6 8', O, 3); }
 function buehneVorn(cfg){ if(!cfg.lasche || !LASCHEN[cfg.lasche]) return '';
-  return `${R(24,80,14,330,'#5a4030',O,2,7)}<g class="lasche bedien">${G(31,112,1,laschenGriff(laschenIcon(cfg.lasche),58,100))}</g>`; }
+  const uhr = cfg.lasche === 'spaeter' ? `<g class="uhrzeit" transform="translate(498 205) scale(1.25)"><circle r="46" fill="#fffaf0" stroke="${O}" stroke-width="5"/>${Array.from({ length: 12 }, (_, i) => `<path d="M0 -38V-31" stroke="${O}" stroke-width="${i % 3 ? 2.5 : 5}" stroke-linecap="round" transform="rotate(${i * 30})"/>`).join('')}<g class="uz-h" transform="rotate(60)"><path d="M0 4V-22" stroke="${O}" stroke-width="7" stroke-linecap="round"/></g><g class="uz-m"><path d="M0 5V-33" stroke="${O}" stroke-width="4.5" stroke-linecap="round"/></g><circle r="5" fill="${O}"/></g>` : '';
+  return `${uhr}${R(24,80,14,330,'#5a4030',O,2,7)}<g class="lasche bedien">${G(31,112,1,laschenGriff(laschenIcon(cfg.lasche),58,100))}</g>`; }
 function laschenZiel(z, cfg){ const n = String(cfg.ziel || '').toLowerCase(); const alle = Object.values(z.teile || {});
   return alle.find(e => String(e.t.name || '').toLowerCase() === n) || alle.find(e => String(e.t.teil || '').toLowerCase() === n) || null; }
 function mechanikBauen(H, z, cfg){ const T = H.T, art = cfg.lasche; if(!art) return;
@@ -1497,8 +1511,59 @@ function mechanikBauen(H, z, cfg){ const T = H.T, art = cfg.lasche; if(!art) ret
   if(art === 'skifahrer'){ const f = figurForm(H, 'junge', { kleidung: 'winter', farbe: '#8a3ad0', ski: true, haltung: 'fahren' }), hf = z.hoehe || (() => 0); z.szene.add(f);
     const weg = v => { const zz = -7 + v * 9, x = .25 + Math.sin(v * Math.PI * 2) * 1.3; return [x, zz]; };
     z.mechanik = v => { const [x, zz] = weg(v), [x2, z2] = weg(Math.min(1, v + .02)); f.position.set(x, hf(x, zz), zz); f.rotation.y = Math.atan2(x2 - x, z2 - zz) * .8; }; }
+  /* ---- Neue Laschen: umarmen, abend/morgen, gefuehl, einschlafen/aufwachen, spaeter ---- */
+  const glattN = (a, b2, x) => { const t2 = Math.min(1, Math.max(0, (x - a) / (b2 - a))); return t2 * t2 * (3 - 2 * t2); };
+  const figurVon = o => { let f = null; o.traverse(q => { if(!f && q.userData.arme) f = q; }); return f; };
+  const armPose = (f, pose, v) => { if(!f || !pose) return; f.userData.arme.forEach((a, i) => { const p = pose[i];
+    a.o.rotation.z = a.z0 + (a.s * p.z - a.z0) * v; a.o.rotation.x = a.x0 + ((p.x || 0) - a.x0) * v; a.u.rotation.x = a.ex0 + ((p.ex || 0) - a.ex0) * v; a.u.rotation.z = a.ez0 + (a.s * (p.ez || 0) - a.ez0) * v; }); };
+  const bildchen = (zeichnen, gr) => { const cv = document.createElement('canvas'); cv.width = cv.height = 128; zeichnen(cv.getContext('2d'));
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(cv), transparent: true, opacity: 0, depthWrite: false, depthTest: false, toneMapped: false }));
+    sp.scale.setScalar(gr); sp.renderOrder = 10; sp.userData.outlineParameters = { visible: false }; sp.material.userData.outlineParameters = { visible: false }; z.szene.add(sp); return sp; };
+  const lichtFaktor = (f, farbe, v) => { /* dämpft das Licht; Ausgangswerte beim ersten Aufruf merken (Zeichentrick-Licht kommt erst nach dem Bauen) */
+    if(z.sonne){ if(z.sonne.userData.i0 === undefined){ z.sonne.userData.i0 = z.sonne.intensity; z.sonne.userData.c0 = z.sonne.color.clone(); } z.sonne.intensity = z.sonne.userData.i0 * (1 - f * v); if(farbe) z.sonne.color.copy(z.sonne.userData.c0).lerp(farbe, v); }
+    if(z.hemi){ if(z.hemi.userData.i0 === undefined) z.hemi.userData.i0 = z.hemi.intensity; z.hemi.intensity = z.hemi.userData.i0 * (1 - f * .8 * v); }
+    if(z.trickLicht){ const tl = z.trickLicht; if(tl.userData.i0 === undefined){ tl.userData.i0 = tl.intensity; tl.userData.c0 = tl.color.clone(); } tl.intensity = tl.userData.i0 * (1 - f * .8 * v); if(farbe) tl.color.copy(tl.userData.c0).lerp(farbe, v * .5); }
+    if(z.belichtung !== undefined){ if(z.belichtung0 === undefined) z.belichtung0 = z.belichtung; z.belichtung = z.belichtung0 * (1 - f * .55 * v); } };
+  if(art === 'umarmen'){ const alle = Object.values(z.teile || {}), A = laschenZiel(z, cfg) || alle.find(e => FIG_ART[e.t.teil]); if(!A) return;
+    const mn = String(cfg.mit || '').toLowerCase(), andere = alle.filter(e => e !== A && FIG_ART[e.t.teil]);
+    const B = andere.find(e => String(e.t.name || '').toLowerCase() === mn || String(e.t.teil).toLowerCase() === mn) || andere.sort((x, y) => x.o.position.distanceTo(A.o.position) - y.o.position.distanceTo(A.o.position))[0]; if(!B) return;
+    /* beide treffen sich in der Mitte, auf der vorderen Linie, seitlich zur Kamera (dann sieht man beide Gesichter im Profil) */
+    const pa = A.o.position.clone(), pb = B.o.position.clone(), ra = A.o.rotation.y, rbW = B.o.rotation.y, k0 = z.kamera; k0.updateMatrixWorld(true);
+    const quer = new T.Vector3().setFromMatrixColumn(k0.matrixWorld, 0); quer.y = 0; quer.normalize(); const vor = new T.Vector3().setFromMatrixColumn(k0.matrixWorld, 2); vor.y = 0; vor.normalize();
+    const seiteA = pa.clone().sub(pb).dot(quer) >= 0 ? 1 : -1, mitte = pa.clone().add(pb).multiplyScalar(.5), vorne = Math.max(pa.dot(vor), pb.dot(vor));
+    mitte.addScaledVector(vor, vorne - mitte.dot(vor));
+    const ziel = mitte.clone().addScaledVector(quer, seiteA * .17), zielB = mitte.clone().addScaledVector(quer, -seiteA * .17);
+    const wa = Math.atan2(-seiteA * quer.x, -seiteA * quer.z), wb = wa + Math.PI, fa = figurVon(A.o), fb = figurVon(B.o);
+    const dreh = (von, nach, x) => { let dd = nach - von; while(dd > Math.PI) dd -= Math.PI * 2; while(dd < -Math.PI) dd += Math.PI * 2; return von + dd * x; };
+    const pose = [{ z: .55, x: -1.3, ex: -.35, ez: -.9 }, { z: .55, x: -1.3, ex: -.35, ez: -.9 }];
+    const hoch = Math.max(fa ? fa.userData.figH : 1.4, fb ? fb.userData.figH : 1.4);
+    const herz = bildchen(c => { c.fillStyle = '#ff5a7a'; c.strokeStyle = '#5a1a2a'; c.lineWidth = 7; c.beginPath(); c.moveTo(64, 112); c.bezierCurveTo(10, 72, 8, 30, 38, 22); c.bezierCurveTo(54, 18, 62, 30, 64, 40); c.bezierCurveTo(66, 30, 74, 18, 90, 22); c.bezierCurveTo(120, 30, 118, 72, 64, 112); c.closePath(); c.fill(); c.stroke(); }, .5);
+    z.mechanik = v => { const g1 = glattN(0, .7, v), g2 = glattN(.55, .9, v), g3 = glattN(.85, 1, v);
+      A.o.position.lerpVectors(pa, ziel, g1); A.o.position.y = pa.y + Math.abs(Math.sin(g1 * Math.PI * 6)) * .05 * (1 - g2);
+      B.o.position.lerpVectors(pb, zielB, glattN(.2, .7, v)); A.o.rotation.y = dreh(ra, wa, glattN(0, .25, v)); B.o.rotation.y = dreh(rbW, wb, glattN(.2, .6, v)); armPose(fa, pose, g2); armPose(fb, pose, g2);
+      herz.position.copy(A.o.position).lerp(B.o.position, .5); herz.position.y = pa.y + hoch * 1.12 + g3 * .15; herz.material.opacity = g3; herz.scale.setScalar(.05 + .45 * g3); };
+    return; }
+  if(art === 'abend' || art === 'morgen'){ const bg = z.szene.background, rot = new T.Color('#f29a5a'), f0 = z.szene.fog ? z.szene.fog.color.clone() : null, sonneA = new T.Color('#ff8a40'), warm = new T.Color('#ffb070');
+    z.mechanik = v0 => { const v = art === 'morgen' ? 1 - v0 : v0; lichtFaktor(.5, sonneA, v);
+      if(bg && bg.isColor) z.szene.background = bg.clone().lerp(rot, v); else z.szene.background = v > .35 ? rot.clone().lerp(new T.Color('#b0607a'), v - .35) : bg;
+      if(f0) z.szene.fog.color.copy(f0).lerp(warm, v);
+      (z.himmelM || []).forEach(m => { if(!m.color) return; if(!m.userData.hc0) m.userData.hc0 = m.color.clone(); m.color.copy(m.userData.hc0).lerp(rot, v * .85); }); };
+    return; }
+  if(art === 'gefuehl' || art === 'einschlafen' || art === 'aufwachen'){ const alle = Object.values(z.teile || {}), e = laschenZiel(z, cfg) || alle.find(x => FIG_ART[x.t.teil]), f = e && figurVon(e.o); if(!f) return;
+    const schlaf = art !== 'gefuehl', wird = cfg.wird || 'lachen', neu = f.userData.gesichtTeile(schlaf ? 'schlafen' : wird), alt = f.userData.gesichtG, kopf = f.userData.figKopf, kr = kopf.rotation.clone();
+    neu.visible = false; kopf.add(neu);
+    const posen = { lachen: 'froh', froh: 'winken', traurig: 'traurig', angst: 'aengstlich', staunen: 'froh' }, pose = schlaf ? null : FIG_HALTUNG[posen[wird]];
+    const zzz = schlaf ? bildchen(c => { c.font = 'bold 54px sans-serif'; c.lineWidth = 8; c.strokeStyle = '#2a2a5a'; c.fillStyle = '#ffffff'; [['Z', 18, 110], ['z', 62, 74], ['z', 92, 44]].forEach(q => { c.strokeText(q[0], q[1], q[2]); c.fillText(q[0], q[1], q[2]); }); }, .55) : null;
+    z.mechanik = v0 => { const v = art === 'aufwachen' ? 1 - v0 : v0, an = v > .5; neu.visible = an; alt.visible = !an;
+      kopf.rotation.x = kr.x + Math.sin(v0 * Math.PI) * .12 + (schlaf ? .2 * glattN(.3, 1, v) : 0); kopf.rotation.z = kr.z + (schlaf ? .3 * glattN(.3, 1, v) : 0);
+      if(pose) armPose(f, pose, glattN(.4, 1, v));
+      if(schlaf){ lichtFaktor(.45, null, v); const w = new T.Vector3(); kopf.getWorldPosition(w); zzz.position.set(w.x + .25, w.y + .3 + v * .15, w.z); zzz.material.opacity = glattN(.6, 1, v); } };
+    return; }
+  if(art === 'spaeter'){ const uhr = () => z.halter && z.halter.parentNode ? z.halter.parentNode.querySelector('.uhrzeit') : null;
+    z.mechanik = v => { const u = uhr(); if(!u) return; u.querySelector('.uz-m').setAttribute('transform', 'rotate(' + Math.round(v * 720) + ')'); u.querySelector('.uz-h').setAttribute('transform', 'rotate(' + Math.round(60 + v * 60) + ')'); };
+    return; }
   /* Bewegungen eines Teils (cfg.ziel = Name oder Teil): kommen, weggehen, auftauchen, unsichtbar, zaubern, fliegen, springen, tanzen, wachsen, schrumpfen, fallen, rollen, reifen */
-  const zielArten = ['kommen', 'weggehen', 'auftauchen', 'unsichtbar', 'zaubern', 'fliegen', 'springen', 'tanzen', 'wachsen', 'schrumpfen', 'fallen', 'rollen', 'reifen'];
+  const zielArten = ['abfahren', 'ankommen', 'kommen', 'weggehen', 'auftauchen', 'unsichtbar', 'zaubern', 'fliegen', 'springen', 'tanzen', 'wachsen', 'schrumpfen', 'fallen', 'rollen', 'reifen'];
   if(zielArten.indexOf(art) >= 0){ const alle = Object.values(z.teile || {}), e = laschenZiel(z, cfg) || alle[alle.length - 1]; if(!e) return;
     const o = e.o, p0 = o.position.clone(), s0 = o.scale.clone(), r0 = o.rotation.clone(), k = z.kamera; k.updateMatrixWorld(true);
     const rechts = new T.Vector3().setFromMatrixColumn(k.matrixWorld, 0); rechts.y = 0; rechts.normalize(); const seite = p0.x >= 0 ? 1 : -1;
@@ -1520,6 +1585,8 @@ function mechanikBauen(H, z, cfg){ const T = H.T, art = cfg.lasche; if(!art) ret
       funken = new T.Points(geo, new T.PointsMaterial({ color: '#ffffff', size: .22, map: new T.CanvasTexture(cv), transparent: true, opacity: 0, depthWrite: false, toneMapped: false }));
       funken.userData.outlineParameters = { visible: false }; funken.material.userData.outlineParameters = { visible: false }; z.szene.add(funken); funken.userData.n = n; }
     z.mechanik = v => { o.position.copy(p0); o.scale.copy(s0); o.rotation.copy(r0);
+      if(art === 'abfahren') o.position.addScaledVector(rechts, seite * v * v * 10);
+      if(art === 'ankommen') o.position.addScaledVector(rechts, seite * (1 - v) * (1 - v) * 10);
       if(art === 'kommen') o.position.addScaledVector(rechts, seite * (1 - v) * 4.5).y += Math.abs(Math.sin(v * Math.PI * 7)) * .06 * (1 - v);
       if(art === 'weggehen') o.position.addScaledVector(rechts, seite * v * 4.5).y += Math.abs(Math.sin(v * Math.PI * 7)) * .06 * v;
       if(art === 'auftauchen'){ blenden(glatt(0, .85, v)); o.scale.copy(s0).multiplyScalar(.7 + .3 * glatt(0, 1, v)); }
@@ -1602,13 +1669,14 @@ function buehneSzene(sz, cfg){ return {
       else if(ecken.length){ let n = 0; while(n < 22){ k.position.addScaledVector(ziel, .1); if(!passt()){ k.position.addScaledVector(ziel, -.1); break; } n++; } k.updateMatrixWorld(true); } }
     /* Reiter fest mit dem Teil darunter verbinden, damit sie mitfliegen (erst nach der Kamera, die Weltlagen braucht) */
     z.szene.updateMatrixWorld(true); Object.values(z.teile).forEach(e => { if(!e.t.auf) return; const n = String(e.t.auf).toLowerCase(), ziel = Object.values(z.teile).find(v => v !== e && (String(v.t.name || '').toLowerCase() === n || String(v.t.teil).toLowerCase() === n)); if(ziel) ziel.o.attach(e.o); });
-    mechanikBauen(H, z, cfg);
+    mechanikBauen(H, z, cfg); if(!z.mechanik && cfg.lasche && cfg.lasche !== 'tag-nacht') mechanikBauen(H, z, Object.assign({}, cfg, { lasche: 'tag-nacht' }));
+    if(cfg.umgekehrt && z.mechanik){ const vorwaerts = z.mechanik; z.mechanik = v => vorwaerts(1 - v); }
     /* Figuren schauen einander an (halb zur Kamera, damit das Gesicht sichtbar bleibt) */
     Object.values(z.teile).forEach(e => { if(!e.t.schaut) return; const ziel = Object.values(z.teile).find(v => v.t.name === e.t.schaut); if(!ziel) return;
       const w = Math.atan2(ziel.o.position.x - e.o.position.x, ziel.o.position.z - e.o.position.z); e.o.rotation.y = w * .35; });
     return z; },
   init(api, z){
-    const griff = api.q('.lasche'); if(z.mechanik) z.mechanik(!griff && ['kommen', 'auftauchen', 'zaubern'].indexOf(cfg.lasche) >= 0 ? 1 : 0); /* Fragenseite ohne Lasche: alle Figuren im Bild */ z.fenster = []; z.szene.traverse(o => { if(o.isMesh && o.material && o.material.name === 'fenster' && z.fenster.indexOf(o.material) < 0) z.fenster.push(o.material); }); z.himmelM = []; z.szene.traverse(o => { if(o.isMesh && o.material && o.material.name === 'himmel' && z.himmelM.indexOf(o.material) < 0) z.himmelM.push(o.material); });
+    const griff = api.q('.lasche'); if(z.mechanik) z.mechanik(!griff && ['kommen', 'ankommen', 'auftauchen', 'zaubern'].indexOf(cfg.lasche) >= 0 ? 1 : 0); /* Fragenseite ohne Lasche: alle Figuren im Bild */ z.fenster = []; z.szene.traverse(o => { if(o.isMesh && o.material && o.material.name === 'fenster' && z.fenster.indexOf(o.material) < 0) z.fenster.push(o.material); }); z.himmelM = []; z.szene.traverse(o => { if(o.isMesh && o.material && o.material.name === 'himmel' && z.himmelM.indexOf(o.material) < 0) z.himmelM.push(o.material); });
     if(griff && z.mechanik) lasche(griff, { achse: 'y', von: 0, bis: 250, aendern(v){ z.mechanik(v); if(cfg.lasche === 'tag-nacht'){ const i = api.q('.licon'); if(i) i.innerHTML = v > .5 ? mondIcon : sonneIcon; } dreiZeichnen(); },
       fertig(v){ if(v > .9){ api.fund('lasche'); if(cfg.lasche === 'fang') api.blase(300, 770, 'Ein Karpfen! Gut gezogen!', 2400); } } });
     /* nur zum Prüfen: ?lasche=0.6 zeigt die Lasche halb gezogen */
