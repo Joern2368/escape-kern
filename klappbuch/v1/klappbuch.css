@@ -1,0 +1,151 @@
+@font-face{font-family:'Andika';font-weight:400;font-display:swap;src:url('../../fonts/Andika-Regular.ttf') format('truetype')}@font-face{font-family:'Andika';font-weight:700;font-display:swap;src:url('../../fonts/Andika-Bold.ttf') format('truetype')}
+:root{--schrift:'Grundschrift','Andika','Trebuchet MS',Arial,sans-serif;--tinte:#3b2a1a;--papier:#fbf5e6;--gruen:#2f6b3a;--rot:#b0352a;--blau:#1f5fbf;
+--bw:min(98vw,138vh);--bh:calc(var(--bw)/1.5)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:var(--schrift);font-size:22px;color:var(--tinte);
+background:radial-gradient(ellipse at 50% 40%,#c99b6a,#8a5a34 70%,#5e3a20);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font-family:var(--schrift);font-size:22px;color:var(--tinte);cursor:pointer;touch-action:manipulation}
+#tisch{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#buch{position:relative;width:var(--bw);height:var(--bh);perspective:2600px}
+.seite{position:absolute;top:0;width:50%;height:100%;overflow:hidden}
+.links,.blatt .hinten.links{left:0;border-radius:16px 0 0 16px;background:linear-gradient(90deg,#f6eedb,var(--papier) 8%,var(--papier) 88%,#e4d5b4);box-shadow:-6px 10px 24px rgba(0,0,0,.35)}
+.rechts,.blatt .vorne.rechts,.blatt .hinten.rechts{left:50%;border-radius:0 16px 16px 0;background:linear-gradient(90deg,#e4d5b4,var(--papier) 10%,var(--papier) 94%,#f1e7d0);box-shadow:6px 10px 24px rgba(0,0,0,.35)}
+.seite.leer{background:none!important;box-shadow:none!important}
+.blatt{position:absolute;top:0;left:50%;width:50%;height:100%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transform-origin:0 50%;z-index:20;transition:transform .85s ease-in-out}
+.blatt.rueck{left:0;transform-origin:100% 50%}
+.blatt>div{position:absolute;inset:0;left:0!important;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.blatt>.hinten{transform:rotateY(180deg)}
+.blatt>div:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.18),rgba(0,0,0,0) 30%)}
+
+/* Textseite */
+.text{position:absolute;inset:0;padding:5% 7% 4% 9%;display:flex;flex-direction:column}
+.kopf{display:flex;gap:10px;align-items:center;margin-bottom:4%}
+.kopf .titel{flex:1;font-weight:700;color:var(--gruen);font-size:20px}
+.knopf{border:3px solid var(--tinte);background:#fff8e6;border-radius:14px;padding:6px 14px;box-shadow:0 3px 0 var(--tinte)}
+.knopf:active{transform:translateY(2px);box-shadow:0 1px 0 var(--tinte)}
+.knopf.an{background:#ffe08a}
+.lesetext{font-size:27px;line-height:1.75;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:8px;position:relative}
+.wort.stelle{background:#c8ecff;box-shadow:0 3px 0 #5aa8e0}
+.fragen{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-right:8px}
+.wort{border-radius:6px;padding:0 1px;transition:background .15s}
+.wort.jetzt{background:#ffe08a}
+.sb{color:var(--blau)}.sr{color:#c0392b}
+.fuss{text-align:center;font-size:18px;color:#8a7458}
+
+/* Bildseite */
+.bild{position:absolute;inset:0}
+.bild svg{width:100%;height:100%;display:block;touch-action:none}
+.zaehler{position:absolute;top:12px;right:14px;background:rgba(255,250,235,.92);border:3px solid var(--tinte);border-radius:16px;padding:2px 12px;font-size:24px;letter-spacing:2px;color:#d89a10;pointer-events:none}
+.zaehler.neu{animation:hupf .5s}
+@keyframes hupf{40%{transform:scale(1.35)}}
+
+/* Pop-up-Bühne: Papier-Ebenen hintereinander, klappen beim Aufschlagen hoch */
+.bild{overflow:hidden;perspective:1100px;perspective-origin:50% 35%;background:linear-gradient(#efe4c8,#dccba2)}
+.kipp,.welt{position:absolute;inset:0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;pointer-events:none}
+.kipp{transition:transform .6s cubic-bezier(.3,1.4,.6,1)}.kipp.zieht{transition:none}
+.drei{position:absolute;inset:0;background:#cdd9e0;touch-action:none}.drei canvas,.drei .schnapp{position:absolute;inset:0;width:100%;height:100%;display:block}.drei .laden{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;color:#4a3a2a;padding:40px;text-align:center}
+.koernung{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;background-size:220px 220px;opacity:.55}.koernung.gemalt{opacity:.45}.blatt .koernung{display:none}
+.welt{animation:schaukeln 10s ease-in-out infinite alternate}
+@keyframes schaukeln{0%{transform:rotateX(4deg) rotateY(-5deg)}100%{transform:rotateX(7deg) rotateY(5deg)}}
+.ebene{position:absolute;inset:0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transform-origin:50% 35%;transform:translateZ(var(--z)) scale(var(--k));pointer-events:none}
+.klapp{position:absolute;inset:0;transform-origin:50% 100%;transform:rotateX(-92deg)}
+.ebene:not(.wand) .klapp{filter:drop-shadow(0 12px 9px rgba(0,0,0,.38))}
+.wand .klapp,.statisch .klapp{transform:none}
+.auf .ebene:not(.wand) .klapp{animation:aufklappen 1.05s cubic-bezier(.25,1.3,.5,1) forwards;animation-delay:var(--d)}
+@keyframes aufklappen{from{transform:rotateX(-92deg)}to{transform:rotateX(0deg)}}
+.klapp svg{overflow:visible}
+.klapp svg,.vorn{pointer-events:none}
+.klapp svg *{pointer-events:visiblePainted}
+.vorn{position:absolute;inset:0;overflow:visible}.vorn *{pointer-events:none}
+.vorn .bedien,.vorn .bedien *{pointer-events:visiblePainted}
+.funkel,.funkel *,.fallend,.fallend *,.fensterlicht *,.augen *{pointer-events:none!important}
+.gehoben{opacity:.85}
+.rauch{opacity:0}.steigt{animation:steigen 1.8s ease-out}
+@keyframes steigen{0%{opacity:1;transform:translateY(0) scale(.6)}100%{opacity:0;transform:translateY(-90px) scale(1.4)}}
+.strahlen{opacity:0;transition:opacity 1s}.strahlen.leuchten{opacity:1;animation:drehen 10s linear infinite}
+@keyframes drehen{to{transform:rotate(360deg)}}
+.flattern .fluegel{transform-box:fill-box;transform-origin:50% 50%;animation:flattern .22s infinite alternate}
+@keyframes flattern{to{transform:scaleX(.35)}}
+.falter.fliegt{animation:fliegen 7s ease-in-out infinite alternate}.f1.fliegt{animation-duration:9s}.f2.fliegt{animation-duration:8s;animation-direction:alternate-reverse}.f3.fliegt{animation-duration:6s}
+@keyframes fliegen{0%{transform:translate(0,0)}25%{transform:translate(80px,-160px)}50%{transform:translate(180px,-60px)}75%{transform:translate(60px,-260px)}100%{transform:translate(220px,-200px)}}
+.f2.fliegt,.f3.fliegt{animation-name:fliegenL}
+@keyframes fliegenL{0%{transform:translate(0,0)}30%{transform:translate(-90px,-180px)}60%{transform:translate(-200px,-80px)}100%{transform:translate(-160px,-280px)}}
+.kaeferweg{transition:transform 1.5s ease-in-out}
+
+/* Auf dem drehenden Blatt ist das Bild flach (sonst verschwindet es beim Umblättern) */
+.blatt .bild{perspective:none}.blatt .kipp,.blatt .welt,.blatt .ebene{transform-style:flat;-webkit-transform-style:flat;transform:none!important;animation:none!important}.blatt .klapp{transform:none!important;animation:none!important;filter:none!important}
+/* Pop-up-Teile: stellen sich beim Umblättern auf */
+.pop{transform-box:fill-box;transform-origin:50% 100%;transform:scaleY(0)}
+.auf .pop{animation:aufstellen .7s cubic-bezier(.3,1.5,.6,1) forwards;animation-delay:var(--d,0s)}
+.statisch .pop{transform:none}
+@keyframes aufstellen{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+.tippbar{cursor:pointer}
+.funkel{animation:funkeln 1.6s infinite;pointer-events:none}
+@keyframes funkeln{0%,100%{opacity:.15}50%{opacity:1}}
+.weg{display:none}
+.blase{transform-box:fill-box;transform-origin:50% 100%;animation:blasein .35s cubic-bezier(.3,1.6,.6,1)}
+@keyframes blasein{0%{transform:scale(0)}100%{transform:scale(1)}}
+.arm-r{transform-box:fill-box;transform-origin:15% 5%}
+.winkt .arm-r{animation:winken .35s 6 alternate}
+.immerwinken .arm-r{animation:winken .4s infinite alternate}
+@keyframes winken{0%{transform:rotate(-105deg)}100%{transform:rotate(-140deg)}}
+.hopsen{animation:hopsen .45s 2}
+@keyframes hopsen{50%{transform:translateY(-26px)}}
+.schleichen{animation:schleichen .5s infinite}
+@keyframes schleichen{50%{transform:translateY(-8px)}}
+.wippen{animation:wippen 1.2s infinite alternate ease-in-out;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes wippen{0%{transform:rotate(-6deg)}100%{transform:rotate(6deg)}}
+.klappe{transform-box:fill-box;transition:transform .7s cubic-bezier(.4,1.4,.6,1)}
+.erscheint{transform-box:fill-box;transform-origin:50% 100%;transform:scale(0);transition:transform .5s cubic-bezier(.3,1.6,.6,1)}
+.erscheint.da{transform:scale(1)}
+.fall{animation:fallen linear infinite}
+@keyframes fallen{0%{transform:translate(0,-40px) rotate(0deg);opacity:0}10%{opacity:1}50%{transform:translate(30px,220px) rotate(160deg)}100%{transform:translate(-10px,480px) rotate(340deg);opacity:0}}
+.flieg{transition:transform .8s ease-out,opacity .8s}
+
+/* Siegelseite */
+.aufgabe{margin-bottom:18px}
+.aufgabe h3{margin:0 0 10px;font-size:23px}
+.zeile{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:21px}
+.zeile .satz{flex:1}
+.wahl{border:3px solid var(--tinte);background:#fff;border-radius:12px;padding:4px 10px;font-size:18px}
+.wahl.an{background:#ffe08a}
+.option{display:block;width:100%;text-align:left;border:3px solid var(--tinte);background:#fff;border-radius:14px;padding:8px 14px;margin:7px 0;font-size:21px}
+.option.an{background:#ffe08a}
+.vorrat{display:flex;flex-wrap:wrap;gap:8px;min-height:52px;padding:8px;border:3px dashed #b9a47e;border-radius:14px;margin-bottom:10px}
+.koerbe{display:flex;gap:10px}
+.korb{flex:1;min-height:150px;border:3px solid var(--tinte);border-radius:16px;background:#f3e7c9;padding:6px;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.korb .name{width:100%;text-align:center;font-weight:700;font-size:21px;padding-bottom:4px;border-bottom:2px solid #c9b48a}
+.chip{border:3px solid var(--tinte);background:#fff;border-radius:12px;padding:4px 10px;font-size:19px;touch-action:none}
+.chip.an{background:#ffe08a;outline:4px solid #f0b020}
+.chip.schwebt{position:fixed;z-index:99;pointer-events:none;box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.pruefen{margin-top:auto;align-self:center;font-size:24px;padding:10px 26px;background:#ffd34d}
+.meldung{min-height:30px;margin:10px 0 0;font-size:20px}
+.meldung .tipp{background:#fff3d0;border-left:6px solid #f0b020;padding:6px 10px;border-radius:8px;margin:5px 0}
+.wackeln{animation:wackeln .45s}
+@keyframes wackeln{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+.ablage.eins{min-height:50px;border:3px dashed #8a7458;border-radius:12px;background:#fffdf5;padding:3px;display:flex;align-items:center;flex-wrap:wrap}
+.paar,.schritt{display:flex;align-items:center;gap:10px;margin:7px 0}.paar .li{flex:1;font-size:21px}.paar .ablage,.schritt .ablage{flex:1.3}
+.schritt .nr{flex:0 0 38px;height:38px;border-radius:50%;background:#ffd34d;border:3px solid var(--tinte);display:flex;align-items:center;justify-content:center;font-weight:700}
+.lueckensatz{font-size:22px;line-height:2.4;margin:6px 0 10px}.ablage.luecke{display:inline-flex;min-width:120px;min-height:46px;vertical-align:middle;margin:0 3px}
+.bildwahl{display:block;width:100%;text-align:left;font-size:21px;padding:8px 12px;border:3px dashed #b9a47e;border-radius:14px;min-height:50px;background:#fff}.bildwahl.aktiv{border-style:solid;border-color:#f0b020;background:#fff8e0}
+.tippbanner{position:absolute;left:12px;right:12px;bottom:14px;background:rgba(255,250,235,.95);border:3px solid var(--tinte);border-radius:14px;padding:6px 10px;font-size:22px;text-align:center;pointer-events:none}
+.aufgabe.geschafft h3{color:var(--gruen)}.aufgabe.geschafft h3:after{content:" ✓"}.aufgabe.geschafft .inhalt{display:none}
+.knopf.nochmal{display:block;margin:12px auto 0;font-size:23px;padding:10px 22px;background:#9ad6f2}
+.siegelhaelfte{transition:transform 1s cubic-bezier(.5,-.3,.7,1),opacity 1s}
+
+/* Deckel, Urkunde, Navigation */
+.deckel{position:absolute;inset:0;border-radius:0 16px 16px 0;background:linear-gradient(90deg,#1d4a28,#2f6b3a 6%,#2a6034);color:#ffe9a8;display:flex;flex-direction:column;align-items:center;padding:7% 8%;text-align:center}
+.deckel h1{font-size:44px;margin:0 0 6px;line-height:1.15}
+.deckel .unter{font-size:21px;color:#f4e3b0}
+.deckel .rahmen{margin:5% 0;width:86%;aspect-ratio:1;border-radius:50%;overflow:hidden;border:8px solid #e8c766;box-shadow:inset 0 0 0 4px #1d4a28}
+.deckel .rahmen svg{width:100%;height:100%;display:block}
+.deckel .quelle{margin-top:auto;font-size:15px;color:#cfe0c2}
+.nav{position:absolute;bottom:-4px;z-index:30;width:78px;height:78px;border-radius:50%;border:4px solid var(--tinte);background:#ffd34d;font-size:36px;font-weight:700;box-shadow:0 4px 0 var(--tinte);display:flex;align-items:center;justify-content:center}
+#zurueck{left:-14px}#weiter{right:-14px}
+.nav.aus,#oeffnen.aus{display:none}
+#oeffnen{position:absolute;top:50%;left:25%;transform:translate(-50%,-50%);z-index:30;font-size:28px;padding:14px 30px;background:#ffd34d}
+.urkunde{position:absolute;inset:6%;border:6px double #c99a2e;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6%}
+.urkunde h2{font-size:38px;margin:0 0 14px;color:var(--gruen)}
+.urkunde p{font-size:23px;line-height:1.5;margin:8px 0}
+.urkunde .gross{font-size:60px}
+#fehler{position:fixed;left:0;right:0;top:0;z-index:999;background:#a8321f;color:#fff;padding:10px 16px;font-size:17px;display:none}
