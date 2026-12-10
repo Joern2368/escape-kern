@@ -19824,7 +19824,6 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
           s.updateMatrixWorld(true); const alle = sterne.concat([mond]);
           glitzer.forEach((k, i) => { const o = alle[i % alle.length], p0 = o.getWorldPosition(new T.Vector3()); popTween(zz, 700, p => { k.visible = true; k.position.set(p0.x + ((i * 7) % 5 - 2) * .3, p0.y + ((i * 3) % 5 - 2) * .3, p0.z + .3); k.scale.setScalar(Math.sin(p * Math.PI) * 1.2 + .05); k.rotation.z = p * 2; }, () => { k.visible = false; }, w + 200 + i * 180); }); };
         z.antippen.push({ o: himmel, fokus: 'himmel', tu: anTippen }); z.antippen.push({ o: mond, fokus: 'himmel', tu: anTippen }); }
-      /*PRUEF*/ { const tp = String(location.search || '').split('tippe=b9-')[1]; if(tp){ const n = parseInt(tp, 10), iv = setInterval(() => { if(POP.stand){ clearInterval(iv); popAntippenTun(z, z.antippen[n], null); } }, 20); } }
       /* ---------- Büsche, Pilze, Steine am Rand ---------- */
       popDeko(z, cfg, stell, [[-4.6, -2.6, 'busch'], [4.6, -1.6, 'busch'], [-4.6, 2.8, 'busch'], [4.4, 3.0, 'busch'], [-3.6, 2.6, 'pilz'], [-3.3, 2.9, 'pilz'], [3.7, -.2, 'stein'], [-.9, -5.2, 'busch'], [.2, 3.6, 'stein']]);
       void T;
