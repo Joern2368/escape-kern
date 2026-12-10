@@ -114,11 +114,13 @@ function sprechbar(t){
     return w+ende;
   }).join(' ').split('_').join(' ');
 }
+/* Vorlese-Stimme: Premium/Erweitert zuerst, natürliche Stimmen vor Spaßstimmen */
+function besteStimme(){ if(!('speechSynthesis' in window)) return null; const SPASS=['eddy','flo','grandma','grandpa','oma','opa','reed','rocko','sandy','shelley','albert','bad news','bahh','bells','boing','bubbles','cellos','good news','jester','organ','superstar','trinoids','whisper','wobble','zarvox','junior','ralph','kathy','fred']; const GUT=['petra','anna','helena','marlene','vicki','markus','yannick','viktor','martin']; let beste=null, bp=-1; speechSynthesis.getVoices().forEach(v=>{ const l=(v.lang||'').toLowerCase().split('_').join('-'); if(l.indexOf('de')!==0) return; const n=(v.name||'').toLowerCase(), u=(v.voiceURI||'').toLowerCase(); if(u.indexOf('eloquence')>=0 || u.indexOf('novelty')>=0 || SPASS.some(s=>n.indexOf(s)===0)) return; let p=0; if(u.indexOf('premium')>=0 || n.indexOf('premium')>=0) p+=100; else if(u.indexOf('enhanced')>=0 || n.indexOf('erweitert')>=0 || n.indexOf('enhanced')>=0) p+=50; const g=GUT.findIndex(x=>n.indexOf(x)===0); if(g>=0) p+=20-g; if(l==='de-de') p+=5; if(v.localService) p+=1; if(p>bp){ bp=p; beste=v; } }); return beste; }
 function sprich(text){
   if(!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(sprechbar(text)); u.lang='de-DE'; u.rate=0.9;
-  const v=speechSynthesis.getVoices().find(x=>x.lang && x.lang.toLowerCase().startsWith('de')); if(v) u.voice=v;
+  const v=besteStimme(); if(v) u.voice=v;
   speechSynthesis.speak(u);
 }
 /* Vorlesen: sprechender Kopf, damit es nicht wie der Ton-Knopf (🔊/🔇) oben aussieht */
