@@ -18340,6 +18340,206 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
     } };
 })();
 
+/* Papier-Bühne: Steppe (Grasland, Tundra, Eiszeit)
+   Weite, offene Graslandschaft ohne Gebäude: hohes Gras, Büsche, knorrige Bäume, große Findlinge,
+   ein Bach mit flachem Ufer und Steinen quer durch die Mitte, Spuren im Boden (Mammut und Menschen),
+   hinten flache Hügel, eine ferne Herde und Schneeberge mit Gletscher.
+   Sommer goldgrün, Herbst gelb-braun, Frühling grün mit Blumen, Winter Schnee mit Tundra-Büscheln (Eiszeit).
+   Antippen: Gras (wogt im Wind), Bach (Fisch springt, über z.see), Busch mit Vögeln (Vogelschwarm fliegt auf),
+   großer Findling (ein Murmeltier schaut oben hervor), Wolken (ziehen weiter), knorrige Bäume (wackeln wie alle Bäume). */
+(function(){
+  POP_BUEHNEN.steppe = {
+    titel: 'Steppe: weite, offene Graslandschaft mit hohem Gras, Büschen, knorrigen Bäumen, großen Findlingen, Bach mit flachem Ufer und Steinen, Spuren im Boden, hinten Hügel und Schneeberge mit Gletscher, viel Platz für große Tiere (passt auch für Tundra, Eiszeit, Grasland, Jagd in der Steinzeit, Wanderung der Nomaden)',
+    plaetze: { 1: 'vorn links', 2: 'vorn rechts', 3: 'Mitte vorn', 4: 'am Bachufer (zum Fischen)', 5: 'im Bach (für Fische, Enten und Boote)', 6: 'am großen Findling', 7: 'hinten links hinter dem Bach (für große Tiere)', 8: 'hinten rechts hinter dem Bach (für große Tiere)', 9: 'unter dem knorrigen Baum', 10: 'im hohen Gras' },
+    bauen(z, cfg){ const T = POP.T, s = z.szene, j = jz(cfg), jzt = cfg.jahreszeit || 'sommer', winter = !!j.schnee, herbst = jzt === 'herbst', fruehling = jzt === 'fruehling', nacht = cfg.zeit === 'nacht', abend = cfg.zeit === 'abend';
+      const stell = (k, x, zz, dreh) => { k.position.set(x, 0, zz); if(dreh) k.rotation.y = dreh; s.add(k); z.aufsteller.push(k); return k; };
+      const P = (n, x, zz, y, wasser) => { z.plaetze[n] = { x, z: zz, y: y || 0, wasser: !!wasser }; };
+      const schnee = '#f6f9fc';
+      /* Farben je Jahreszeit */
+      const F = { sommer: { boden: '#b3ae4e', b2: '#c7bd5c', b3: '#97a044', halm: ['#d9c35e', '#b8b24a', '#9aa844', '#e2cf74'], busch: ['#6f8a3a', '#86a046', '#5e7a30'], huegel: ['#8f9a48', '#a5a650', '#bdb560'], ufer: '#c8b07a' },
+        herbst: { boden: '#b8935a', b2: '#caa466', b3: '#a07a46', halm: ['#d8a85a', '#c08a44', '#e4bc6a', '#a8743a'], busch: ['#a8582e', '#c8803a', '#8a5a2e'], huegel: ['#9a7448', '#ae8852', '#c29c60'], ufer: '#b89868' },
+        fruehling: { boden: '#8fae4c', b2: '#a2bc58', b3: '#7a9c40', halm: ['#8ec04e', '#a6cc5a', '#74a83e', '#b8d46a'], busch: ['#5e9a3c', '#74ae48', '#4f8a34'], huegel: ['#6f9a40', '#84ac4a', '#9abc56'], ufer: '#c4ae7c' },
+        winter: { boden: '#f3f6fa', b2: '#e6edf5', b3: '#dfe7ef', halm: ['#c8b48a', '#b09a70', '#d8c8a0', '#a08a66'], busch: ['#7a5e46', '#8a6e52', '#6a5040'], huegel: ['#dfe7ef', '#e9eff5', '#f3f6fa'], ufer: '#e4ebf2' } }[winter ? 'winter' : herbst ? 'herbst' : fruehling ? 'fruehling' : 'sommer'];
+      const korn = g => { g.fillStyle = g.createPattern(POP.korn, 'repeat'); g.globalCompositeOperation = 'source-atop'; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.globalCompositeOperation = 'source-over'; };
+
+      /* Plätze */
+      P(1, -1.55, 1.9); P(2, 1.55, 1.95); P(3, -.05, 1.3); P(4, -1.0, -1.25); P(5, .9, -2.5, 0, true); P(6, 1.85, -.55); P(7, -1.75, -3.75); P(8, 1.8, -3.75); P(9, -2.35, .35); P(10, 1.0, .35);
+
+      popBoden(z, cfg); popHimmel(z, cfg);
+
+      /* Boden der Steppe (liegend, 28 x 19,5 m): Grundfarbe, Flecken, kurze Halme, Steinchen; im Winter Schnee mit Tundra-Büscheln */
+      { const X0 = -14, X1 = 14, Z0 = -12.5, Z1 = 7, W0 = 1024, H0 = Math.round(1024 * (Z1 - Z0) / (X1 - X0));
+        const boden = popKarte(Z1 - Z0, W0, H0, (g, W, H) => { g.fillStyle = F.boden; g.fillRect(0, 0, W, H);
+          for(let i = 0; i < 140; i++) PM.el(g, Math.random() * W, Math.random() * H, 20 + Math.random() * 50, 8 + Math.random() * 16, i % 2 ? F.b2 : F.b3);
+          if(winter){ for(let i = 0; i < 110; i++){ const x = Math.random() * W, y = Math.random() * H; PM.el(g, x, y, 7 + Math.random() * 8, 4 + Math.random() * 3, i % 3 ? '#b8ac88' : '#9c9478'); for(let n = 0; n < 3; n++) PM.li(g, [[x - 4 + n * 4, y], [x - 6 + n * 6, y - 7]], '#a8946c', 3); } }
+          else { for(let i = 0; i < 520; i++){ const x = Math.random() * W, y = Math.random() * H, f = F.halm[i % F.halm.length]; PM.li(g, [[x - 3, y - 6], [x, y], [x + 3, y - 6]], f, 3); }
+            for(let i = 0; i < 40; i++) PM.kr(g, Math.random() * W, Math.random() * H, 3, '#a8a49a'); }
+          korn(g); }, { liegend: true, rand: 0 });
+        boden.position.set((X0 + X1) / 2, .004, (Z0 + Z1) / 2); s.add(boden);
+        /* ferne Ebene hinter den Bergen (gleiche Farbe wie die Steppe, sonst schaut grüne Wiese zwischen den Spitzen hervor) */
+        const fern = popKarte(32, 128, 64, (g, W, H) => { g.fillStyle = F.b2; g.fillRect(0, 0, W, H); }, { liegend: true, rand: 0, flach: true }); fern.position.set(0, .003, -28.4); s.add(fern); }
+
+      /* Schneeberge mit Gletscher (ganz hinten) */
+      const berge = popKarte(5.0, 1024, 233, (g, W, H) => { const f = nacht ? '#4a5478' : '#8a9ab8', fs = nacht ? '#5c668c' : '#9eadc6', fd = nacht ? '#3e4868' : '#7a8aa8', sn = nacht ? '#c8d0e4' : '#f4f7fb';
+        const spitzen = [[.03, .4, .1], [.15, .2, .11], [.26, .42, .09], [.36, .1, .12], [.47, .17, .1], [.58, .06, .12], [.7, .32, .1], [.8, .14, .11], [.92, .38, .1], [1.0, .26, .08]];
+        spitzen.forEach((b, i) => { const x = b[0] * W, y = b[1] * H, br = b[2] * W; PM.po(g, [[x - br, H], [x, y], [x + br, H]], i % 2 ? f : fs); PM.po(g, [[x, y], [x + br, H], [x + br * .25, H]], 'rgba(0,0,0,.08)');
+          PM.po(g, [[x - br * .3, y + (H - y) * .3], [x, y], [x + br * .3, y + (H - y) * .3], [x + br * .12, y + (H - y) * .22], [x - br * .04, y + (H - y) * .34], [x - br * .16, y + (H - y) * .24]], sn); });
+        /* Vorberge: niedriger Streifen unten */
+        g.fillStyle = fd; g.beginPath(); g.moveTo(0, H); for(let x = 0; x <= W; x += 8) g.lineTo(x, H * (.62 + Math.sin(x / W * Math.PI * 7) * .05 + Math.sin(x / 23) * .01)); g.lineTo(W, H); g.closePath(); g.fill();
+        /* Gletscher: Eiszunge aus dem Sattel zwischen den hohen Spitzen, unten mit runder Stirn */
+        const gx = .47 * W, gl = nacht ? '#b0c0dc' : '#d6eaf8', gb = nacht ? '#8a9ac0' : '#9cc6e6';
+        g.fillStyle = gl; g.beginPath(); g.moveTo(gx - 50, H * .3); g.quadraticCurveTo(gx, H * .24, gx + 52, H * .3); g.quadraticCurveTo(gx + 46, H * .4, gx + 42, H * .52); g.quadraticCurveTo(gx + 36, H * .7, gx + 22, H * .82);
+        g.quadraticCurveTo(gx, H * .9, gx - 22, H * .82); g.quadraticCurveTo(gx - 36, H * .7, gx - 42, H * .52); g.quadraticCurveTo(gx - 46, H * .4, gx - 50, H * .3); g.fill();
+        for(let i = 0; i < 4; i++) PM.bo(g, gx, H * (.22 + i * .14), 34 - i * 4, Math.PI * .28, Math.PI * .72, gb, 4);
+        PM.li(g, [[gx - 50, H * .34], [gx - 40, H * .56], [gx - 24, H * .8]], 'rgba(100,106,120,.6)', 5); PM.li(g, [[gx + 52, H * .34], [gx + 40, H * .56], [gx + 24, H * .8]], 'rgba(100,106,120,.6)', 5);
+        PM.el(g, gx, H * .86, 20, 5, gb); }, { ohneSchatten: true, rand: 0 });
+      berge.position.set(0, 0, -12.4); s.add(berge); z.aufsteller.push(berge);
+
+      /* flache, weite Hügel (eigene Farben je Jahreszeit) */
+      [[-11, F.huegel[0], 1.9, 0], [-9.8, F.huegel[1], 1.5, 1], [-8.6, F.huegel[2], 1.1, 2]].forEach(h => { const k = popKarte(h[2] + .3, 1024, 120, (g, W, H) => {
+          g.fillStyle = h[1]; g.beginPath(); g.moveTo(0, H); for(let x = 0; x <= W; x += 8) g.lineTo(x, H * .3 + Math.sin(x / W * Math.PI * (2 + h[3]) + h[3] * 1.7) * H * .2 + Math.sin(x / 40) * 2); g.lineTo(W, H); g.closePath(); g.fill(); }, { ohneSchatten: true, rand: 0 });
+        k.scale.x = 1.15; k.position.set(0, 0, h[0]); s.add(k); z.aufsteller.push(k); });
+
+      /* ferne Herde auf Wanderung (klein, hinten auf der Ebene) */
+      stell(popKarte(.6, 440, 110, (g, W, H) => { const f = winter ? '#6a5040' : '#5a3e2a', f2 = winter ? '#8a6e52' : '#7a5636';
+        [[50, 0, 1], [140, 6, -1], [235, -2, 1], [320, 4, 1], [400, 0, -1]].forEach((t, i) => { const x = t[0], y = H - 30 + t[1], d = t[2];
+          PM.li(g, [[x - 20, y - 8], [x - 22, y + 24]], f, 7); PM.li(g, [[x + 20, y - 8], [x + 22, y + 24]], f, 7); PM.el(g, x, y - 16, 34, 18, i % 2 ? f2 : f);
+          PM.li(g, [[x + d * 26, y - 22], [x + d * 40, y - 46]], i % 2 ? f2 : f, 14); PM.el(g, x + d * 46, y - 48, 13, 9, i % 2 ? f2 : f, d * .5); PM.li(g, [[x + d * 22, y - 30], [x + d * 36, y - 54]], '#3a2818', 5); PM.li(g, [[x - d * 32, y - 20], [x - d * 40, y + 6]], '#3a2818', 5);
+          if(winter) PM.el(g, x, y - 32, 22, 5, schnee); }); }, { rand: 3 }), -2.4, -7.0);
+
+      /* Bäume: hinten ein paar Nadelbäume (Standard), dazu knorrige Bäume (wackeln beim Antippen wie alle Bäume) */
+      popBaeume(z, cfg, [[-5.6, -6.6, 2.6, 't'], [-6.6, -4.9, 3.0, 't'], [5.8, -6.8, 2.8, 't'], [6.8, -4.6, 2.4, 't']], stell);
+      const knorrig = (h, x, zz, sp) => { const laub = j.laub, k = popKarte(h, 420, 480, (g, W, H) => { const r = '#6a4a30', r2 = '#7e5a3a', m = W / 2;
+          const stamm = [[m + 10 * sp, H - 6], [m - 18 * sp, H * .8], [m + 14 * sp, H * .62], [m - 6 * sp, H * .46], [m + 8 * sp, H * .36]];
+          for(let i = 0; i < stamm.length - 1; i++) PM.li(g, [stamm[i], stamm[i + 1]], r, 38 - i * 6);
+          PM.li(g, [[m - 30, H - 8], [m + 46, H - 8]], r, 16); PM.li(g, [[m - 4 * sp, H * .7], [m - 6 * sp, H * .52]], r2, 6);
+          const aeste = [[[m - 6 * sp, H * .48], [m - 90 * sp, H * .38], [m - 150 * sp, H * .3]], [[m + 4 * sp, H * .42], [m + 90 * sp, H * .32], [m + 160 * sp, H * .26]], [[m + 6 * sp, H * .38], [m - 20 * sp, H * .2], [m + 10 * sp, H * .1]], [[m - 60 * sp, H * .35], [m - 80 * sp, H * .2]]];
+          aeste.forEach((a, i) => PM.li(g, a, r, 14 - i * 2));
+          PM.el(g, m - 2 * sp, H * .66, 8, 12, '#3a2818');
+          if(!laub){ aeste.forEach(a => { const e = a[a.length - 1]; PM.li(g, [e, [e[0] + 20, e[1] - 22]], r, 6); PM.el(g, e[0], e[1] - 6, 26, 7, schnee); }); PM.el(g, m - 70 * sp, H * .36, 40, 7, schnee); return; }
+          /* wolkige Kronen-Ballen an den knorrigen Ästen */
+          [[m - 140 * sp, H * .27, 66], [m + 150 * sp, H * .22, 70], [m + 10 * sp, H * .09, 62], [m - 70 * sp, H * .18, 56], [m + 70 * sp, H * .14, 54]].forEach((b, i) => {
+            PM.el(g, b[0], b[1] + 8, b[2] * 1.05, b[2] * .7, popDunkler(laub[(i + 3) % laub.length], .12));
+            for(let n = 0; n < 9; n++){ const w = n / 9 * Math.PI * 2 + i, rr = n % 2 ? b[2] * .55 : b[2] * .25; PM.kr(g, b[0] + Math.cos(w) * rr * 1.2, b[1] - b[2] * .12 + Math.sin(w) * rr * .7, b[2] * .42, laub[(n + i) % laub.length]); } });
+          if(fruehling) for(let n = 0; n < 10; n++) PM.kr(g, 60 + Math.random() * (W - 120), H * .08 + Math.random() * H * .22, 6, '#f8f0c0'); });
+        stell(k, x, zz, -x * .03); z.baeume.push(k); return k; };
+      knorrig(3.1, -3.25, -.4, 1); knorrig(2.5, 3.9, -5.3, -1); knorrig(2.1, -4.4, -6.2, -1);
+
+      /* Bach mit flachem Ufer (liegend, 16 x 5 m) */
+      const LAUF = [[-9, -3.6, .62], [-5.5, -2.9, .64], [-2.8, -2.3, .7], [-1.0, -2.45, .8], [.6, -2.55, .85], [2.2, -2.3, .75], [4.0, -2.6, .66], [6.2, -3.3, .62], [9, -3.8, .6]];
+      const proben = []; for(let i = 0; i < LAUF.length - 1; i++){ const a = LAUF[i], b = LAUF[i + 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .05); for(let k = 0; k < n; k++){ const t = k / n; proben.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); } }
+      const wasser = winter ? ['#7d9cb0', '#6a8ba2', '#93b2c4'] : ['#4a9cd2', '#3a88c0', '#6ab6e4'], uferD = winter ? '#cfd9e4' : popDunkler(F.ufer, .12);
+      { const X0 = -8, X1 = 8, Z0 = -5, Z1 = 0, m = 1024 / (X1 - X0);
+        const bach = popKarte(Z1 - Z0, 1024, Math.round(1024 * (Z1 - Z0) / (X1 - X0)), (g, W, H) => { const px = x => (x - X0) * m, py = zz => (zz - Z0) * m;
+          proben.forEach(p => PM.kr(g, px(p[0]), py(p[1]), (p[2] + .26) * m, F.ufer));
+          proben.forEach(p => PM.kr(g, px(p[0]), py(p[1]), (p[2] + .1) * m, uferD));
+          if(winter) proben.forEach(p => PM.kr(g, px(p[0]), py(p[1]), p[2] * m, '#eef5fa'));
+          proben.forEach(p => PM.kr(g, px(p[0]), py(p[1]), (winter ? p[2] - .2 : p[2]) * m, wasser[0]));
+          proben.forEach((p, i) => { if(i % 3 === 0) PM.kr(g, px(p[0]), py(p[1]), p[2] * .42 * m, wasser[1]); });
+          /* Kiesel am flachen Ufer */
+          proben.forEach((p, i) => { if(i % 5) return; [-1, 1].forEach(sg => { const d = p[2] + .05 + ((i * 7) % 10) / 100; PM.el(g, px(p[0] + ((i * 13) % 7 - 3) * .03), py(p[1] + sg * d), 5, 4, (i % 2) ? '#a8a49a' : '#8e8a82'); }); });
+          if(winter) for(let i = 0; i < proben.length; i += 30){ const p = proben[i]; PM.el(g, px(p[0]), py(p[1] + (i % 60 ? .45 : -.45) * p[2]), 16, 6, '#f4f9fc'); }
+          for(let i = 0; i < proben.length; i += 16){ const p = proben[i], v = ((i * 37) % 100) / 100 - .5, x = px(p[0] + v * .3), y = py(p[1] + v * p[2]); PM.li(g, [[x - 14, y], [x - 5, y - 5], [x + 5, y], [x + 14, y - 5]], winter ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.6)', 3); }
+          korn(g); }, { liegend: true, rand: 0 });
+        bach.position.set((X0 + X1) / 2, .012, (Z0 + Z1) / 2); s.add(bach); }
+      /* unsichtbare Trefferflächen auf dem Wasser: Antippen lässt den Fisch springen */
+      { const treffer = new T.Group(), unsicht = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });
+        for(let i = 0; i < LAUF.length - 1; i++){ const a = LAUF[i], b = LAUF[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
+          const me = new T.Mesh(new T.PlaneGeometry(L + .2, (a[2] + b[2])), unsicht); me.rotation.order = 'YXZ'; me.rotation.x = -Math.PI / 2; me.rotation.y = Math.atan2(-dz, dx); me.position.set((a[0] + b[0]) / 2, .02, (a[1] + b[1]) / 2); treffer.add(me); }
+        s.add(treffer); z.seeKarte = treffer; z.see = { x: .3, z: -2.5, rx: .9, rz: .5 }; z.wasserY = .012; }
+      /* Trittsteine im Bach (mit Schaum) */
+      [[-1.7, -2.4, .22], [-.6, -2.75, .26], [2.6, -2.4, .24], [3.3, -2.6, .2], [-2.7, -2.4, .24]].forEach(st => { const k = stell(popKarte(st[2], 200, 130, (g, W, H) => { PM.el(g, W / 2, H - 14, 86, 14, winter ? 'rgba(240,246,250,.9)' : 'rgba(255,255,255,.85)');
+          PM.po(g, [[18, H - 14], [32, 44], [82, 16], [150, 26], [W - 18, 70], [W - 14, H - 14]], '#8d8a84'); PM.po(g, [[32, 44], [82, 16], [150, 26], [110, 58], [52, 64]], '#aeaba4'); if(winter) PM.el(g, 92, 24, 60, 12, schnee); }), st[0], st[1]); k.position.y = -.04; });
+
+      /* Spuren im Boden: große runde Mammut-Tapsen und kleine Fußspuren von Menschen (liegend) */
+      { const sp = popKarte(1.4, 560, 220, (g, W, H) => { const f = winter ? 'rgba(120,150,190,.45)' : 'rgba(80,60,30,.32)', f2 = winter ? 'rgba(150,175,210,.4)' : 'rgba(80,60,30,.26)';
+          for(let i = 0; i < 7; i++){ const x = 40 + i * 74, y = 70 + Math.sin(i * .9) * 16 + (i % 2) * 34; PM.el(g, x, y, 22, 19, f); for(let n = 0; n < 4; n++) PM.kr(g, x - 15 + n * 10, y - 20 + Math.abs(n - 1.5) * 3, 4, f); }
+          for(let i = 0; i < 12; i++){ const x = 24 + i * 44, y = 168 + (i % 2) * 22 + Math.sin(i * .5) * 8; PM.el(g, x, y, 10, 6, f2, .1); for(let n = 0; n < 4; n++) PM.kr(g, x + 13, y - 6 + n * 4, 3, f2); } }, { liegend: true, rand: 0 });
+        sp.position.set(.45, .018, .95); sp.rotation.y = .42; s.add(sp); }
+
+      /* Findlinge (große Felsbrocken) hinten und an den Seiten */
+      const findling = (h, cw, ch, x, zz, art) => stell(popKarte(h, cw, ch, (g, W, H) => { const f = art ? '#9a948a' : '#a8a296', d = popDunkler(f, .14), l = popHeller(f, .14);
+          PM.po(g, [[8, H - 4], [10, H * .45], [W * .22, H * .14], [W * .5, 8], [W * .8, H * .12], [W - 8, H * .42], [W - 6, H - 4]], f);
+          PM.po(g, [[W * .22, H * .14], [W * .5, 8], [W * .8, H * .12], [W * .62, H * .36], [W * .3, H * .38]], l); PM.po(g, [[W * .7, H * .5], [W - 8, H * .42], [W - 6, H - 4], [W * .66, H - 4]], d);
+          PM.li(g, [[W * .35, H * .5], [W * .42, H * .7], [W * .38, H * .9]], d, 5);
+          for(let i = 0; i < 6; i++) PM.kr(g, W * (.2 + i * .12), H * (.55 + (i % 3) * .1), 6 + (i % 2) * 4, i % 2 ? '#c8c060' : '#a8b85a');
+          if(winter) PM.po(g, [[W * .16, H * .2], [W * .5, 4], [W * .84, H * .16], [W * .7, H * .24], [W * .5, H * .18], [W * .3, H * .26]], schnee);
+          else PM.el(g, W * .5, H - 8, W * .4, 8, '#6f8a3a'); }), x, zz);
+      findling(1.5, 300, 240, -3.4, -4.3, 1); findling(1.0, 240, 180, 3.7, -4.7, 0); findling(.8, 220, 160, -.4, -5.6, 1); findling(.7, 200, 150, 4.4, -1.6, 0);
+
+      /* Der große Findling mit Murmeltier (antippbar: Murmeltier schaut oben hervor) */
+      const fGr = new T.Group(); fGr.position.set(2.85, 0, -1.05); s.add(fGr); z.aufsteller.push(fGr);
+      const fStein = popKarte(1.35, 340, 260, (g, W, H) => { const f = '#a39c90', d = popDunkler(f, .16), l = popHeller(f, .16);
+        PM.po(g, [[6, H - 4], [12, H * .5], [W * .16, H * .2], [W * .36, H * .06], [W * .62, H * .05], [W * .84, H * .16], [W - 10, H * .48], [W - 6, H - 4]], f);
+        PM.po(g, [[W * .16, H * .2], [W * .36, H * .06], [W * .62, H * .05], [W * .84, H * .16], [W * .6, H * .32], [W * .3, H * .34]], l);
+        PM.po(g, [[W * .72, H * .45], [W - 10, H * .48], [W - 6, H - 4], [W * .7, H - 4]], d); PM.li(g, [[W * .3, H * .44], [W * .38, H * .66], [W * .32, H * .92]], d, 6); PM.li(g, [[W * .55, H * .5], [W * .6, H * .7]], d, 5);
+        for(let i = 0; i < 9; i++) PM.kr(g, W * (.14 + i * .085), H * (.56 + (i % 3) * .11), 7 + (i % 2) * 5, i % 3 ? '#c8c060' : '#e0a848');
+        if(winter) PM.po(g, [[W * .12, H * .24], [W * .36, H * .04], [W * .62, H * .03], [W * .88, H * .18], [W * .72, H * .2], [W * .5, H * .14], [W * .3, H * .2]], schnee);
+        else for(let i = 0; i < 6; i++) PM.li(g, [[W * .1 + i * 16, H - 4], [W * .1 + i * 16 + (i % 2 ? 6 : -6), H - 30 - (i % 3) * 10]], F.halm[i % F.halm.length], 5); }, { rand: 5 });
+      fGr.add(fStein);
+      const tier = popKarte(.5, 160, 200, (g, W, H) => { const f = '#9a6a3e', d = '#7a5030', b = '#d8b888';
+        PM.el(g, W / 2, H * .68, 50, 66, f); PM.el(g, W / 2, H * .72, 30, 46, b); PM.kr(g, W / 2, H * .3, 44, f);
+        PM.kr(g, W / 2 - 34, H * .14, 12, d); PM.kr(g, W / 2 + 34, H * .14, 12, d); PM.el(g, W / 2, H * .38, 22, 16, b);
+        PM.kr(g, W / 2 - 16, H * .26, 7, '#2a1c14'); PM.kr(g, W / 2 + 16, H * .26, 7, '#2a1c14'); PM.kr(g, W / 2 - 14, H * .24, 2.5, '#fff'); PM.kr(g, W / 2 + 18, H * .24, 2.5, '#fff');
+        PM.el(g, W / 2, H * .35, 8, 6, '#4a2a1a'); PM.rr(g, W / 2 - 6, H * .4, 5, 8, 2, '#fff'); PM.rr(g, W / 2 + 1, H * .4, 5, 8, 2, '#fff');
+        PM.el(g, W / 2 - 22, H * .52, 9, 14, d, .4); PM.el(g, W / 2 + 22, H * .52, 9, 14, d, -.4); }, { rand: 4 });
+      tier.position.set(-.05, .72, -.12); tier.visible = false; fGr.add(tier);
+      z.antippen.push({ o: fGr, tu: (zz, w) => { popTween(zz, 3200, p => { tier.visible = true; const q = p < .25 ? p / .25 : p > .8 ? (1 - p) / .2 : 1, sq = q * q * (3 - 2 * q);
+          tier.position.y = .72 + sq * .5; tier.position.x = -.05 + (p > .4 && p < .7 ? Math.sin((p - .4) / .3 * Math.PI * 2) * .04 : 0); tier.rotation.z = p > .45 && p < .75 ? Math.sin((p - .45) / .3 * Math.PI * 4) * .08 : 0; },
+        () => { tier.visible = false; tier.position.set(-.05, .72, -.12); tier.rotation.z = 0; }, w); } });
+
+      /* Büsche der Steppe (eigene Farben je Jahreszeit) */
+      const busch = (h, x, zz) => stell(popKarte(h, 300, 180, (g, W, H) => {
+          if(winter){ for(let i = 0; i < 9; i++) PM.li(g, [[W / 2 + (i - 4) * 8, H - 6], [W / 2 + (i - 4) * 30, H * .2 + Math.abs(i - 4) * 12]], F.busch[i % 3], 6); for(let i = 0; i < 5; i++) PM.el(g, W * (.2 + i * .15), H * .32 + Math.abs(i - 2) * 10, 30, 9, schnee); PM.el(g, W / 2, H - 8, W * .42, 10, schnee); return; }
+          [[7, .72, .26, .17], [5, .48, .2, .25], [3, .3, .14, .34]].forEach((reihe, ri) => { for(let n = 0; n < reihe[0]; n++) PM.kr(g, W * (reihe[3] + (1 - 2 * reihe[3]) * n / (reihe[0] - 1)), H * reihe[1], H * reihe[2], F.busch[(n + ri) % 3]); });
+          for(let n = 0; n < 8; n++) PM.kr(g, W * (.22 + .56 * ((n * 37) % 100) / 100), H * (.35 + ((n * 23) % 40) / 100), 7, herbst ? '#e8862a' : fruehling ? '#ffffff' : '#d8503a'); }), x, zz);
+      busch(.8, -3.9, .9); busch(.7, 3.25, .55); busch(.75, -2.2, -4.0); busch(.85, 3.4, -3.6); busch(.6, -.1, -4.7); busch(.7, -4.5, -1.7);
+
+      /* Busch mit Vogelschwarm (antippbar: die Vögel fliegen auf, drehen eine Runde und landen wieder) */
+      const vG = new T.Group(); vG.position.set(.05, 0, -3.5); s.add(vG); z.aufsteller.push(vG);
+      const vBusch = popKarte(.62, 280, 170, (g, W, H) => { const fb = F.busch;
+        if(winter){ for(let i = 0; i < 8; i++) PM.li(g, [[W / 2 + (i - 3.5) * 8, H - 6], [W / 2 + (i - 3.5) * 30, H * .25 + Math.abs(i - 3.5) * 10]], fb[i % 3], 6); for(let i = 0; i < 4; i++) PM.el(g, W * (.24 + i * .17), H * .34, 26, 8, schnee); return; }
+        for(let n = 0; n < 8; n++) PM.kr(g, W * (.2 + .6 * n / 7), H * .62 - Math.sin(n / 7 * Math.PI) * H * .22, H * .3, fb[(n + 1) % 3]); });
+      vG.add(vBusch);
+      const vogelF = winter ? ['#5a5e6a', '#7a6a5a'] : ['#6a4a30', '#8a5a34'];
+      const voegel = [[-.4, .5], [-.18, .6], [.05, .62], [.28, .58], [.46, .48], [-.05, .42]].map((v, i) => { const k = popKarte(.2, 120, 100, (g, W, H) => { const f = vogelF[i % 2];
+          PM.el(g, W / 2, H * .6, 34, 24, f); PM.kr(g, W / 2 + 30, H * .38, 18, f); PM.po(g, [[W / 2 + 46, H * .36], [W - 4, H * .42], [W / 2 + 46, H * .46]], '#f2b22a');
+          PM.kr(g, W / 2 + 34, H * .34, 4, '#fff'); PM.kr(g, W / 2 + 35, H * .34, 2, '#111'); PM.el(g, W / 2 - 4, H * .56, 22, 12, popHeller(f, .25), -.3); PM.po(g, [[W / 2 - 30, H * .56], [6, H * .4], [12, H * .7]], f);
+          PM.el(g, W / 2 + 6, H * .74, 16, 8, '#e8d8b0'); }, { mitte: true, ohneSchatten: true, rand: 3 });
+        k.position.set(v[0], v[1], .06 + i * .01); vG.add(k); k.userData.start = k.position.clone(); return k; });
+      z.antippen.push({ o: vG, fokus: 'gesamt', tu: (zz, w) => { voegel.forEach((k, i) => { const st = k.userData.start, ph = i * 1.05, r = .9 + (i % 3) * .35;
+          popTween(zz, 4200, p => { const a = Math.sin(p * Math.PI), u = p * Math.PI * 2 + ph; k.position.set(st.x + Math.sin(u) * r * a + (Math.sin(ph) * .5) * a, st.y + a * (2.2 + (i % 2) * .4), st.z + (1 - Math.cos(u)) * .4 * a);
+            k.scale.set(Math.cos(u) < 0 && a > .2 ? -1 : 1, a > .1 ? .55 + Math.abs(Math.sin(p * 60 + i)) * .45 : 1, 1); },
+          () => { k.position.copy(st); k.scale.set(1, 1, 1); }, w + i * 90); }); } });
+
+      /* hohes Gras (antippbar: alles Gras wogt im Wind, dazu ein Windstoß) */
+      const graeser = [];
+      const gras = (h, x, zz) => { const k = stell(popKarte(h, 240, 280, (g, W, H) => { const fs = F.halm;
+          for(let i = 0; i < 16; i++){ const x0 = W / 2 + (i - 7.5) * 7, top = 14 + (i % 4) * 22, x1 = W / 2 + (i - 7.5) * 13 + (i % 2 ? 10 : -10); PM.li(g, [[x0, H - 6], [(x0 + x1) / 2, H * .5], [x1, top]], fs[i % fs.length], 6);
+            if(i % 3 === 1){ PM.el(g, x1, top + 10, 6, 16, winter ? '#d8c8a0' : herbst ? '#e8c070' : '#e8d890', (i - 7.5) * .06); } }
+          if(winter) PM.el(g, W / 2, H - 10, W * .32, 12, schnee); else if(fruehling) [[W * .3, H * .5], [W * .62, H * .42]].forEach(p => PM.kr(g, p[0], p[1], 8, '#ffffff')); }, { rand: 4 }), x, zz);
+        graeser.push(k); return k; };
+      [[1.05, -2.95, 1.3], [.95, .35, .05], [.9, 1.6, .02], [.8, -.35, -.1], [.7, -3.35, 1.5], [.6, 2.6, 2.45], [.55, -2.65, 2.3], [.9, -3.1, -3.7], [1.0, -.6, -4.4], [.9, 2.9, -3.6], [.8, 2.2, -4.6], [.85, -1.1, -4.9], [.8, 1.0, -5.2], [.7, -2.4, -1.2], [.7, 3.6, -.2], [.6, -4.0, -3.0]].forEach(g0 => gras(g0[0], g0[1], g0[2]));
+      const wogen = (zz, w) => { graeser.forEach((k, i) => { const b = popBasis(k); popTween(zz, 2600, p => { k.rotation.z = b.rz - Math.sin(p * Math.PI) * (.16 + Math.sin(p * Math.PI * 6 - k.position.x * .9) * .09); }, () => { k.rotation.z = b.rz; }, w + (k.position.x + 5) * 40); });
+        if(POP_AKTION.wind) POP_AKTION.wind(zz, null, w); };
+      graeser.forEach(k => z.antippen.push({ o: k, fokus: 'gesamt', tu: wogen }));
+
+      /* kleine Steine und Frühlings- oder Sommerblumen */
+      [[-2.0, 1.05, .24], [2.2, 1.35, .2], [-.25, -1.32, .2], [1.45, -1.38, .18], [-2.9, -1.3, .28], [-1.9, -3.4, .26], [.3, -3.65, .2]].forEach(p => stell(popStein(p[2]), p[0], p[1]));
+      if(!winter && !herbst) popDeko(z, cfg, stell, [[-.9, 2.55, 'blume'], [.7, 2.75, 'blume'], [-2.7, 1.6, 'blume'], [2.6, 1.0, 'blume'], [-3.6, -.4, 'blume'], [3.0, -.6, 'blume']]);
+
+      /* Wolken (antippbar: ziehen weiter, neue kommen von links) */
+      const wolkeF = nacht ? ['#5a6488', '#6a7498'] : abend ? ['#f4d0c0', '#ffe0d0'] : winter ? ['#eef2f6', '#ffffff'] : ['#ffffff', '#f4f8fc'];
+      const wolken = [[-3.0, 5.5, -10.6, 1.4], [1.4, 6.0, -10.8, 1.7], [3.6, 5.2, -10.5, 1.2]].map((w0, i) => { const k = popKarte(w0[3], 360, 180, (g, W, H) => { [[.28, .64, .22], [.5, .46, .3], [.72, .6, .24], [.5, .72, .22]].forEach(c1 => PM.kr(g, W * c1[0], H * c1[1], H * c1[2] * 1.4, wolkeF[i % 2])); PM.el(g, W * .5, H * .84, W * .32, H * .08, nacht ? '#4a5478' : 'rgba(200,210,225,.9)'); }, { mitte: true, ohneSchatten: true });
+        k.position.set(w0[0], w0[1], w0[2]); s.add(k); k.userData.x0 = w0[0]; return k; });
+      const ziehen = (zz, w) => wolken.forEach((k, i) => { const x0 = k.userData.x0;
+        popTween(zz, 3600, p => { k.scale.setScalar(Math.max(.01, Math.min(1, Math.abs(1 - 2 * p) * 2.5))); k.position.x = x0 + (p < .5 ? p : p - 1) * 6; },
+          () => { k.scale.setScalar(1); k.position.x = x0; }, w + i * 160); });
+      wolken.forEach(k => z.antippen.push({ o: k, fokus: 'gesamt', tu: ziehen }));
+      void abend;
+    } };
+})();
+
 /* Papier-Bühne: Sandstrand am Meer
    Sandstrand vorn, nasses Watt, dahinter das Meer bis zum Horizont (z.see / z.seeKarte: Antippen lässt den Fisch springen),
    Steg links, Sonnenschirm, Strandkorb, Sandburg, Düne rechts mit Strandhafer, Leuchtturm auf einer Felseninsel.
