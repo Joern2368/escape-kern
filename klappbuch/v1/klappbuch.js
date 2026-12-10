@@ -18649,6 +18649,8 @@ function bauLinks(el, sp){
 }
 
 /* ---------- Siegel: Fragen ---------- */
+function lueckenGruppen(satz){ const T=lueckenTeile(satz).teile, gr=[]; let g=0, n=-1;
+  T.forEach((t,i)=>{ if(t.luecke===undefined) return; if(n>=0){ const zw=T.slice(n+1,i).map(x=>x.text||'').join('').split(',').join(' ').trim().toLowerCase(); if(!['','und','oder','sowie'].includes(zw)) g++; } gr[t.luecke]=g; n=i; }); return gr; }
 function lueckenTeile(satz){ const t=String(satz).split('['), teile=[{text:t[0]}], woerter=[];
   t.slice(1).forEach(x=>{ const k=x.split(']'); woerter.push(k[0].split('|')); teile.push({luecke:woerter.length-1}); teile.push({text:k.slice(1).join(']')}); });
   return {teile, woerter}; }
@@ -18698,6 +18700,17 @@ function sortieren(box){
   const waehle=c=>{ box.querySelectorAll('.chip').forEach(x=>x.classList.toggle('an',x===c)); gewaehlt=c; };
   const ablegen=(c,ziel)=>{ if(ziel.classList.contains('eins')){ const alt=ziel.querySelector('.chip'); if(alt && alt!==c) box.querySelector('.vorrat').appendChild(alt); } ziel.appendChild(c); waehle(null); };
   box.querySelectorAll('.ablage,.vorrat').forEach(z=>z.addEventListener('click',e=>{ if(gewaehlt && !e.target.closest('.chip')) ablegen(gewaehlt,z); }));
+  /* Antippen eines Wortes: ist schon ein anderes gewählt und liegt das angetippte woanders, tauschen beide den Platz
+     (so lässt sich ein volles Feld ändern); ein gewähltes Wort im Feld noch einmal antippen = zurück in den Vorrat */
+  const tippen=c=>{ const vorrat=box.querySelector('.vorrat'), zc=c.parentElement.closest('.ablage,.vorrat');
+    if(gewaehlt===c){ if(zc!==vorrat) vorrat.appendChild(c); waehle(null); return; }
+    if(!gewaehlt){ waehle(c); return; }
+    const g=gewaehlt, zg=g.parentElement.closest('.ablage,.vorrat');
+    if(zc===zg){ waehle(c); return; }
+    if(zg.classList.contains('eins') && zc.classList.contains('eins')){ zg.appendChild(c); zc.appendChild(g); waehle(null); }
+    else if(zg.classList.contains('eins') && zc===vorrat){ zg.appendChild(c); vorrat.appendChild(g); waehle(null); }
+    else if(zc!==vorrat) ablegen(g,zc);
+    else waehle(c); };
   box.querySelectorAll('.chip').forEach(c=>{
     let start=null, geist=null;
     c.addEventListener('pointerdown',e=>{ e.preventDefault(); start={x:e.clientX,y:e.clientY}; try{c.setPointerCapture(e.pointerId);}catch(x){} });
@@ -18706,7 +18719,7 @@ function sortieren(box){
       if(geist){ geist.style.left=(geist._r.left+dx)+'px'; geist.style.top=(geist._r.top+dy)+'px'; } });
     const los=e=>{ if(!start) return; start=null;
       if(geist){ geist.remove(); geist=null; c.style.opacity=''; const z=document.elementFromPoint(e.clientX,e.clientY); const ziel=z && z.closest('.ablage,.vorrat'); if(ziel && box.contains(ziel)) ablegen(c,ziel); }
-      else { if(gewaehlt===c) waehle(null); else waehle(c); } };
+      else tippen(c); };
     c.addEventListener('pointerup',los); c.addEventListener('pointercancel',e=>{ if(geist){ geist.remove(); geist=null; c.style.opacity=''; } start=null; });
   });
 }
@@ -18722,7 +18735,12 @@ function pruefen(el, sp, zustand){
       else a.gruppen.forEach((g,gi)=>{ const drin=[...box.querySelectorAll(`.korb[data-gi="${gi}"] .chip`)].map(c=>c.textContent); if(drin.length!==g.begriffe.length || drin.some(b=>!g.begriffe.includes(b))){ f=true; if(g.hinweis) tp.push(g.hinweis); if(g.stelle) st.push(g.stelle); } }); }
     if(a.typ==='zuordnen' || a.typ==='reihenfolge' || a.typ==='luecke'){
       const soll = a.typ==='zuordnen' ? a.paare.map(p=>[p.rechts]) : a.typ==='reihenfolge' ? a.schritte.map(x=>[x]) : lueckenTeile(a.satz).woerter;
-      box.querySelectorAll('.ablage.eins').forEach(ab=>{ const c=ab.querySelector('.chip'); if(!c){ leer=true; return; } if(!soll[+ab.dataset.pi].some(w=>gleich(w,c.textContent))) f=true; }); }
+      if(a.typ==='luecke'){
+        /* Lücken einer Aufzählung (nur Komma, und, oder dazwischen) dürfen in beliebiger Reihenfolge gefüllt werden */
+        const gr=lueckenGruppen(a.satz), drin=[]; box.querySelectorAll('.ablage.eins').forEach(ab=>{ const c=ab.querySelector('.chip'); if(!c) leer=true; else drin[+ab.dataset.pi]=c.textContent; });
+        if(!leer){ const frei={}; soll.forEach((w,i)=>{ (frei[gr[i]]=frei[gr[i]]||[]).push(w); });
+          drin.forEach((t,i)=>{ const l=frei[gr[i]], k=l.findIndex(w=>w.some(x=>gleich(x,t))); if(k<0) f=true; else l.splice(k,1); }); } }
+      else box.querySelectorAll('.ablage.eins').forEach(ab=>{ const c=ab.querySelector('.chip'); if(!c){ leer=true; return; } if(!soll[+ab.dataset.pi].some(w=>gleich(w,c.textContent))) f=true; }); }
     if(a.typ==='bildtippen'){ const t=zustand[ai]; if(!t) leer=true; else if(!(gleich(t.name||'',a.richtig) || gleich(t.teil,a.richtig))) f=true; }
     if(leer) fehlt=true; else if(f){ falsch.push(ai); stelleDazu(st.length?st:a.stelle); if(a.hinweis) tp.push(a.hinweis); tp.forEach(x=>{ if(!tipps.includes(x)) tipps.push(x); }); } else neu.push(ai);
   });
