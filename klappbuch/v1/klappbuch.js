@@ -7930,9 +7930,11 @@ function popHuegel(z, cfg){ const j = jz(cfg), f = j.schnee ? ['#dfe7ef', '#e9ef
     k.position.set(0, 0, h[0]); z.szene.add(k); z.aufsteller.push(k); }); }
 const POP_HIMMEL = { morgen: [['#4d5f9c', '#c99ab4', '#f8c39a'], ['#5fb0ec', '#a9d8f4', '#e4f4fb']], tag: [['#5fb0ec', '#a9d8f4', '#e4f4fb']], abend: [['#5a64a8', '#d88aa0', '#f4a878']], nacht: [['#0d1430', '#1c2650', '#2c3a68']] };
 function popHimmel(z, cfg){ const T = POP.T, zeit = POP_HIMMEL[cfg.zeit] ? cfg.zeit : 'tag', c = popLein(64, 512), tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding;
-  const winter = !!jz(cfg).schnee, trueb = cfg.wetter === 'regen' || cfg.wetter === 'schnee' || cfg.wetter === 'sturm';
+  const winter = !!jz(cfg).schnee, gewitter = cfg.wetter === 'gewitter', nebel = cfg.wetter === 'nebel', trueb = cfg.wetter === 'regen' || cfg.wetter === 'schnee' || cfg.wetter === 'sturm' || gewitter || nebel;
   /* Winter: heller, blasser Himmel; Regen/Schnee: grauer Himmel (nachts bleibt er dunkel) */
-  const grau = { morgen: ['#8a93ab', '#c4bcc4', '#e6d8d0'], tag: ['#a9b8c8', '#cdd7e1', '#eef2f6'], abend: ['#8c8aa4', '#c4a8b0', '#e4c4b4'] };
+  let grau = { morgen: ['#8a93ab', '#c4bcc4', '#e6d8d0'], tag: ['#a9b8c8', '#cdd7e1', '#eef2f6'], abend: ['#8c8aa4', '#c4a8b0', '#e4c4b4'] };
+  if(gewitter) grau = { morgen: ['#4e5468', '#7a7a8a', '#a8a2a4'], tag: ['#4f586a', '#7c8696', '#a9b0bb'], abend: ['#4a4660', '#7a6a7c', '#a88c8c'] };
+  if(nebel) grau = { morgen: ['#c9ccd4', '#dcd8da', '#ece6e2'], tag: ['#cfd5da', '#dfe3e6', '#eef0f1'], abend: ['#b8b8c4', '#d4c8cc', '#e8dcd6'] };
   const blass = { morgen: ['#9aa8cc', '#d8c0cc', '#f6dccc'], tag: ['#9cc0de', '#cadff0', '#f0f6fa'], abend: ['#8a90b8', '#d8b0bc', '#f2ccb4'] };
   const stufen = zeit !== 'nacht' && (trueb || winter) ? (zeit === 'morgen' ? [(trueb ? grau : blass).morgen, (trueb ? grau : blass).tag] : [(trueb ? grau : blass)[zeit]]) : POP_HIMMEL[zeit], von = stufen[0], bis = stufen[stufen.length - 1];
   z.himmelMalen = p => { const g = c.getContext('2d'), v = g.createLinearGradient(0, 0, 0, 512); [0, .55, 1].forEach((o, i) => v.addColorStop(o, popMix(von[i], bis[i], p))); g.fillStyle = v; g.fillRect(0, 0, 64, 512);
@@ -7945,13 +7947,19 @@ function popHimmel(z, cfg){ const T = POP.T, zeit = POP_HIMMEL[cfg.zeit] ? cfg.z
   const gestirn = popKarte(zeit === 'morgen' ? 2.6 : 1.9, 300, 300, (g, W, H) => { if(nacht){ PM.kr(g, W / 2, H / 2, 84, '#fff3b0'); PM.kr(g, W / 2 + 40, H / 2 - 30, 76, 'rgba(0,0,0,0)'); return; }
       for(let i = 0; i < 12; i++){ const w = i / 12 * Math.PI * 2; PM.po(g, [[W / 2 + Math.cos(w - .12) * 78, H / 2 + Math.sin(w - .12) * 78], [W / 2 + Math.cos(w) * 136, H / 2 + Math.sin(w) * 136], [W / 2 + Math.cos(w + .12) * 78, H / 2 + Math.sin(w + .12) * 78]], i % 2 ? '#ffb53a' : '#ffd54a'); }
       PM.kr(g, W / 2, H / 2, 84, '#ffd54a'); PM.kr(g, W / 2 - 18, H / 2 - 18, 40, 'rgba(255,255,255,.25)');
-      if(winter || trueb){ g.globalCompositeOperation = 'source-atop'; g.fillStyle = trueb ? 'rgba(236,236,226,.72)' : 'rgba(255,250,230,.45)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; } }, { mitte: true, ohneSchatten: true });
-  gestirn.position.set(-4.6, 4.5, -12); z.szene.add(gestirn); z.sonne = gestirn;
+      if(winter || trueb){ g.globalCompositeOperation = 'source-atop'; g.fillStyle = nebel ? 'rgba(240,240,236,.86)' : trueb ? 'rgba(236,236,226,.72)' : 'rgba(255,250,230,.45)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; } }, { mitte: true, ohneSchatten: true });
+  gestirn.position.set(-4.6, 4.5, -12); z.szene.add(gestirn); z.sonne = gestirn; if(gewitter && !nacht) gestirn.visible = false;
+  z.hemi = hemi; z.sonnenLicht = sonne;
+  /* Sterne in klaren Nächten */
+  if(nacht && !trueb){ const n = 140, pos = new Float32Array(n * 3); for(let i = 0; i < n; i++){ pos[i * 3] = (Math.random() - .5) * 34; pos[i * 3 + 1] = 2.6 + Math.random() * 6; pos[i * 3 + 2] = -15 - Math.random() * 2; }
+    const sc = popLein(32, 32), sg = sc.getContext('2d'); PM.po(sg, [[16, 1], [19, 13], [31, 16], [19, 19], [16, 31], [13, 19], [1, 16], [13, 13]], '#fff6c8'); const stx = new T.CanvasTexture(sc);
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); const st = new T.Points(geo, new T.PointsMaterial({ map: stx, size: .55, transparent: true, alphaTest: .2, depthWrite: false, fog: false }));
+    st.frustumCulled = false; z.szene.add(st); z.sterne = st; }
   const wolken = trueb ? [[-6.5, 5.6, -12], [-2.6, 6.6, -13], [1.2, 5.9, -12], [4.8, 6.7, -13], [7.6, 5.5, -12], [-4.2, 7.4, -13.5], [2.8, 7.6, -13.5]] : winter ? [[-5.5, 6.0, -12], [-1.6, 7.0, -13], [1.2, 6.8, -13], [4.2, 5.9, -12], [6.8, 6.6, -12.5]] : [[-5.5, 6.0, -12], [1.2, 6.8, -13], [6, 5.6, -12]];
-  if(!nacht) wolken.forEach((w, n) => { const wf = trueb ? (n % 2 ? '#c4c8cf' : '#d6d9de') : '#ffffff', k = popKarte(trueb ? 1.9 : 1.4, 360, 180, (g, W, H) => { [[.3, .62, .22], [.5, .45, .3], [.7, .6, .22], [.5, .7, .2]].forEach(c1 => PM.kr(g, W * c1[0], H * c1[1], H * c1[2] * 1.4, wf)); }, { mitte: true, ohneSchatten: true }); k.position.set(w[0], w[1], w[2]); z.szene.add(k); });
+  if(!nacht && !nebel) wolken.forEach((w, n) => { const wf = gewitter ? (n % 2 ? '#5e6574' : '#747b8a') : trueb ? (n % 2 ? '#c4c8cf' : '#d6d9de') : '#ffffff', k = popKarte(gewitter ? 2.3 : trueb ? 1.9 : 1.4, 360, 180, (g, W, H) => { [[.3, .62, .22], [.5, .45, .3], [.7, .6, .22], [.5, .7, .2]].forEach(c1 => PM.kr(g, W * c1[0], H * c1[1], H * c1[2] * 1.4, wf)); }, { mitte: true, ohneSchatten: true }); k.position.set(w[0], w[1], w[2]); z.szene.add(k); });
   z.tag = p => { z.tagWert = p; z.himmelMalen(zeit === 'morgen' ? p : 1); const h0 = zeit === 'morgen' ? -.4 + p * 4.6 : (abend ? 1.6 : nacht ? 5.5 : 5.8); z.sonne.position.y = h0;
     z.sonne.rotation.z = -p * 1.2; sonne.intensity = (nacht ? .35 : abend ? .8 : .4 + .75 * (zeit === 'morgen' ? p : 1)) * (trueb ? .6 : 1); sonne.color.copy(popFarbe(abend ? '#ffb070' : nacht ? '#9fb4ff' : '#ffae70')).lerp(popFarbe(abend || nacht ? (nacht ? '#9fb4ff' : '#ffb070') : '#fff6e8'), zeit === 'morgen' ? p : 1);
-    hemi.intensity = (nacht ? .3 : .38 + .3 * (zeit === 'morgen' ? p : 1)) * (trueb ? 1.25 : 1); };
+    hemi.intensity = (nacht ? .3 : .38 + .3 * (zeit === 'morgen' ? p : 1)) * (gewitter ? .95 : trueb ? 1.25 : 1); if(gewitter) sonne.intensity *= .6; };
   z.tag(zeit === 'morgen' ? .15 : 1); }
 /* ---------- Innenräume ----------
    popInnen(z, cfg, { wand, wand2, boden, muster: 'holz'|'fliesen'|'teppich'|'stein', breite, tiefe, hoehe, seiten: true })
@@ -7988,7 +7996,9 @@ function popLichtInnen(z, cfg){ const T = POP.T, nacht = cfg.zeit === 'nacht', a
   Object.assign(l.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, near: 1, far: 30 }); l.shadow.bias = -.0006; l.shadow.normalBias = .02; z.szene.add(l); }
 /* ---------- Wetter: fallender Schnee (wetter: schnee) oder Regen (wetter: regen, sturm) ----------
    Papierflocken bzw. Striche als Punktwolke rund um den Bildausschnitt; die Schleife ruft schritt(jetzt) auf. */
-function popWetter(z){ const T = POP.T, art = z.cfg.wetter === 'schnee' ? 'schnee' : (z.cfg.wetter === 'regen' || z.cfg.wetter === 'sturm') ? 'regen' : null; if(!art) return null;
+function popWetter(z){ const T = POP.T, w0 = z.cfg.wetter; if(w0 === 'nebel') return popNebel(z);
+  const art = w0 === 'schnee' ? 'schnee' : (w0 === 'regen' || w0 === 'sturm' || w0 === 'gewitter') ? 'regen' : null; if(!art) return null;
+  const blitz = w0 === 'gewitter' ? popBlitz(z) : null;
   const c = popLein(64, 64), g = c.getContext('2d');
   if(art === 'schnee'){ PM.kr(g, 32, 32, 26, '#ffffff'); PM.kr(g, 32, 32, 26, 'rgba(255,255,255,1)'); g.strokeStyle = 'rgba(170,190,215,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(32, 32, 25, 0, Math.PI * 2); g.stroke(); }
   else { g.strokeStyle = '#8fb4dc'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(36, 4); g.lineTo(28, 60); g.stroke(); g.strokeStyle = '#d8e8f8'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(35, 8); g.lineTo(29, 54); g.stroke(); }
@@ -7999,9 +8009,23 @@ function popWetter(z){ const T = POP.T, art = z.cfg.wetter === 'schnee' ? 'schne
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
   const pkt = new T.Points(geo, new T.PointsMaterial({ map: tx, size: art === 'schnee' ? .3 : .55, transparent: true, alphaTest: .3, depthWrite: false, sizeAttenuation: true }));
   pkt.frustumCulled = false; pkt.renderOrder = 5; z.szene.add(pkt); let zuletzt = 0;
-  return { pkt, schritt(jetzt){ const dt = zuletzt ? Math.min(.05, Math.max(0, (jetzt - zuletzt) / 1000)) : 0; zuletzt = jetzt;
+  return { pkt, blitz: blitz && blitz.los, schritt(jetzt){ const dt = zuletzt ? Math.min(.05, Math.max(0, (jetzt - zuletzt) / 1000)) : 0; zuletzt = jetzt; if(blitz) blitz.schritt(jetzt);
     for(let i = 0; i < n; i++){ pos[i * 3 + 1] -= tempo[i] * dt; if(art === 'schnee') pos[i * 3] += Math.sin(jetzt / 900 + i) * .25 * dt; else pos[i * 3] -= 1.2 * dt;
       if(pos[i * 3 + 1] < 0) lege(i, true); } geo.attributes.position.needsUpdate = true; } }; }
+/* Gewitter: alle paar Sekunden ein Blitz (Zickzack-Karte am Himmel und kurzes helles Licht); Antippen des Himmels löst einen aus */
+function popBlitz(z){ const T = POP.T, M = z.uebersicht ? z.uebersicht.ziel : new T.Vector3();
+  const k = popKarte(5.5, 160, 420, (g, W, H) => { const p = [[92, 0], [52, 170], [96, 176], [44, 420], [128, 150], [82, 144], [124, 0]]; PM.po(g, p, '#fff27a'); PM.po(g, [[96, 10], [66, 160], [100, 166], [70, 330], [110, 160], [76, 152], [110, 10]], '#ffffff'); }, { ohneSchatten: true, rand: 0 });
+  k.visible = false; z.szene.add(k); let naechster = 0, aus = 0, nochmal = 0;
+  const los = () => { const t = performance.now(); k.position.set(M.x + (Math.random() - .5) * 7, 3.2, -11); k.visible = true; aus = t + 180; nochmal = t + 260;
+    if(z.hemi){ z.hemi.userData.basis = z.hemi.userData.basis || z.hemi.intensity; z.hemi.intensity = z.hemi.userData.basis + 1.4; } if(typeof TON !== 'undefined' && TON.klappe) TON.klappe(); };
+  return { los, schritt(jetzt){ if(!naechster) naechster = jetzt + 2500;
+    if(aus && jetzt > aus){ k.visible = false; aus = 0; if(z.hemi && z.hemi.userData.basis) z.hemi.intensity = z.hemi.userData.basis; }
+    if(nochmal && jetzt > nochmal){ nochmal = 0; if(Math.random() < .6){ k.visible = true; aus = jetzt + 90; if(z.hemi) z.hemi.intensity = z.hemi.userData.basis + 1.0; } }
+    if(jetzt > naechster){ los(); naechster = jetzt + 5000 + Math.random() * 4500; } } }; }
+/* Nebel: die Ferne verblasst (three.js-Nebel) */
+function popNebel(z){ const T = POP.T, U = z.uebersicht, d = U ? U.pos.distanceTo(U.ziel) : 10, M = U ? U.ziel : new T.Vector3();
+  z.szene.fog = new T.Fog(popFarbe('#e4e8eb'), d * .7, d + 13);
+  return null; }
 function popStein(h){ return popKarte(h, 200, 130, (g, W, H) => { PM.po(g, [[14, H - 10], [30, 40], [80, 14], [150, 24], [W - 14, 70], [W - 10, H - 10]], '#9d9a92'); PM.po(g, [[30, 40], [80, 14], [150, 24], [110, 60], [50, 66]], '#bdbab2'); }); }
 function popBaeume(z, cfg, liste, stell){ const j = jz(cfg), laub = j.laub;
   z.baeume = liste.map((b, i) => { let k;
@@ -8177,7 +8201,11 @@ function popAntippenTun(z, a, api){ if(z.laeuft && performance.now() < z.laeuft)
 function popWackeln(z, o, w){ const b = popBasis(o); popTween(z, 900, p => { o.position.y = b.y + Math.sin(p * Math.PI) * .18; o.rotation.z = b.rz + Math.sin(p * Math.PI * 4) * .06 * (1 - p); }, () => { o.position.y = b.y; o.rotation.z = b.rz; }, w); }
 function popKulisseTun(z, was, api, baum){
   if(z.laeuft && performance.now() < z.laeuft) return; z.laeuft = performance.now() + 1500;
-  if(was === 'himmel'){ popZeige(z, 'himmel'); if(z.cfg.zeit === 'morgen' && z.tag) POP_AKTION.sonnenaufgang(z, null, 900);
+  if(was === 'himmel'){ popZeige(z, 'himmel'); if(z.wetterTeil && z.wetterTeil.blitz) setTimeout(z.wetterTeil.blitz, 600);
+    else if(z.cfg.zeit === 'nacht' && z.sterne){ const T = POP.T, s = popKarte(.9, 300, 60, (g, W, H) => { PM.li(g, [[10, 30], [W - 40, 30]], 'rgba(255,246,200,.6)', 8); PM.po(g, [[W - 30, 4], [W - 22, 24], [W - 2, 30], [W - 22, 36], [W - 30, 56], [W - 38, 36], [W - 58, 30], [W - 38, 24]], '#fff6c8'); }, { ohneSchatten: true, rand: 0 });
+      const x0 = z.sonne.position.x - 3; s.rotation.z = -.35; z.szene.add(s); popTween(z, 1300, p => { s.position.set(x0 + p * 7, 7.5 - p * 2.4, -13); }, () => { z.szene.remove(s); }, 800);
+      const o = z.sonne, r0 = o.rotation.z; popTween(z, 1600, p => { o.rotation.z = r0 - Math.sin(p * Math.PI) * .3; }, () => { o.rotation.z = r0; }, 900); }
+    else if(z.cfg.zeit === 'morgen' && z.tag) POP_AKTION.sonnenaufgang(z, null, 900);
     else { const o = z.sonne, r0 = o.rotation.z; popTween(z, 1600, p => { o.rotation.z = r0 - p * Math.PI * 2; o.scale.setScalar(1 + Math.sin(p * Math.PI) * .25); }, () => { o.rotation.z = r0; o.scale.setScalar(1); }, 900); } }
   else if(was === 'baeume'){ if(z.cfg.wetter === 'wind'){ popZeige(z, 'gesamt'); POP_AKTION.wind(z, null, 300); }
     else { const k = baum || z.baeume[Math.floor(z.baeume.length / 2)]; popZeige(z, k); POP_AKTION.baumSchuetteln(z, k, 900); } }
@@ -9263,6 +9291,575 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
     PM.rr(g, 48, H - 110, W - 96, 44, 14, '#e8433a'); for(let i = 0; i < 10; i++) PM.kr(g, 120 + i * 22, H - 92 + (i % 2) * 12, 6, '#ffffff'); PM.rr(g, 54, H - 124, 70, 34, 14, '#ffffff');
     PM.li(g, [[W - 80, 170], [W - 80, H - 10]], h2, 10); PM.li(g, [[W - 40, 170], [W - 40, H - 10]], h2, 10); for(let y = 210; y < H - 20; y += 40) PM.li(g, [[W - 80, y], [W - 40, y]], h2, 8); },
     ['Etagenbett', 'Hochbett', 'Bett']);
+})();
+
+/* Papier-Teile: Dinge 3 (Zelt, Geschenk, Werkzeug, Brief, Schatzkarte, Karton, Essen, Handy, Laterne, Weihnachtsbaum, Palme, Picknick, Napf) */
+(function(){
+  /* ---------- Hilfen ---------- */
+  function gruppe(h, b){ const g = new POP.T.Group(); g.rotation.order = 'YXZ'; g.userData.h = h; g.userData.b = b; return g; }
+  function fertig(g, t){ const s = (t && t.groesse) || 1; if(s !== 1){ g.scale.setScalar(s); g.userData.h *= s; g.userData.b *= s; } return g; }
+  const karte = (h, cw, ch, fn, o) => popKarte(h, cw, ch, fn, o);
+  function leuchten(k){ k.traverse(m => { if(m.material && m.material.map){ m.material.emissive = new POP.T.Color(0xffffff); m.material.emissiveMap = m.material.map; m.material.emissiveIntensity = .9; } }); return k; }
+  function stern(g, x, y, r, f, ri){ ri = ri || r * .45; const p = []; for(let i = 0; i < 10; i++){ const w = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? ri : r; p.push([x + Math.cos(w) * rr, y + Math.sin(w) * rr]); } PM.po(g, p, f); }
+  function funkel(g, x, y, r, f){ const p = []; for(let i = 0; i < 8; i++){ const w = -Math.PI / 2 + i * Math.PI / 4, rr = i % 2 ? r * .28 : r; p.push([x + Math.cos(w) * rr, y + Math.sin(w) * rr]); } PM.po(g, p, f); }
+  function herz(g, x, y, r, f){ PM.kr(g, x - r * .5, y - r * .2, r * .58, f); PM.kr(g, x + r * .5, y - r * .2, r * .58, f); PM.po(g, [[x - r * 1.05, y], [x + r * 1.05, y], [x, y + r * 1.05]], f); }
+  const holz = '#a8703c';
+  const smooth = q => q * q * (3 - 2 * q);
+  /* auf - halten - zu: 0..1..0 */
+  const aufZu = (p, a, b) => p < a ? smooth(p / a) : p > b ? smooth((1 - p) / (1 - b)) : 1;
+
+  /* ---------- Bewegungen ---------- */
+  function wackeln(z, o, w, amp, dauer, mal){ const b = popBasis(o); popTween(z, dauer || 1200, p => { o.rotation.z = b.rz + Math.sin(p * Math.PI * (mal || 6)) * (amp || .08) * (1 - p); }, () => { o.rotation.z = b.rz; }, w); }
+  function hops(z, o, w, hoehe, mal, dauer){ const b = popBasis(o); popTween(z, dauer || 1100, p => { o.position.y = b.y + Math.abs(Math.sin(p * Math.PI * (mal || 2))) * (hoehe || .2) * (1 - p * .6); }, () => { o.position.y = b.y; }, w); }
+  function drehen(z, o, w){ const b = popBasis(o); popTween(z, 1300, p => { o.rotation.y = b.ry + smooth(p) * Math.PI * 2; o.position.y = b.y + Math.sin(p * Math.PI) * .08; }, () => { o.rotation.y = b.ry; o.position.y = b.y; }, w); }
+  /* Glitzer-Sterne um ein Teil (Weltlage, auch wenn es eine Figur hält) */
+  function glitzern(z, o, w, n, breite, hoehe){ const T = POP.T; o.updateMatrixWorld(true); const s = o.getWorldScale(new T.Vector3()).y;
+    for(let i = 0; i < (n || 6); i++){ const st = leuchten(karte(.12, 60, 60, g => funkel(g, 30, 30, 26, i % 3 ? '#fff6b0' : '#ffffff'), { mitte: true, ohneSchatten: true, rand: 3 }));
+      st.visible = false; z.szene.add(st); const p0 = o.localToWorld(new T.Vector3((Math.random() - .5) * breite, Math.random() * hoehe, .1));
+      popTween(z, 900, p => { st.visible = true; st.position.set(p0.x, p0.y + p * .08 * s, p0.z); st.scale.setScalar(Math.max(.01, Math.sin(p * Math.PI) * 1.3 * Math.max(.5, s))); st.rotation.z = p * 2; }, () => z.szene.remove(st), (w || 0) + 150 + i * 140); } }
+  /* Konfetti fliegt aus einem Teil hoch und fällt herunter */
+  function konfetti(z, o, w, hoehe){ const T = POP.T, farben = ['#e2403a', '#ffd23c', '#3aa0e0', '#5cb85c', '#e94f7a', '#8a5cd6', '#ff8a2a']; o.updateMatrixWorld(true); const p0 = o.localToWorld(new T.Vector3(0, hoehe, .08));
+    for(let i = 0; i < 18; i++){ const f = farben[i % farben.length], c = karte(.05, 36, 22, g => PM.rr(g, 3, 3, 30, 16, 4, f), { mitte: true, ohneSchatten: true, rand: 2 });
+      c.visible = false; z.szene.add(c); const vx = (Math.random() - .5) * 1.2, vy = .9 + Math.random() * .7, dz = Math.random() * .25, dr = (Math.random() - .5) * 16;
+      popTween(z, 1500, p => { c.visible = true; c.position.set(p0.x + vx * p, p0.y + vy * p * 1.3 - 1.5 * p * p, p0.z + dz * p); c.rotation.z = dr * p; c.rotation.x = dr * .5 * p; }, () => z.szene.remove(c), (w || 0) + i * 25); } }
+
+  /* ================= Zelt ================= */
+  POP_TEILE.zelt = { art: 'ding', wort: ['Zelt'], text: 'Zelt (Kinderzelt, Campingzelt), drinnen Schlafsack und Teddy (beim Antippen: Eingang klappt auf)',
+    bauen: (t) => { const c = t.farbe || '#e8763a', H = 330, m = 1.3 / H, G = gruppe(1.3, 1.9);
+      const zelt = karte(1.3, 480, H, (g, W) => {
+        PM.li(g, [[70, 210], [10, 318]], '#8a6a4a', 5); PM.li(g, [[W - 70, 210], [W - 10, 318]], '#8a6a4a', 5); PM.rr(g, 2, 310, 18, 14, 4, '#6b4a2a'); PM.rr(g, W - 20, 310, 18, 14, 4, '#6b4a2a');
+        PM.rr(g, 234, 14, 12, 40, 4, '#6b4a2a'); PM.po(g, [[246, 16], [292, 28], [246, 42]], '#ffd23c');
+        PM.po(g, [[40, 320], [240, 44], [440, 320]], c); PM.po(g, [[240, 44], [440, 320], [330, 320]], popDunkler(c, .14)); PM.po(g, [[240, 44], [110, 220], [150, 230]], popHeller(c, .18));
+        PM.li(g, [[40, 318], [240, 44], [440, 318]], '#3d8a4f', 14); PM.rr(g, 36, 304, 408, 18, 6, '#3d8a4f');
+        PM.po(g, [[150, 320], [240, 110], [330, 320]], '#4a2a1a'); PM.po(g, [[200, 320], [240, 230], [280, 320]], '#5e3a24');
+        PM.rr(g, 176, 272, 70, 32, 14, '#f6f0e4'); PM.rr(g, 220, 282, 96, 30, 14, '#3a7fd0'); PM.li(g, [[236, 296], [306, 296]], '#ffd23c', 4);
+        PM.kr(g, 280, 258, 20, '#c08850'); PM.kr(g, 264, 242, 8, '#c08850'); PM.kr(g, 296, 242, 8, '#c08850'); PM.el(g, 280, 266, 9, 7, '#e8c8a0'); PM.kr(g, 273, 254, 3, '#2a1c14'); PM.kr(g, 287, 254, 3, '#2a1c14'); PM.kr(g, 280, 263, 3, '#2a1c14'); });
+      G.add(zelt);
+      const tuer = (links) => { const k = karte(210 * m, 96, 228, (g, W, H2) => { const f = popHeller(c, .08); if(links){ PM.po(g, [[6, H2 - 4], [W - 4, 6], [W - 4, H2 - 4]], f); PM.li(g, [[W - 8, 14], [W - 8, H2 - 8]], '#ffd23c', 5); }
+          else { PM.po(g, [[4, 6], [W - 6, H2 - 4], [4, H2 - 4]], f); PM.li(g, [[8, 14], [8, H2 - 8]], '#ffd23c', 5); } PM.li(g, links ? [[30, H2 - 30], [W - 20, H2 - 30]] : [[20, H2 - 30], [W - 30, H2 - 30]], popDunkler(c, .12), 5); }, { ohneSchatten: true });
+        k.position.set((links ? -1 : 1) * 44 * m, 10 * m, links ? .012 : .016); G.add(k); return k; };
+      G.userData.tueren = [tuer(true), tuer(false)]; G.userData.m = m; return fertig(G, t); },
+    tu: (z, e, w) => { const tl = e.o.userData.tueren, m = e.o.userData.m, setze = q => { const s = 1 - q * .78; tl.forEach((k, i) => { const sg = i ? 1 : -1; k.scale.x = s; k.position.x = sg * (88 * m - s * 44 * m); }); };
+      popTween(z, 3200, p => setze(aufZu(p, .22, .8)), () => setze(0), w); hops(z, e.o, (w || 0) + 300, .04, 2, 600); } };
+
+  /* ================= Schlafsack (liegt auf dem Boden) ================= */
+  POP_TEILE.schlafsack = { art: 'ding', wort: ['Schlafsack'], text: 'Schlafsack, liegt ausgebreitet auf dem Boden (beim Antippen: plustert sich auf und wackelt)',
+    bauen: (t) => { const c = t.farbe || '#3a7fd0', G = gruppe(.32, 1.75), neig = .38;
+      const sack = karte(.75, 512, 220, (g, W, H) => { PM.rr(g, 40, 30, 450, 160, 80, c); for(let x = 150; x < 470; x += 52) PM.li(g, [[x, 40], [x, 180]], popDunkler(c, .16), 6);
+        PM.rr(g, 150, 44, 320, 30, 15, popHeller(c, .15)); PM.li(g, [[150, 168], [474, 168]], '#ffd23c', 6); PM.kr(g, 474, 168, 7, '#c8c8d0');
+        PM.el(g, 92, 110, 74, 98, popDunkler(c, .12)); PM.el(g, 98, 110, 48, 66, '#ffd23c'); PM.el(g, 100, 110, 36, 52, '#f6f0e4'); PM.el(g, 92, 96, 16, 10, '#ffffff'); }, { liegend: true });
+      sack.rotation.x = -Math.PI / 2 + neig; sack.position.y = .02 + Math.sin(neig) * .375; G.add(sack); G.userData.sack = sack; return fertig(G, t); },
+    tu: (z, e, w) => { const s = e.o.userData.sack, r0 = s.rotation.z;
+      popTween(z, 1800, p => { const q = Math.sin(p * Math.PI); s.scale.set(1 + q * .06 + Math.sin(p * Math.PI * 10) * .03 * q, 1 + q * .1, 1); s.rotation.z = r0 + Math.sin(p * Math.PI * 6) * .05 * q; }, () => { s.scale.set(1, 1, 1); s.rotation.z = r0; }, w); } };
+
+  /* ================= Geschenk ================= */
+  POP_TEILE.geschenk = { art: 'ding', wort: ['Geschenk', 'Paket', 'Päckchen'], text: 'Geschenk (Paket mit Schleife; Farbe mit farbe) (beim Antippen: Deckel hüpft hoch, Konfetti fliegt)',
+    bauen: (t) => { const c = t.farbe || '#e2403a', band = c === '#ffd23c' ? '#e2403a' : '#ffd23c', G = gruppe(.43, .33);
+      const box = karte(.26, 260, 200, (g, W, H) => { PM.rr(g, 20, 10, 220, 186, 10, c); PM.rr(g, 180, 10, 60, 186, 10, popDunkler(c, .12));
+        for(let i = 0; i < 6; i++) PM.kr(g, 50 + (i % 3) * 60 + (i > 2 ? 30 : 0), 60 + Math.floor(i / 3) * 70, 9, popHeller(c, .3)); PM.rr(g, 114, 10, 32, 186, 4, band); });
+      G.add(box);
+      const deckel = karte(.2, 320, 200, (g, W, H) => { PM.el(g, 112, 100, 56, 34, band, -.45); PM.el(g, 208, 100, 56, 34, band, .45); PM.el(g, 118, 102, 28, 14, popDunkler(band, .2), -.45); PM.el(g, 202, 102, 28, 14, popDunkler(band, .2), .45);
+        PM.po(g, [[150, 130], [120, 150], [132, 160]], band); PM.po(g, [[170, 130], [200, 150], [188, 160]], band); PM.kr(g, 160, 128, 20, popDunkler(band, .1));
+        PM.rr(g, 8, 140, 304, 56, 10, popHeller(c, .08)); PM.rr(g, 8, 176, 304, 20, 8, popDunkler(c, .1)); PM.rr(g, 144, 140, 32, 56, 4, band); });
+      deckel.position.set(0, .225, .012); G.add(deckel); G.userData.deckel = deckel; return fertig(G, t); },
+    tu: (z, e, w) => { const d = e.o.userData.deckel, b = popBasis(d);
+      wackeln(z, e.o, w, .05, 500, 6);
+      popTween(z, 2200, p => { const q = p < .15 ? 0 : aufZu((p - .15) / .85, .2, .75); d.position.y = b.y + q * .26; d.rotation.z = b.rz + Math.sin(p * Math.PI * 5) * .2 * q; }, () => { d.position.y = b.y; d.rotation.z = b.rz; }, w);
+      konfetti(z, e.o, (w || 0) + 450, .3); } };
+
+  /* ================= Schere ================= */
+  POP_TEILE.schere = { art: 'ding', wort: ['Schere'], text: 'Schere (Bastelschere, klein, kann gehalten werden) (beim Antippen: schnipp, schnapp)',
+    bauen: (t) => { const c = t.farbe || '#e2403a', G = gruppe(.12, .24);
+      const blatt = (oben) => karte(.12, 300, 150, (g) => { const hy = oben ? 104 : 46, by = oben ? -1 : 1;
+        PM.po(g, oben ? [[136, 60], [292, 70], [286, 77], [136, 80]] : [[136, 70], [286, 73], [292, 80], [136, 90]], '#c8ccd4'); PM.li(g, oben ? [[150, 66], [270, 71]] : [[150, 84], [270, 78]], '#eef0f4', 4);
+        PM.li(g, [[150, 75], [96, 75 - by * 22]], c, 18); PM.bo(g, 66, hy, 26, 0, Math.PI * 2, c, 14); if(!oben) PM.kr(g, 150, 75, 8, '#7a7a84'); }, { mitte: true, ohneSchatten: true });
+      const a = blatt(true), b = blatt(false); a.position.set(0, .06, .004); b.position.set(0, .06, .012); G.add(a); G.add(b); G.userData.blaetter = [a, b]; return fertig(G, t); },
+    tu: (z, e, w) => { const bl = e.o.userData.blaetter;
+      popTween(z, 1500, p => { const q = Math.abs(Math.sin(p * Math.PI * 3)) * .32; bl[0].rotation.z = q; bl[1].rotation.z = -q; }, () => { bl[0].rotation.z = 0; bl[1].rotation.z = 0; }, w); } };
+
+  /* ================= Werkzeugkasten ================= */
+  POP_TEILE.werkzeugkasten = { art: 'ding', wort: ['Werkzeugkasten', 'Werkzeug'], text: 'Werkzeugkasten (rot, mit Hammer, Schraubenzieher und Schraubenschlüssel) (beim Antippen: Deckel geht auf, Werkzeug kommt heraus)',
+    bauen: (t) => { const c = t.farbe || '#d8402a', G = gruppe(.44, .57);
+      const werkzeug = karte(.24, 300, 200, (g) => { PM.rr(g, 60, 30, 18, 170, 6, holz); PM.rr(g, 30, 14, 82, 34, 8, '#7a7a84'); PM.rr(g, 30, 14, 82, 12, 6, '#9a9aa4');
+        PM.rr(g, 144, 10, 8, 120, 3, '#b8b8c2'); PM.rr(g, 134, 110, 28, 90, 12, '#ffd23c'); PM.li(g, [[148, 126], [148, 190]], '#e0a820', 4);
+        PM.li(g, [[232, 60], [232, 200]], '#8a8a94', 18); PM.bo(g, 232, 44, 24, Math.PI * .3, Math.PI * 2.7, '#8a8a94', 16); }, { ohneSchatten: true });
+      werkzeug.position.set(0, 0, -.012); G.add(werkzeug);
+      const kasten = karte(.25, 340, 150, (g, W, H) => { PM.rr(g, 10, 10, 320, 130, 12, c); PM.rr(g, 10, 112, 320, 28, 10, popDunkler(c, .14)); PM.rr(g, 10, 10, 320, 22, 8, popDunkler(c, .1));
+        PM.rr(g, 155, 22, 30, 26, 5, '#c8c8d0'); PM.kr(g, 170, 36, 5, '#7a7a84'); PM.rr(g, 24, 40, 20, 64, 8, popHeller(c, .2)); });
+      G.add(kasten);
+      const deckel = karte(.2, 340, 120, (g) => { PM.li(g, [[112, 84], [112, 34], [228, 34], [228, 84]], '#2a2a30', 16); PM.rr(g, 14, 80, 312, 36, 10, popDunkler(c, .08)); PM.rr(g, 14, 80, 312, 10, 5, popHeller(c, .2)); });
+      deckel.position.set(0, .235, .015); G.add(deckel); G.userData.deckel = deckel; G.userData.werkzeug = werkzeug; return fertig(G, t); },
+    tu: (z, e, w) => { const d = e.o.userData.deckel, wz = e.o.userData.werkzeug, b = popBasis(d);
+      popTween(z, 3000, p => { const q = aufZu(p, .2, .8), r = aufZu(p, .3, .72); d.rotation.x = b.rx - q * 1.1; d.position.z = .015 - q * .05; wz.position.y = r * .17 + Math.abs(Math.sin(p * Math.PI * 6)) * .015 * r; }, () => { d.rotation.x = b.rx; d.position.z = .015; wz.position.y = 0; }, w); } };
+
+  /* ================= Brief ================= */
+  POP_TEILE.brief = { art: 'ding', wort: ['Brief', 'Umschlag', 'Post'], text: 'Brief im Umschlag mit Briefmarke (beim Antippen: Umschlag geht auf, Brief kommt heraus)',
+    bauen: (t) => { const c = t.farbe || '#f2e2c0', G = gruppe(.26, .32);
+      const papier = karte(.2, 280, 240, (g, W, H) => { PM.rr(g, 8, 8, W - 16, H - 16, 8, '#ffffff'); for(let y = 50; y < 200; y += 30) PM.li(g, [[40, y], [W - (y % 60 ? 70 : 40), y]], '#9ab0c8', 6); herz(g, W - 60, 196, 18, '#e2403a'); }, { ohneSchatten: true });
+      papier.position.set(0, .01, -.01); G.add(papier);
+      const umschlag = karte(.22, 320, 220, (g, W, H) => { PM.rr(g, 6, 6, W - 12, H - 12, 10, c); PM.po(g, [[8, H - 8], [W / 2, 112], [W - 8, H - 8]], popDunkler(c, .07)); PM.po(g, [[8, 14], [W / 2, 120], [8, H - 10]], popDunkler(c, .03)); PM.po(g, [[W - 8, 14], [W / 2, 120], [W - 8, H - 10]], popDunkler(c, .03));
+        PM.rr(g, 244, 128, 54, 62, 5, '#e2403a'); PM.rr(g, 252, 136, 38, 46, 3, '#ffd23c'); PM.kr(g, 271, 159, 11, '#ff8a2a'); });
+      G.add(umschlag);
+      const klappe = karte(.11, 320, 110, (g, W, H) => { PM.po(g, [[4, 4], [W - 4, 4], [W / 2, H - 8]], popHeller(c, .1)); herz(g, W / 2, H - 34, 14, '#c8302a'); }, { oben: true, ohneSchatten: true });
+      klappe.position.set(0, .22, .014); G.add(klappe); G.userData.klappe = klappe; G.userData.papier = papier; return fertig(G, t); },
+    tu: (z, e, w) => { const k = e.o.userData.klappe, pa = e.o.userData.papier;
+      popTween(z, 3400, p => { const q = aufZu(p, .18, .85), r = p < .2 ? 0 : aufZu((p - .2) / .8, .25, .75); k.rotation.x = -Math.PI * q; k.position.z = q > .55 ? -.02 : .014; pa.position.y = .01 + r * .17; pa.rotation.z = Math.sin(p * Math.PI * 4) * .05 * r; }, () => { k.rotation.x = 0; k.position.z = .014; pa.position.y = .01; pa.rotation.z = 0; }, w); } };
+
+  /* ================= Schatzkarte ================= */
+  POP_TEILE.schatzkarte = { art: 'ding', wort: ['Schatzkarte'], text: 'Schatzkarte (halb aufgerollte Papierrolle mit Insel, Weg und rotem Kreuz) (beim Antippen: rollt sich ganz auf)',
+    bauen: (t) => { const G = gruppe(.38, .62), BK = .544;
+      const karteBild = karte(.34, 480, 300, (g, W, H) => { PM.rr(g, 0, 0, W, H, 6, '#f1dcaa'); PM.el(g, 90, 60, 60, 30, '#e8cf98'); PM.el(g, 380, 250, 70, 34, '#e8cf98');
+        PM.el(g, 240, 160, 200, 110, '#a8d8ec'); PM.el(g, 240, 160, 150, 86, '#f3d48a'); PM.el(g, 200, 130, 60, 36, '#8cc04a'); PM.el(g, 300, 190, 46, 26, '#8cc04a');
+        [[70, 70], [410, 90], [80, 240]].forEach(p => PM.bo(g, p[0], p[1], 14, Math.PI * 1.1, Math.PI * 1.9, '#5a9ac8', 5));
+        PM.li(g, [[180, 160], [174, 112]], '#8a5c34', 7); [-1.4, -.6, -2.4].forEach(a => PM.el(g, 174 + Math.cos(a) * 18, 112 + Math.sin(a) * 10, 22, 7, '#3f8a34', a));
+        [[150, 220], [178, 210], [206, 214], [232, 202], [254, 186], [270, 166], [286, 148]].forEach(p => PM.kr(g, p[0], p[1], 6, '#a8502a'));
+        PM.li(g, [[288, 112], [320, 144]], '#e2302a', 12); PM.li(g, [[320, 112], [288, 144]], '#e2302a', 12);
+        stern(g, 420, 50, 26, '#a8502a', 8); PM.kr(g, 420, 50, 6, '#f1dcaa'); PM.rr(g, 0, 0, W, 10, 3, '#d9b87a'); PM.rr(g, 0, H - 10, W, 10, 3, '#d9b87a'); }, { ohneSchatten: true, rand: 0 });
+      karteBild.position.set(0, .02, .005); G.add(karteBild);
+      const rolle = () => { const k = karte(.38, 60, 300, (g, W, H) => { PM.rr(g, 8, 4, 44, H - 8, 20, '#d9b87a'); PM.rr(g, 16, 12, 12, H - 24, 6, '#efd9a6'); PM.rr(g, 38, 12, 8, H - 24, 4, '#c09a5a'); }); k.position.z = .012; G.add(k); return k; };
+      const rl = rolle(), rr = rolle(), tex = karteBild.children[0].material.map;
+      const setze = s => { karteBild.scale.x = s; tex.repeat.x = s; tex.offset.x = (1 - s) / 2; rl.position.x = -s * BK / 2 - .012; rr.position.x = s * BK / 2 + .012; G.userData.b = (s * BK + .1) * (G.userData.f || 1); };
+      G.userData.f = (t && t.groesse) || 1; G.userData.setze = setze; fertig(G, t); setze(.48); return G; },
+    tu: (z, e, w) => { const setze = e.o.userData.setze; popTween(z, 3200, p => setze(.48 + .52 * aufZu(p, .25, .8)), () => setze(.48), w); glitzern(z, e.o, (w || 0) + 700, 4, .2, .3); } };
+
+  /* ================= Karton ================= */
+  POP_TEILE.karton = { art: 'ding', wort: ['Karton', 'Pappkarton', 'Umzugskarton'], text: 'Pappkarton (beim Antippen: Klappen gehen auf)',
+    bauen: (t) => { const c = t.farbe || '#c9965f', G = gruppe(.48, .55), L = .275, d = L * 80 / 300;
+      const box = karte(.4, 330, 240, (g, W, H) => { PM.rr(g, 4, 4, W - 8, H - 8, 6, c); PM.rr(g, W - 70, 4, 66, H - 8, 6, popDunkler(c, .1)); PM.rr(g, 4, 4, W - 8, 16, 4, popDunkler(c, .16));
+        PM.rr(g, W / 2 - 24, 4, 48, 64, 4, '#efe0b0'); PM.rr(g, 120, 120, 80, 24, 12, popDunkler(c, .45));
+        [40, 76].forEach(x => { PM.li(g, [[x, 210], [x, 172]], popDunkler(c, .35), 7); PM.po(g, [[x - 12, 176], [x, 160], [x + 12, 176]], popDunkler(c, .35)); }); PM.li(g, [[28, 214], [88, 214]], popDunkler(c, .35), 6); });
+      G.add(box);
+      const klappe = (links) => { const k = karte(L, 80, 300, (g, W, H) => { PM.rr(g, 4, 4, W - 8, H - 8, 6, popHeller(c, .1)); PM.rr(g, 4, 4, W - 8, 50, 4, '#efe0b0'); PM.li(g, [[12, H - 20], [W - 12, H - 20]], popDunkler(c, .1), 4); }, { ohneSchatten: true });
+        k.position.set((links ? -1 : 1) * (L - .008), .4 + d * .25, links ? .012 : .016); k.rotation.z = links ? -Math.PI / 2 : Math.PI / 2; G.add(k); return k; };
+      G.userData.klappen = [klappe(true), klappe(false)]; return fertig(G, t); },
+    tu: (z, e, w) => { const kl = e.o.userData.klappen, setze = q => { kl[0].rotation.z = -Math.PI / 2 + (Math.PI / 2 + .55) * q; kl[1].rotation.z = Math.PI / 2 - (Math.PI / 2 + .55) * q; };
+      popTween(z, 3000, p => setze(Math.min(1, aufZu(p, .2, .8) * (1 + Math.sin(p * Math.PI * 8) * .04))), () => setze(0), w); hops(z, e.o, (w || 0) + 500, .05, 2, 700); } };
+
+  /* ================= Ei ================= */
+  const eiZack = [[0, 94], [20, 80], [40, 102], [60, 80], [80, 102], [100, 80], [120, 102], [140, 80], [160, 94]];
+  POP_TEILE.ei = { art: 'ding', wort: ['Ei'], text: 'Ei (klein, kann gehalten werden; Farbe mit farbe, z. B. braun) (beim Antippen: wackelt, ein Küken schaut heraus)',
+    bauen: (t) => { const c = t.farbe || '#fdf8ee', G = gruppe(.14, .11);
+      const eiMalen = (oben) => (g, W, H) => { g.save(); g.beginPath(); const pk = oben ? [[0, 0], [W, 0]].concat(eiZack.slice().reverse()) : eiZack.concat([[W, H], [0, H]]); g.moveTo(pk[0][0], pk[0][1]); pk.slice(1).forEach(p => g.lineTo(p[0], p[1])); g.closePath(); g.clip();
+        PM.el(g, 80, 112, 64, 84, c); PM.el(g, 96, 130, 44, 62, popDunkler(c, .1)); PM.el(g, 56, 74, 12, 22, '#ffffff', -.3); g.restore(); };
+      const kueken = karte(.14, 160, 200, (g) => { PM.kr(g, 80, 104, 44, '#ffd93c'); PM.li(g, [[80, 62], [72, 48]], '#f2b820', 6); PM.li(g, [[82, 62], [92, 50]], '#f2b820', 6);
+        [-16, 16].forEach(s => { PM.kr(g, 80 + s, 96, 7, '#2a1c14'); PM.kr(g, 82 + s, 93, 2.5, '#ffffff'); }); PM.po(g, [[72, 110], [88, 110], [80, 122]], '#f08a2a'); PM.kr(g, 58, 114, 6, 'rgba(240,110,110,.5)'); PM.kr(g, 102, 114, 6, 'rgba(240,110,110,.5)'); }, { ohneSchatten: true });
+      kueken.position.set(0, -.02, -.008); kueken.visible = false; G.add(kueken);
+      const unten = karte(.14, 160, 200, eiMalen(false)); G.add(unten);
+      const oben = karte(.14, 160, 200, eiMalen(true), { ohneSchatten: true }); oben.position.z = .008; G.add(oben);
+      G.userData.oben = oben; G.userData.kueken = kueken; return fertig(G, t); },
+    tu: (z, e, w) => { const o = e.o.userData.oben, k = e.o.userData.kueken;
+      wackeln(z, e.o, w, .14, 900, 8);
+      popTween(z, 2600, p => { const q = aufZu(p, .2, .78); k.visible = true; o.position.y = q * .06; o.position.x = q * .02; o.rotation.z = -q * .55; k.position.y = -.02 + q * .05; k.rotation.z = Math.sin(p * Math.PI * 6) * .1 * q; },
+        () => { o.position.set(0, 0, .008); o.rotation.z = 0; k.position.y = -.02; k.rotation.z = 0; k.visible = false; }, (w || 0) + 900); } };
+
+  /* ================= Käse ================= */
+  POP_TEILE.kaese = { art: 'ding', wort: ['Käse', 'Käsestück'], text: 'Käseecke mit Löchern (klein, kann gehalten werden) (beim Antippen: eine Maus schaut heraus)',
+    bauen: (t) => { const G = gruppe(.14, .25);
+      const maus = karte(.09, 140, 120, (g) => { PM.kr(g, 40, 34, 24, '#a8a4ac'); PM.kr(g, 100, 34, 24, '#a8a4ac'); PM.kr(g, 40, 34, 13, '#f2b0b8'); PM.kr(g, 100, 34, 13, '#f2b0b8'); PM.el(g, 70, 72, 40, 36, '#b8b4bc');
+        [-14, 14].forEach(s => { PM.kr(g, 70 + s, 66, 6, '#2a1c14'); PM.kr(g, 72 + s, 64, 2, '#ffffff'); }); PM.kr(g, 70, 84, 7, '#e87a8a'); PM.li(g, [[56, 86], [26, 80]], '#6a6670', 3); PM.li(g, [[84, 86], [114, 80]], '#6a6670', 3); }, { ohneSchatten: true });
+      maus.position.set(.06, -.09, -.008); maus.visible = false; G.add(maus);
+      const kaese = karte(.14, 300, 170, (g, W, H) => { PM.po(g, [[20, 72], [280, 40], [280, 160], [20, 160]], '#f6c83a'); PM.po(g, [[20, 72], [190, 12], [280, 40]], '#ffe07a'); PM.po(g, [[220, 40], [280, 40], [280, 160], [220, 160]], '#e8b42a');
+        [[70, 110, 16, 13], [140, 130, 11, 9], [150, 90, 14, 11], [240, 100, 12, 16], [92, 146, 8, 6], [200, 140, 9, 8]].forEach(l => { PM.el(g, l[0], l[1], l[2], l[3], '#d9a420'); PM.el(g, l[0] + 2, l[1] + 2, l[2] * .7, l[3] * .7, '#c8921a'); });
+        PM.el(g, 140, 44, 10, 5, '#e8c24a'); PM.el(g, 200, 34, 8, 4, '#e8c24a'); PM.li(g, [[40, 76], [170, 30]], '#fff2b0', 4); });
+      G.add(kaese); G.userData.maus = maus; return fertig(G, t); },
+    tu: (z, e, w) => { const m = e.o.userData.maus;
+      popTween(z, 2800, p => { const q = aufZu(p, .22, .78); m.visible = true; m.position.y = -.09 + q * .16; m.rotation.z = Math.sin(p * Math.PI * 5) * .12 * q; }, () => { m.position.y = -.09; m.rotation.z = 0; m.visible = false; }, w);
+      wackeln(z, e.o, (w || 0) + 500, .06, 700, 4); } };
+
+  /* ================= Handy ================= */
+  POP_TEILE.handy = { art: 'ding', wort: ['Handy', 'Telefon', 'Smartphone'], text: 'Handy (klein, kann gehalten werden) (beim Antippen: Bildschirm leuchtet, es klingelt und brummt)',
+    bauen: (t) => { const c = t.farbe || '#2a2f3a', G = gruppe(.15, .075);
+      const koerper = karte(.15, 110, 220, (g, W, H) => { PM.rr(g, 6, 6, W - 12, H - 12, 18, c); PM.rr(g, 14, 26, W - 28, 168, 6, '#3a4560'); PM.kr(g, W / 2, 16, 4, '#6a7080'); PM.rr(g, W / 2 - 16, 200, 32, 6, 3, '#6a7080'); PM.li(g, [[24, 40], [44, 70]], 'rgba(255,255,255,.18)', 6); });
+      G.add(koerper);
+      const schirm = leuchten(karte(.15, 110, 220, (g, W, H) => { PM.rr(g, 14, 26, W - 28, 168, 6, '#7ec8f0'); PM.kr(g, W / 2, 84, 26, '#5cb85c'); PM.rr(g, W / 2 - 13, 70, 10, 28, 5, '#ffffff'); PM.rr(g, W / 2 - 11, 92, 24, 10, 5, '#ffffff'); PM.rr(g, W / 2 - 11, 66, 24, 10, 5, '#ffffff');
+        [['#ffd23c', 30], ['#e94f7a', 55], ['#8a5cd6', 80]].forEach(a => PM.rr(g, a[1] - 9, 140, 18, 18, 5, a[0])); [['#ff8a2a', 30], ['#3aa0e0', 55], ['#e2403a', 80]].forEach(a => PM.rr(g, a[1] - 9, 166, 18, 18, 5, a[0])); }, { ohneSchatten: true, rand: 0 }));
+      schirm.position.z = .006; schirm.visible = false; G.add(schirm); G.userData.schirm = schirm; return fertig(G, t); },
+    tu: (z, e, w) => { const s = e.o.userData.schirm, o = e.o, b = popBasis(o); if(o.userData.x0 === undefined) o.userData.x0 = o.position.x; const x0 = o.userData.x0;
+      popTween(z, 2200, p => { s.visible = true; const brumm = (Math.floor(p * 4) % 2 === 0 && p < .85) ? 1 : 0; o.rotation.z = b.rz + Math.sin(p * Math.PI * 60) * .07 * brumm; o.position.x = x0 + Math.sin(p * Math.PI * 70) * .004 * brumm; },
+        () => { s.visible = false; o.rotation.z = b.rz; o.position.x = x0; }, w); } };
+
+  /* ================= Straßenlaterne ================= */
+  POP_TEILE.laterne = { art: 'ding', wort: ['Laterne', 'Straßenlaterne'], text: 'Straßenlaterne (leuchtet nachts schon) (beim Antippen: Licht geht an oder aus)',
+    bauen: (t, z) => { const c = t.farbe || '#2f4a3a', G = gruppe(3.4, .8);
+      const schein = leuchten(karte(3.4, 120, 512, (g) => { PM.kr(g, 60, 84, 56, '#fff2b8'); }, { ohneSchatten: true, rand: 0 })); schein.position.z = -.012; G.add(schein);
+      const mast = karte(3.4, 120, 512, (g) => { PM.rr(g, 34, 470, 52, 40, 8, c); PM.rr(g, 40, 456, 40, 20, 6, popHeller(c, .1)); PM.rr(g, 53, 108, 14, 360, 6, c); PM.rr(g, 45, 300, 30, 14, 6, popHeller(c, .1)); PM.rr(g, 55, 120, 4, 330, 2, popHeller(c, .2));
+        PM.po(g, [[18, 64], [60, 30], [102, 64]], c); PM.kr(g, 60, 26, 8, c); PM.po(g, [[30, 66], [90, 66], [80, 104], [40, 104]], '#9ab0bc'); PM.li(g, [[60, 66], [60, 104]], c, 4); PM.rr(g, 34, 100, 52, 12, 5, c); });
+      G.add(mast);
+      const glas = leuchten(karte(3.4, 120, 512, (g) => { PM.po(g, [[32, 68], [58, 68], [58, 102], [42, 102]], '#fff3a8'); PM.po(g, [[62, 68], [88, 68], [78, 102], [62, 102]], '#fff3a8'); PM.el(g, 60, 86, 8, 12, '#ffffff'); }, { ohneSchatten: true, rand: 0 }));
+      glas.position.z = .01; G.add(glas);
+      const an = t.an !== undefined ? !!t.an : !!(z && z.cfg && z.cfg.zeit === `nacht`); schein.visible = glas.visible = an; G.userData.licht = [schein, glas]; return fertig(G, t); },
+    tu: (z, e, w) => { const l = e.o.userData.licht, an = !l[1].visible, setze = v => l.forEach(k => { k.visible = v; });
+      popTween(z, 1100, p => setze(p < .15 ? an : p < .3 ? !an : p < .45 ? an : p < .55 ? !an : an), () => setze(an), w); } };
+
+  /* ================= Weihnachtsbaum ================= */
+  const LICHT_A = [[150, 90], [210, 110], [120, 160], [250, 170], [180, 200], [90, 250], [160, 270], [270, 260], [60, 370], [140, 350], [220, 380], [300, 360], [190, 310]];
+  const LICHT_B = [[180, 70], [140, 125], [230, 140], [200, 165], [110, 210], [240, 220], [130, 300], [210, 280], [300, 290], [90, 400], [180, 380], [260, 410], [40, 410]];
+  POP_TEILE.weihnachtsbaum = { art: 'ding', wort: ['Weihnachtsbaum', 'Tannenbaum', 'Christbaum'], text: 'Weihnachtsbaum mit Kugeln, Lichterkette und Stern (beim Antippen: Lichter blinken, Stern dreht sich)',
+    bauen: (t) => { const G = gruppe(1.95, 1.27), H = 512, h = 1.8;
+      const baum = karte(h, 360, H, (g) => { PM.rr(g, 164, 416, 32, 50, 6, '#7a4c24'); PM.rr(g, 132, 452, 96, 56, 12, '#c8402a'); PM.rr(g, 132, 466, 96, 12, 4, '#f2c230');
+        [[[20, 436], [180, 250], [340, 436]], [[46, 306], [180, 140], [314, 306]], [[84, 186], [180, 36], [276, 186]]].forEach((s, i) => { const f = ['#2f7a3a', '#358a40', '#3f9a48'][i]; PM.po(g, s, f); PM.po(g, [s[1], s[2], [s[1][0] + 40, s[2][1]]], popDunkler(f, .14)); });
+        [[[50, 400], [180, 420], [310, 396]], [[80, 280], [180, 296], [286, 274]], [[110, 170], [180, 180], [250, 166]]].forEach(gl => PM.li(g, gl, '#f2c230', 7));
+        [[100, 360, '#e2403a'], [240, 340, '#3aa0e0'], [170, 440 - 60, '#f2c230'], [300, 420, '#e2403a'], [70, 430, '#f2c230'], [120, 250, '#f2c230'], [230, 250, '#e2403a'], [170, 220, '#3aa0e0'], [150, 140, '#e2403a'], [205, 120, '#f2c230']].forEach(k => { PM.kr(g, k[0], k[1], 14, k[2]); PM.kr(g, k[0] - 4, k[1] - 5, 4, '#ffffff'); }); });
+      G.add(baum);
+      const lichter = (liste, farben, dz) => { const k = leuchten(karte(h, 360, H, (g) => liste.forEach((p, i) => { PM.kr(g, p[0], p[1], 8, farben[i % farben.length]); PM.kr(g, p[0] - 2, p[1] - 2, 3, '#ffffff'); }), { ohneSchatten: true, rand: 3 })); k.position.z = dz; G.add(k); return k; };
+      const la = lichter(LICHT_A, ['#fff3a8'], .01), lb = lichter(LICHT_B, ['#ff9ac0', '#9ad8ff', '#fff3a8'], .012);
+      const st = leuchten(karte(.28, 120, 120, (g, W) => { stern(g, W / 2, W / 2 + 4, 56, '#ffd23c', 24); stern(g, W / 2 - 4, W / 2, 26, '#fff3a8', 12); }, { mitte: true }));
+      st.position.set(0, h * (1 - 36 / H) + .08, .016); G.add(st);
+      G.userData.lichter = [la, lb]; G.userData.stern = st; return fertig(G, t); },
+    tu: (z, e, w) => { const l = e.o.userData.lichter, st = e.o.userData.stern;
+      popTween(z, 3200, p => { const n = Math.floor(p * 14) % 2; l[0].visible = n === 0; l[1].visible = n === 1; st.rotation.y = smooth(p) * Math.PI * 4; st.scale.setScalar(1 + Math.sin(p * Math.PI) * .35); },
+        () => { l[0].visible = l[1].visible = true; st.rotation.y = 0; st.scale.setScalar(1); }, w); } };
+
+  /* ================= Palme ================= */
+  POP_TEILE.palme = { art: 'ding', wort: ['Palme', 'Kokospalme'], text: 'Palme mit Kokosnüssen (beim Antippen: wiegt sich im Wind, eine Kokosnuss fällt herunter)',
+    bauen: (t) => { const G = gruppe(3.6, 2.2), hs = 2.9, kx = (138 / 200 - .5) * hs * 200 / 512, ky = hs * (1 - 24 / 512);
+      const stamm = karte(hs, 200, 512, (g) => { for(let i = 0; i <= 16; i++){ const q = i / 16, x = 92 + 46 * q * q, y = 492 - q * 466, r = 30 - 12 * q; PM.el(g, x, y, r, 22, i % 2 ? '#9a6a3a' : '#b07a48'); PM.el(g, x - r * .4, y - 4, r * .35, 8, '#c8945e'); } });
+      G.add(stamm);
+      const krone = karte(1.3, 420, 260, (g) => { const mx = 210, my = 96;
+        [3.45, 2.75, -2.4, -1.75, -1.15, -.5, .35].forEach((a, i) => { const ex = mx + Math.cos(a) * 100, ey = my + Math.sin(a) * 100 + (Math.abs(Math.cos(a)) > .7 ? 26 : 0), f = i % 2 ? '#3f9a3a' : '#2f8a34';
+          PM.el(g, ex, ey, 108, 30, f, Math.atan2(ey - my, ex - mx)); PM.li(g, [[mx, my], [ex + Math.cos(a) * 60, ey + Math.sin(a) * 50]], popDunkler(f, .2), 5); });
+        PM.kr(g, mx - 18, my + 22, 20, '#7a4c24'); PM.kr(g, mx + 16, my + 26, 20, '#6b4224'); PM.kr(g, mx - 24, my + 16, 5, '#9a6a3a'); }, { mitte: true });
+      krone.position.set(kx, ky + .14, .01); G.add(krone);
+      const nuss = karte(.17, 60, 60, (g) => { PM.kr(g, 30, 30, 24, '#7a4c24'); PM.kr(g, 22, 22, 6, '#9a6a3a'); PM.kr(g, 36, 34, 3, '#3a2414'); }, { mitte: true });
+      nuss.position.set(kx + .06, ky + .02, .02); nuss.userData.p0 = nuss.position.clone(); G.add(nuss);
+      G.userData.krone = krone; G.userData.nuss = nuss; return fertig(G, t); },
+    tu: (z, e, w) => { const k = e.o.userData.krone, n = e.o.userData.nuss, p0 = n.userData.p0;
+      popTween(z, 2400, p => { k.rotation.z = Math.sin(p * Math.PI * 4) * .14 * (1 - p * .7); }, () => { k.rotation.z = 0; }, w);
+      popTween(z, 3000, p => { if(p < .3){ const q = p / .3; n.position.y = p0.y - (p0.y - .085) * q * q; n.position.x = p0.x + q * .1; }
+        else if(p < .45){ const q = (p - .3) / .15; n.position.y = .085 + Math.sin(q * Math.PI) * .18; n.position.x = p0.x + .1 + q * .2; n.rotation.z = -q * 3; }
+        else if(p < .85){ n.position.y = .085; }
+        else { n.scale.setScalar(Math.max(.01, 1 - (p - .85) / .15)); } }, () => { n.position.copy(p0); n.rotation.z = 0; n.scale.setScalar(1); }, (w || 0) + 500); } };
+
+  /* ================= Picknickdecke (liegt, mit Korb) ================= */
+  POP_TEILE.picknickdecke = { art: 'ding', wort: ['Picknickdecke', 'Picknick', 'Picknickkorb'], text: 'Picknickdecke (liegt auf dem Boden) mit Picknickkorb, Teller und Äpfeln (beim Antippen: Korbdeckel geht auf)',
+    bauen: (t) => { const c = t.farbe || '#e2403a', G = gruppe(.5, 1.5), neig = .14;
+      const decke = karte(1.1, 480, 360, (g, W, H) => { PM.rr(g, 4, 4, W - 8, H - 8, 10, '#fffaf0'); g.save(); g.globalAlpha = .5; for(let x = 4; x < W; x += 60) PM.rr(g, x, 4, 30, H - 8, 0, c); for(let y = 4; y < H; y += 60) PM.rr(g, 4, y, W - 8, 30, 0, c); g.restore();
+        PM.el(g, 130, 230, 62, 52, '#e8eef4'); PM.el(g, 130, 230, 50, 42, '#ffffff'); PM.rr(g, 96, 206, 70, 40, 8, '#f2c983'); PM.rr(g, 96, 220, 70, 10, 4, '#6cbf3a');
+        [[250, 270, '#e23b33'], [290, 290, '#8cc04a'], [230, 310, '#e23b33']].forEach(a => { PM.kr(g, a[0], a[1], 20, a[2]); PM.kr(g, a[0] - 6, a[1] - 6, 5, '#ffffff'); });
+        PM.el(g, 380, 280, 28, 28, '#3aa0e0'); PM.el(g, 380, 280, 20, 20, '#9fd2f2'); }, { liegend: true });
+      decke.rotation.x = -Math.PI / 2 + neig; decke.position.y = .02 + Math.sin(neig) * .55; G.add(decke);
+      const ky = .02 + Math.sin(neig) * .7, kz = -.15;
+      const inhalt = karte(.2, 260, 140, (g) => { PM.el(g, 90, 80, 90, 22, '#d48a40', -.5); PM.li(g, [[40, 100], [70, 84]], '#f2c47a', 5); PM.li(g, [[90, 74], [120, 58]], '#f2c47a', 5); PM.kr(g, 170, 100, 26, '#e23b33'); PM.kr(g, 210, 108, 24, '#8cc04a'); PM.kr(g, 162, 92, 6, '#ffffff'); }, { ohneSchatten: true });
+      inhalt.position.set(.33, ky - .04, kz - .012); G.add(inhalt);
+      const korb = karte(.36, 260, 240, (g, W, H) => { PM.bo(g, 130, 124, 86, Math.PI, 0, '#8a5a2a', 14); PM.po(g, [[20, 120], [240, 120], [220, 236], [40, 236]], '#c9965f');
+        for(let y = 140; y < 232; y += 18) PM.li(g, [[34, y], [226, y]], '#a87444', 5); for(let x = 50; x < 220; x += 26) PM.li(g, [[x, 126], [x + (x - 130) * .1, 230]], '#e0b47e', 4); });
+      korb.position.set(.33, ky, kz); G.add(korb);
+      const deckel = karte(.07, 260, 50, (g, W, H) => { PM.rr(g, 6, 6, W - 12, H - 12, 12, '#a87444'); PM.li(g, [[20, 22], [W - 20, 22]], '#c9965f', 5); }, { ohneSchatten: true });
+      deckel.position.set(.33, ky + .155, kz + .012); G.add(deckel);
+      G.userData.deckel = deckel; G.userData.inhalt = inhalt; G.userData.korb = korb; G.userData.iy = ky - .04; return fertig(G, t); },
+    tu: (z, e, w) => { const d = e.o.userData.deckel, ih = e.o.userData.inhalt, iy = e.o.userData.iy, b = popBasis(d);
+      popTween(z, 3000, p => { const q = aufZu(p, .2, .8), r = aufZu(p, .3, .72); d.rotation.x = b.rx - q * 1.2; ih.position.y = iy + r * .13 + Math.abs(Math.sin(p * Math.PI * 6)) * .01 * r; }, () => { d.rotation.x = b.rx; ih.position.y = iy; }, w);
+      hops(z, e.o.userData.korb, w, .05, 2, 600); } };
+
+  /* ================= Napf ================= */
+  POP_TEILE.napf = { art: 'ding', wort: ['Napf', 'Futternapf', 'Hundenapf', 'Katzennapf'], text: 'Tiernapf mit Futter und Pfote (Farbe mit farbe) (beim Antippen: Futter hüpft)',
+    bauen: (t) => { const c = t.farbe || '#2f7fd0', G = gruppe(.14, .3);
+      const futter = karte(.08, 280, 80, (g) => { for(let i = 0; i < 16; i++) PM.el(g, 50 + (i * 47) % 180, 46 + (i % 3) * 8 - (i % 5 === 0 ? 10 : 0), 16, 11, i % 2 ? '#a0602a' : '#8a4e22', i * .7); }, { ohneSchatten: true });
+      futter.position.set(0, .05, -.006); G.add(futter); futter.userData.y0 = .05;
+      const napf = karte(.1, 300, 100, (g, W, H) => { PM.po(g, [[12, 16], [W - 12, 16], [W - 40, H - 6], [40, H - 6]], c); PM.rr(g, 4, 6, W - 8, 22, 11, popHeller(c, .2)); PM.po(g, [[W - 80, 28], [W - 14, 28], [W - 40, H - 6], [W - 96, H - 6]], popDunkler(c, .1));
+        PM.el(g, 150, 70, 14, 11, '#ffffff'); [[-16, -14], [-5, -22], [7, -22], [18, -14]].forEach(p => PM.kr(g, 150 + p[0], 70 + p[1] + 4, 5, '#ffffff')); });
+      G.add(napf); G.userData.futter = futter; return fertig(G, t); },
+    tu: (z, e, w) => { const f = e.o.userData.futter;
+      popTween(z, 1500, p => { f.position.y = .05 + Math.abs(Math.sin(p * Math.PI * 4)) * .05 * (1 - p * .5); f.rotation.z = Math.sin(p * Math.PI * 4) * .05; }, () => { f.position.y = .05; f.rotation.z = 0; }, w);
+      wackeln(z, e.o, w, .05, 900, 6); } };
+
+  /* ================= Bonbon ================= */
+  POP_TEILE.bonbon = PT('ding', .1, 300, 120, (g, W, H, t) => { const c = (t && t.farbe) || '#e94f7a', c2 = popHeller(c, .35);
+    PM.po(g, [[100, 60], [14, 14], [30, 60], [14, 106]], c2); PM.po(g, [[200, 60], [286, 14], [270, 60], [286, 106]], c2); PM.li(g, [[30, 34], [80, 58]], popDunkler(c2, .12), 4); PM.li(g, [[30, 86], [80, 62]], popDunkler(c2, .12), 4); PM.li(g, [[270, 34], [220, 58]], popDunkler(c2, .12), 4); PM.li(g, [[270, 86], [220, 62]], popDunkler(c2, .12), 4);
+    PM.el(g, 150, 60, 62, 46, c); [-30, 0, 30].forEach(x => PM.bo(g, 150 + x, 60, 40, -Math.PI * .35, Math.PI * .35, 'rgba(255,255,255,.6)', 6)); PM.el(g, 128, 38, 18, 8, '#ffffff', -.3); },
+    { wort: ['Bonbon', 'Süßigkeit'], text: 'Bonbon (eingewickelt, klein, kann gehalten werden; Farbe mit farbe) (beim Antippen: dreht sich und glitzert)',
+      tu: (z, e, w) => { drehen(z, e.o, w); glitzern(z, e.o, w, 4, .25, .12); } });
+})();
+
+/* Papier-Teile: Dinge 4 (Fahrzeuge zum Staunen, Schlafen, Küche, Garten) */
+(function(){
+  /* ---------- Hilfen ---------- */
+  function gruppe(h, b){ const g = new POP.T.Group(); g.rotation.order = 'YXZ'; g.userData.h = h; g.userData.b = b; return g; }
+  function fertig(g, t){ const s = (t && t.groesse) || 1; if(s !== 1){ g.scale.setScalar(s); g.userData.h *= s; g.userData.b *= s; } return g; }
+  const karte = (h, cw, ch, fn, o) => popKarte(h, cw, ch, fn, o);
+  /* selbstleuchtend (Flammen, Lichter): auch im Dunkeln hell */
+  function leuchten(k){ k.traverse(m => { if(m.material && m.material.map){ m.material.emissive = new POP.T.Color(0xffffff); m.material.emissiveMap = m.material.map; m.material.emissiveIntensity = .9; } }); return k; }
+  function wackeln(z, o, w, amp, dauer, mal){ const b = popBasis(o); popTween(z, dauer || 1200, p => { o.rotation.z = b.rz + Math.sin(p * Math.PI * (mal || 6)) * (amp || .08) * (1 - p); }, () => { o.rotation.z = b.rz; }, w); }
+  function quetschen(z, o, w){ if(!o.userData.s0) o.userData.s0 = o.scale.clone(); const s = o.userData.s0; popTween(z, 800, p => { const q = Math.sin(p * Math.PI * 2) * (1 - p) * .22; o.scale.set(s.x * (1 + q * .6), s.y * (1 - q), s.z); }, () => { o.scale.copy(s); }, w); }
+  function hops(z, o, w, hoehe, mal, dauer){ const b = popBasis(o); popTween(z, dauer || 1100, p => { o.position.y = b.y + Math.abs(Math.sin(p * Math.PI * (mal || 2))) * (hoehe || .2) * (1 - p * .6); }, () => { o.position.y = b.y; }, w); }
+  function flamme(g, cx, by, b, h, f){ g.fillStyle = f; g.beginPath(); g.moveTo(cx, by - h); g.bezierCurveTo(cx + b * .12, by - h * .6, cx + b * .55, by - h * .5, cx + b * .5, by - b * .5); g.arc(cx, by - b * .5, b * .5, 0, Math.PI); g.bezierCurveTo(cx - b * .55, by - h * .5, cx - b * .12, by - h * .6, cx, by - h); g.fill(); }
+  function stern(g, x, y, r, f){ const p = []; for(let i = 0; i < 10; i++){ const w = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; p.push([x + Math.cos(w) * rr, y + Math.sin(w) * rr]); } PM.po(g, p, f); }
+  function wolke(g, x, y, r, f){ PM.kr(g, x - r * .7, y + r * .15, r * .6, f); PM.kr(g, x + r * .7, y + r * .15, r * .6, f); PM.kr(g, x, y - r * .1, r * .8, f); PM.el(g, x, y + r * .35, r * 1.2, r * .4, f); }
+  /* Figuren, die mit auf: Bett (Kinderbett ...) auf diesem Teil liegen oder sitzen: einmal beim ersten Bild richtig hinlegen */
+  function aufBett(G, z, matte, kopfX, zLiegen, zSitzen, danach){ G.userData.haupt.traverse(m => { if(!m.isMesh) return; m.onBeforeRender = () => { if(G.userData.gelegt || !z || !z.teile) return;
+      const ich = Object.values(z.teile).find(v => v.o === G); if(!ich) return; G.userData.gelegt = true; const worte = popTeilWorte(ich.t), s = G.scale.y;
+      const drauf = Object.values(z.teile).filter(v => v !== ich && v.t.auf && worte.indexOf(String(v.t.auf).toLowerCase()) >= 0); let breit = 0;
+      drauf.forEach(v => { const o = v.o; if(o.userData.haltung === 'liegen'){ const L = o.userData.b || 1.2, b = (o.userData.h || .4) / .85; o.position.set(G.position.x + kopfX * s + L / 2, G.position.y + matte * s - .04, G.position.z + zLiegen); breit = Math.max(breit, b); }
+        else o.position.set(o.position.x, G.position.y + matte * s - .03, G.position.z + zSitzen); });
+      if(danach) danach(breit / s, drauf.length); }; }); }
+
+  /* ================= Ufo ================= */
+  POP_TEILE.ufo = { art: 'ding', wort: ['Ufo', 'Raumschiff', 'Untertasse', 'fliegende Untertasse'], laut: 'Piep, piep!',
+    text: 'fliegende Untertasse mit freundlichem grünem Wesen in der Glaskuppel, schwebt etwas über dem Boden; Antippen: steigt hoch, wackelt, Lichter blinken',
+    bauen: t => { const G = gruppe(2.1, 3.0), schiff = new POP.T.Group(); schiff.position.y = .6; G.add(schiff);
+      const k = karte(1.35, 480, 216, (g, W, H) => { const m = W / 2;
+        PM.el(g, m, 96, 100, 88, '#bfe6f7');
+        PM.li(g, [[m - 10, 70], [m - 30, 34]], '#5a9a3a', 6); PM.li(g, [[m + 22, 70], [m + 40, 34]], '#5a9a3a', 6); PM.kr(g, m - 30, 32, 9, '#ffd23c'); PM.kr(g, m + 40, 32, 9, '#ff7aa8');
+        PM.el(g, m + 6, 104, 44, 40, '#8ad05a'); PM.el(g, m - 8, 96, 14, 18, '#ffffff'); PM.el(g, m + 22, 96, 14, 18, '#ffffff'); PM.kr(g, m - 5, 99, 8, '#2a1c14'); PM.kr(g, m + 25, 99, 8, '#2a1c14'); PM.kr(g, m - 2, 95, 3, '#fff'); PM.kr(g, m + 28, 95, 3, '#fff');
+        PM.bo(g, m + 8, 112, 16, Math.PI * .15, Math.PI * .85, '#2a5a1a', 5); PM.kr(g, m - 18, 120, 6, 'rgba(240,110,110,.5)'); PM.kr(g, m + 34, 120, 6, 'rgba(240,110,110,.5)');
+        PM.el(g, m - 42, 62, 26, 14, 'rgba(255,255,255,.55)', -.6);
+        PM.el(g, m, 156, 234, 46, '#8a96aa'); PM.el(g, m, 144, 230, 32, '#c4ccd8'); PM.el(g, m, 138, 200, 14, '#dfe5ee'); PM.el(g, m, 178, 150, 22, '#6e788a'); PM.el(g, m, 198, 62, 16, '#f6e27a'); });
+      schiff.add(k); G.userData.haupt = k;
+      const lichter = (farben, versatz) => { const l = leuchten(karte(1.35, 480, 216, (g, W, H) => { for(let i = 0; i < 7; i++){ const x = 50 + i * 63 + versatz, y = 158 + Math.sin((x - 20) / 440 * Math.PI) * 6; PM.kr(g, x, y, 13, farben[i % farben.length]); PM.kr(g, x - 4, y - 4, 4, '#ffffff'); } }, { ohneSchatten: true, rand: 3 })); l.position.z = .02; schiff.add(l); return l; };
+      const A = lichter(['#ffd23c', '#7ae07a', '#ff8a2a'], 0), B = lichter(['#ff7aa8', '#6ac8ff', '#ffffff'], 0); B.visible = false;
+      G.userData.schiff = schiff; G.userData.lichter = [A, B]; return fertig(G, t); },
+    tu: (z, e, w) => { const s = e.o.userData.schiff, L = e.o.userData.lichter;
+      popTween(z, 2600, p => { s.position.y = .6 + Math.sin(p * Math.PI) * .55; s.rotation.z = Math.sin(p * Math.PI * 6) * .09 * (1 - p); const an = Math.floor(p * 16) % 2; L[0].visible = !an; L[1].visible = !!an; },
+        () => { s.position.y = .6; s.rotation.z = 0; L[0].visible = true; L[1].visible = false; }, w); } };
+
+  /* ================= Segelschiff ================= */
+  POP_TEILE.segelschiff = { art: 'ding', wort: ['Segelschiff', 'Schiff', 'Segelboot'], laut: 'Ahoi!',
+    text: 'großes altes Segelschiff mit zwei Masten und runden Bullaugen (4 m), steht auf Wasser-Plätzen etwas tiefer; Antippen: Segel blähen sich, Schiff schaukelt, Fahne weht',
+    bauen: t => { const G = gruppe(4.2, 4.6);
+      const k = karte(4.2, 512, 467, (g, W, H) => {
+        PM.li(g, [[250, 30], [250, 350]], '#6a4222', 12); PM.li(g, [[372, 90], [372, 350]], '#6a4222', 11);
+        PM.li(g, [[250, 40], [60, 330]], 'rgba(70,50,30,.75)', 4); PM.li(g, [[250, 40], [372, 96]], 'rgba(70,50,30,.75)', 4); PM.li(g, [[372, 96], [500, 300]], 'rgba(70,50,30,.75)', 4);
+        PM.li(g, [[440, 330], [508, 292]], '#6a4222', 9);
+        PM.rr(g, 236, 70, 28, 16, 5, '#8a5c34');
+        PM.po(g, [[18, 300], [130, 300], [140, 336], [470, 336], [500, 318], [470, 420], [420, 446], [90, 446], [44, 410]], '#9a5a30');
+        PM.po(g, [[18, 300], [130, 300], [130, 330], [26, 340]], '#b86e3c'); PM.rr(g, 14, 290, 124, 14, 6, '#6a3c1e');
+        PM.po(g, [[40, 368], [480, 368], [472, 392], [46, 392]], '#f2c230');
+        PM.li(g, [[60, 418], [440, 418]], 'rgba(60,30,10,.35)', 5);
+        [110, 180, 250, 320, 390].forEach(x => { PM.kr(g, x, 352, 12, '#f6e7a0'); PM.bo(g, x, 352, 12, 0, Math.PI * 2, '#6a3c1e', 4); });
+        PM.kr(g, 60, 318, 9, '#ffe88a'); PM.kr(g, 96, 318, 9, '#ffe88a');
+        PM.po(g, [[90, 446], [420, 446], [380, 462], [130, 462]], '#5a3218'); });
+      G.add(k); G.userData.haupt = k;
+      const segel = (px, py, hpx, cw, ch, farbe) => { const s = karte(4.2 * hpx / 467, cw, ch, (g, W, H) => {
+          const tuch = (y0, y1, w0, w1) => { g.fillStyle = farbe; g.beginPath(); g.moveTo(W / 2 - w0, y0); g.lineTo(W / 2 + w0, y0); g.quadraticCurveTo(W / 2 + w1 + 22, (y0 + y1) / 2, W / 2 + w1, y1); g.lineTo(W / 2 - w1, y1); g.quadraticCurveTo(W / 2 - w1 + 16, (y0 + y1) / 2, W / 2 - w0, y0); g.fill();
+            PM.li(g, [[W / 2 - w0 + 6, y0 + 4], [W / 2 + w0 - 6, y0 + 4]], '#6a4222', 8); g.strokeStyle = 'rgba(160,130,90,.35)'; g.lineWidth = 3; g.beginPath(); g.moveTo(W / 2 - 4, y0 + 10); g.lineTo(W / 2 - 4, y1 - 4); g.stroke(); };
+          tuch(8, H * .5 - 6, W * .38, W * .42); tuch(H * .5 + 4, H - 8, W * .44, W * .48); }, { ohneSchatten: true, rand: 4 });
+        s.position.copy(k.userData.punkt(px, py)); s.position.z = .03; G.add(s); return s; };
+      const s1 = segel(250, 330, 250, 220, 250, '#fbf3dc'), s2 = segel(372, 330, 200, 180, 200, '#f6ead0');
+      const fahne = karte(.42, 120, 80, (g, W, H) => { PM.rr(g, 4, 10, W - 20, H - 20, 8, '#d8402a'); stern(g, W / 2 - 6, H / 2, 20, '#ffd23c'); }, { mitte: true, ohneSchatten: true });
+      fahne.position.copy(k.userData.punkt(250, 30)); fahne.position.x += .25; fahne.position.y += .05; fahne.position.z = .02; G.add(fahne);
+      G.userData.segel = [s1, s2]; G.userData.fahne = fahne; return fertig(G, t); },
+    tu: (z, e, w) => { const o = e.o, b = popBasis(o), S = o.userData.segel, f = o.userData.fahne;
+      popTween(z, 2800, p => { const bl = Math.sin(Math.min(1, p * 1.6) * Math.PI * .5) * (1 - Math.max(0, p - .7) / .3); S.forEach((s, i) => s.scale.set(1 + bl * .2, 1 + bl * .04, 1)); o.rotation.z = b.rz + Math.sin(p * Math.PI * 4) * .05 * (1 - p * .5); f.scale.x = 1 + Math.sin(p * Math.PI * 14) * .18; },
+        () => { S.forEach(s => s.scale.set(1, 1, 1)); o.rotation.z = b.rz; f.scale.x = 1; }, w);
+      if(typeof popWelle === 'function') popWelle(z, o.position, w); } };
+
+  /* ================= Flugzeug ================= */
+  POP_TEILE.flugzeug = { art: 'ding', wort: ['Flugzeug', 'Propellerflugzeug', 'Flieger'], laut: 'Brummm!',
+    text: 'kleines Propellerflugzeug am Boden (rot und weiß, 2 m hoch, 5 m lang); Antippen: Propeller dreht sich, Flugzeug rollt ein Stück vor und zurück',
+    bauen: t => { const G = gruppe(2.0, 5.0);
+      const k = karte(2.0, 500, 200, (g, W, H) => {
+        PM.li(g, [[300, 150], [290, 186]], '#4a4a52', 8); PM.li(g, [[330, 150], [306, 186]], '#4a4a52', 8); PM.li(g, [[56, 120], [64, 184]], '#4a4a52', 6);
+        PM.po(g, [[30, 30], [70, 30], [110, 92], [40, 100]], '#d8402a'); PM.po(g, [[38, 52], [70, 52], [82, 70], [42, 72]], '#ffffff');
+        g.fillStyle = '#f4f0e8'; g.beginPath(); g.moveTo(40, 96); g.quadraticCurveTo(160, 70, 300, 64); g.quadraticCurveTo(430, 62, 462, 92); g.quadraticCurveTo(470, 118, 440, 136); g.quadraticCurveTo(300, 150, 160, 132); g.quadraticCurveTo(60, 120, 40, 104); g.closePath(); g.fill();
+        PM.po(g, [[60, 104], [440, 104], [446, 120], [150, 126]], '#d8402a');
+        PM.po(g, [[250, 70], [300, 40], [370, 40], [400, 68]], '#bfe6f7'); PM.li(g, [[316, 42], [316, 66]], '#d8402a', 6); PM.li(g, [[270, 64], [296, 46]], 'rgba(255,255,255,.7)', 5);
+        PM.rr(g, 210, 26, 210, 20, 10, '#c0302a'); PM.li(g, [[260, 44], [320, 100]], '#8a8a96', 5);
+        PM.po(g, [[20, 86], [100, 92], [96, 102], [18, 98]], '#c0302a');
+        PM.el(g, 466, 100, 18, 26, '#f2c230');
+        [[296, 182, 20], [64, 186, 11]].forEach(r => { PM.kr(g, r[0], r[1], r[2], '#2f2f36'); PM.kr(g, r[0], r[1], r[2] * .45, '#c8c8d0'); });
+        PM.kr(g, 380, 100, 8, '#2f6fb7'); });
+      G.add(k); G.userData.haupt = k;
+      const prop = karte(.95, 40, 190, (g, W, H) => { PM.el(g, W / 2, H * .27, 12, H * .25, '#5a5a66'); PM.el(g, W / 2, H * .73, 12, H * .25, '#5a5a66'); PM.el(g, W / 2, 10, 10, 8, '#f2c230'); PM.el(g, W / 2, H - 10, 10, 8, '#f2c230'); PM.kr(g, W / 2, H / 2, 12, '#3a3a42'); }, { mitte: true, ohneSchatten: true, rand: 3 });
+      prop.position.copy(k.userData.punkt(482, 100)); prop.position.z = .03; G.add(prop);
+      G.userData.prop = prop; return fertig(G, t); },
+    tu: (z, e, w) => { const o = e.o, P = o.userData.prop; if(o.userData.bx === undefined) o.userData.bx = o.position.x; const x0 = o.userData.bx;
+      popTween(z, 3000, p => { const an = Math.min(1, p * 3, (1 - p) * 4); P.rotation.x = p * Math.PI * 34 * an; o.position.x = x0 + Math.sin(Math.max(0, p - .2) / .8 * Math.PI) * .6; o.rotation.z = Math.sin(p * Math.PI * 30) * .006 * an; },
+        () => { P.rotation.x = 0; o.position.x = x0; o.rotation.z = 0; }, w); } };
+
+  /* ================= Rakete ================= */
+  POP_TEILE.rakete = { art: 'ding', wort: ['Rakete'], laut: '3, 2, 1, los!',
+    text: 'freundliche rot-weiße Rakete mit rundem Fenster (3 m); Antippen: Rauch, Feuer unten, hebt kurz ab und landet wieder',
+    bauen: t => { const G = gruppe(3.0, 1.4), koerper = new POP.T.Group(); G.add(koerper);
+      const k = karte(3.0, 280, 600, (g, W, H) => { const m = W / 2;
+        PM.po(g, [[m - 64, 380], [m - 120, 520], [m - 120, 580], [m - 60, 540]], '#d8402a'); PM.po(g, [[m + 64, 380], [m + 120, 520], [m + 120, 580], [m + 60, 540]], '#d8402a');
+        PM.po(g, [[m - 40, 540], [m + 40, 540], [m + 52, 590], [m - 52, 590]], '#7a7a84');
+        g.fillStyle = '#f4f0e8'; g.beginPath(); g.moveTo(m - 66, 540); g.lineTo(m - 72, 200); g.quadraticCurveTo(m - 66, 60, m, 12); g.quadraticCurveTo(m + 66, 60, m + 72, 200); g.lineTo(m + 66, 540); g.closePath(); g.fill();
+        g.fillStyle = '#d8402a'; g.beginPath(); g.moveTo(m - 56, 130); g.quadraticCurveTo(m - 40, 50, m, 12); g.quadraticCurveTo(m + 40, 50, m + 56, 130); g.quadraticCurveTo(m, 142, m - 56, 130); g.fill();
+        PM.rr(g, m - 70, 470, 140, 30, 8, '#d8402a'); PM.rr(g, m - 72, 300, 144, 14, 6, '#c8c8d0');
+        PM.kr(g, m, 220, 44, '#8a96aa'); PM.kr(g, m, 220, 34, '#6ac8ff'); PM.el(g, m - 12, 208, 12, 8, 'rgba(255,255,255,.75)', -.6);
+        PM.li(g, [[m - 48, 160], [m - 52, 450]], 'rgba(255,255,255,.6)', 8);
+        PM.po(g, [[m - 6, 400], [m + 6, 400], [m + 6, 540], [m - 6, 540]], '#c8c8d0'); stern(g, m, 380, 22, '#ffd23c'); });
+      koerper.add(k); G.userData.haupt = k;
+      const fl = leuchten(karte(.9, 160, 240, (g, W, H) => { g.save(); g.translate(0, H); g.scale(1, -1); flamme(g, W / 2, H - 6, W * .9, H - 12, '#f07a1a'); flamme(g, W / 2, H - 8, W * .6, H * .72, '#ffb020'); flamme(g, W / 2, H - 10, W * .34, H * .45, '#ffe88a'); g.restore(); }, { oben: true, ohneSchatten: true, rand: 3 }));
+      fl.position.set(0, .06, -.005 + .01); fl.visible = false; koerper.add(fl);
+      const rauch = [-.55, .55, 0].map((x, i) => { const r = karte(.6, 200, 150, (g, W, H) => wolke(g, W / 2, H * .55, 60, i === 2 ? '#f4f4f4' : '#e2e4ea'), { mitte: true, ohneSchatten: true }); r.position.set(x, .25, .04 + i * .01); r.visible = false; G.add(r); return r; });
+      G.userData.koerper = koerper; G.userData.flamme = fl; G.userData.rauch = rauch; return fertig(G, t); },
+    tu: (z, e, w) => { const K = e.o.userData.koerper, F = e.o.userData.flamme, R = e.o.userData.rauch;
+      popTween(z, 3600, p => { const glatt = q => q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+        const hoch = p < .2 ? 0 : p < .55 ? glatt((p - .2) / .35) : p < .88 ? 1 - glatt((p - .55) / .33) : 0;
+        K.position.y = hoch * 1.7; K.rotation.z = p < .2 ? Math.sin(p * 120) * .02 : 0; F.visible = p > .05 && p < .9; F.scale.set(1 + Math.sin(p * 61) * .1, Math.max(.05, Math.min(1, (p - .05) * 8)) * (1 + Math.sin(p * 47) * .18), 1);
+        R.forEach((r, i) => { const q = Math.max(0, Math.min(1, (p - .08 - i * .04) / .85)); r.visible = q > 0 && q < 1; r.scale.setScalar(.3 + Math.sin(q * Math.PI) * 1.1); r.position.x = (i === 2 ? 0 : (i ? 1 : -1)) * (.45 + q * .5); });
+      }, () => { K.position.y = 0; K.rotation.z = 0; F.visible = false; F.scale.set(1, 1, 1); R.forEach(r => { r.visible = false; r.scale.setScalar(1); }); }, w); } };
+
+  /* ================= Bett ================= */
+  /* Bettgestell 2 m lang, Matratze oben bei 0,5 m (h = 1,0, damit auf: Bett liegende Figuren auf die Matratze legt).
+     Die Bettdecke ist eine eigene Karte VOR der liegenden Figur; Kopf schaut links auf dem Kissen heraus. */
+  POP_TEILE.bett = { art: 'ding', wort: ['Bett', 'Einzelbett'],
+    text: 'Einzelbett von der Seite, Kopfende links (2 m); Figuren mit haltung liegen (oder schlafen) und auf: Bett liegen darin zugedeckt, Kopf auf dem Kissen; Antippen: die Bettdecke kuschelt sich zurecht',
+    bauen: (t, z) => { const G = gruppe(1.0, 2.0), farbe = (t && t.farbe) || '#5a8ad8';
+      const k = karte(1.0, 512, 256, (g, W, H) => { const y = v => H - v * 256;
+        PM.rr(g, 40, y(.62), 430, y(.42) - y(.62), 14, '#f6f2ea'); PM.rr(g, 40, y(.5), 430, y(.42) - y(.5), 10, '#e4ddd0');
+        PM.rr(g, 36, y(.42), 446, y(.22) - y(.42), 10, '#a8703c'); PM.li(g, [[44, y(.32)], [474, y(.32)]], 'rgba(255,255,255,.25)', 5);
+        PM.rr(g, 44, y(.22), 22, y(0) - y(.22), 6, '#7a4c24'); PM.rr(g, 446, y(.22), 22, y(0) - y(.22), 6, '#7a4c24');
+        PM.rr(g, 6, y(1.0), 34, H - 4, 16, '#8a5c34'); PM.kr(g, 23, y(.94), 16, '#c9965f'); PM.rr(g, 12, y(.82), 22, y(.5) - y(.82), 8, '#a87444');
+        PM.rr(g, 472, y(.75), 34, y(0) - y(.75) - 4, 16, '#8a5c34'); PM.kr(g, 489, y(.7), 15, '#c9965f');
+        PM.rr(g, 44, y(.72), 112, y(.5) - y(.72) + 6, 30, '#ffffff'); PM.li(g, [[70, y(.61)], [130, y(.61)]], 'rgba(190,190,210,.7)', 5);
+        stern(g, 23, y(.66), 10, '#ffd23c'); });
+      G.add(k); G.userData.haupt = k;
+      const hang = .14, voll = .64, x0 = -.5, x1 = .93;
+      const decke = karte(voll, Math.round((x1 - x0) * 256), Math.round(voll * 256), (g, W, H) => {
+        g.fillStyle = farbe; g.beginPath(); g.moveTo(0, H); g.lineTo(0, 34); g.quadraticCurveTo(4, 4, 50, 6); g.quadraticCurveTo(W * .55, -4, W - 30, 14); g.quadraticCurveTo(W, 18, W, 60); g.lineTo(W, H); g.closePath(); g.fill();
+        PM.rr(g, 0, H - 36, W, 36, 10, popDunkler(farbe, .15));
+        for(let yy = 40, r = 0; yy < H - 44; yy += 42, r++) for(let x = 76 + (r % 2) * 30; x < W - 20; x += 60) stern(g, x, yy, 11, 'rgba(255,255,255,.7)');
+        PM.rr(g, 0, 12, 50, H - 12, 18, '#f6f2ea'); PM.li(g, [[50, 30], [50, H - 6]], 'rgba(160,150,130,.5)', 4); });
+      decke.position.set((x0 + x1) / 2, .5 - hang, .12); G.add(decke);
+      const leer = (hang + .07) / voll; decke.scale.y = leer; G.userData.decke = decke; G.userData.deckeY = leer;
+      aufBett(G, z, .5, -.9, .03, .18, (breit, n) => { if(!breit) return; const s = Math.min(1.5, (hang + .72 * breit) / voll); decke.scale.y = s; G.userData.deckeY = s; });
+      return fertig(G, t); },
+    tu: (z, e, w) => { const d = e.o.userData.decke, s0 = e.o.userData.deckeY;
+      popTween(z, 1600, p => { d.scale.y = s0 * (1 + Math.sin(p * Math.PI * 4) * .07 * (1 - p)); d.scale.x = 1 + Math.sin(p * Math.PI * 4 + 1) * .02 * (1 - p); d.rotation.z = Math.sin(p * Math.PI * 3) * .015 * (1 - p); },
+        () => { d.scale.set(1, s0, 1); d.rotation.z = 0; }, w); } };
+
+  /* ================= Kinderbett ================= */
+  POP_TEILE.kinderbett = { art: 'ding', wort: ['Kinderbett', 'Gitterbett', 'Babybett', 'Bettchen'],
+    text: 'Gitterbett für ein Baby mit Mobile (Sterne, Mond, Wolke) darüber; Figuren mit auf: Kinderbett sitzen oder liegen hinter den Gitterstäben; Antippen: das Mobile dreht sich',
+    bauen: (t, z) => { const G = gruppe(1.4, 1.3), S = 261, Hc = Math.round(1.4 * S), y = v => Hc - v * S;
+      const k = karte(1.4, 340, Hc, (g, W, H) => {
+        PM.li(g, [[24, y(.95)], [24, y(1.36)], [190, y(1.36)]], '#a8a8b4', 7);
+        PM.rr(g, 40, y(.9), W - 80, 14, 6, '#e0b86a'); for(let x = 52; x < W - 44; x += 22) PM.rr(g, x, y(.88), 8, y(.36) - y(.88), 4, '#e9c98a');
+        PM.rr(g, 34, y(.42), W - 68, y(.3) - y(.42), 10, '#cfe6f6'); PM.rr(g, 34, y(.42), W - 68, 10, 5, '#ffffff'); PM.rr(g, 40, y(.3), W - 80, y(.2) - y(.3), 6, '#d8a85a');
+        PM.rr(g, 8, y(.98), 32, y(0) - y(.98) - 14, 12, '#d8a85a'); PM.rr(g, W - 40, y(.98), 32, y(0) - y(.98) - 14, 12, '#d8a85a'); PM.kr(g, 24, y(.97), 15, '#f0d098'); PM.kr(g, W - 24, y(.97), 15, '#f0d098');
+        PM.kr(g, 24, H - 10, 10, '#5a5a66'); PM.kr(g, W - 24, H - 10, 10, '#5a5a66');
+        PM.kr(g, 24, y(.6), 12, '#f08aa8'); PM.kr(g, W - 24, y(.6), 12, '#6ac8ff'); });
+      G.add(k); G.userData.haupt = k;
+      const vorn = karte(1.4, 340, Hc, (g, W, H) => { PM.rr(g, 40, y(.62), W - 80, 16, 7, '#e0b86a'); for(let x = 56; x < W - 44; x += 30) PM.rr(g, x, y(.6), 9, y(.27) - y(.6), 4, '#f0d098'); PM.rr(g, 40, y(.3), W - 80, 16, 7, '#d8a85a'); }, { ohneSchatten: true, rand: 3 });
+      vorn.position.z = .14; G.add(vorn);
+      const mob = karte(.42, 220, 168, (g, W, H) => { PM.li(g, [[W / 2, 0], [W / 2, 30]], '#8a8a96', 4); PM.li(g, [[20, 32], [W - 20, 32]], '#a8a8b4', 6);
+        [[30, 90, 'stern'], [W / 2, 120, 'mond'], [W - 30, 86, 'wolke']].forEach(a => { PM.li(g, [[a[0], 32], [a[0], a[1] - 22]], 'rgba(120,120,130,.8)', 3);
+          if(a[2] === 'stern') stern(g, a[0], a[1], 26, '#ffd23c'); else if(a[2] === 'mond'){ PM.kr(g, a[0], a[1], 26, '#f6e27a'); g.save(); g.globalCompositeOperation = 'destination-out'; PM.kr(g, a[0] + 14, a[1] - 8, 20, '#000'); g.restore(); } else wolke(g, a[0], a[1], 22, '#bfe6f7'); }); }, { oben: true, ohneSchatten: true, rand: 3 });
+      const pX = (190 - 170) / S; mob.position.set(pX, 1.36, .05); G.add(mob); G.userData.mobile = mob;
+      aufBett(G, z, .42, -.55, .07, .07, null);
+      return fertig(G, t); },
+    tu: (z, e, w) => { const m = e.o.userData.mobile;
+      popTween(z, 2600, p => { m.rotation.y = (1 - Math.pow(1 - p, 2)) * Math.PI * 4; m.rotation.z = Math.sin(p * Math.PI * 3) * .12 * (1 - p); }, () => { m.rotation.y = 0; m.rotation.z = 0; }, w); } };
+
+  /* ================= Küche, Essen ================= */
+  POP_TEILE.kuerbis = PT('ding', .45, 300, 240, (g, W, H) => {
+    PM.li(g, [[160, 40], [196, 22], [214, 38], [204, 56]], '#4f8a34', 5);
+    PM.el(g, 70, 150, 64, 80, '#e07a1a'); PM.el(g, 230, 150, 64, 80, '#e07a1a'); PM.el(g, 110, 148, 60, 86, '#f08a2a'); PM.el(g, 190, 148, 60, 86, '#f08a2a'); PM.el(g, 150, 146, 56, 90, '#f6a040');
+    [96, 150, 204].forEach(x => PM.li(g, [[x, 76], [x + (x - 150) * .15, 220]], 'rgba(170,80,10,.35)', 5));
+    PM.el(g, 120, 110, 16, 26, 'rgba(255,255,255,.25)', -.3);
+    PM.rr(g, 138, 34, 22, 40, 6, '#6b4a2a'); PM.el(g, 120, 50, 30, 15, '#5d9b45', .4); }, { wort: ['Kürbis'],
+    text: 'dicker orangefarbener Kürbis mit Stiel und Blatt (0,45 m); Antippen: hüpft und wackelt',
+    tu: (z, e, w) => { quetschen(z, e.o, w); hops(z, e.o, (w || 0) + 200, .14, 2, 900); } });
+
+  POP_TEILE.wurst = { art: 'ding', wort: ['Wurst', 'Würstchen', 'Bratwurst'],
+    text: 'zwei Bratwürstchen mit Senf auf einem Teller (gut sichtbar groß); Antippen: die Würstchen hüpfen vom Teller hoch und drehen sich',
+    bauen: t => { const G = gruppe(.24, .46);
+      const teller = karte(.09, 300, 60, (g, W, H) => { PM.el(g, W / 2, 26, W / 2 - 6, 18, '#ffffff'); PM.po(g, [[30, 30], [W - 30, 30], [W - 70, H - 6], [70, H - 6]], '#f0f0f4'); PM.li(g, [[60, 30], [W - 60, 30]], '#7ac0f0', 4); });
+      G.add(teller); G.userData.haupt = teller;
+      const wu = karte(.14, 280, 130, (g, W, H) => { const w1 = (y, f) => { PM.rr(g, 20, y, W - 40, 44, 22, f); PM.li(g, [[60, y + 14], [W - 60, y + 14]], 'rgba(255,255,255,.25)', 5); [90, 140, 190].forEach(x => PM.li(g, [[x, y + 6], [x + 14, y + 36]], 'rgba(90,40,20,.35)', 4)); };
+        w1(66, '#b0582a'); w1(26, '#c46a34'); PM.li(g, [[60, 40], [90, 30], [120, 42], [150, 30], [180, 42], [210, 30]], '#f2c230', 8); }, { ohneSchatten: true, rand: 3 });
+      wu.position.set(0, .03, .02); G.add(wu); G.userData.wu = wu; return fertig(G, t); },
+    tu: (z, e, w) => { const wu = e.o.userData.wu;
+      popTween(z, 1300, p => { const a = Math.sin(Math.min(1, p / .8) * Math.PI); wu.position.y = .03 + a * .32; wu.rotation.z = Math.min(1, p / .8) * Math.PI * 2; }, () => { wu.position.y = .03; wu.rotation.z = 0; }, w); } };
+
+  POP_TEILE.schneidebrett = { art: 'ding', wort: ['Schneidebrett', 'Brett', 'Gemüse'],
+    text: 'Holzbrett mit Möhre, Tomate, Gurkenscheiben und Paprika (gut sichtbar groß, für Tisch oder Anrichte); Antippen: das Gemüse hüpft wie beim Schnippeln',
+    bauen: t => { const G = gruppe(.32, .6);
+      const brett = karte(.14, 360, 84, (g, W, H) => { PM.po(g, [[30, 6], [W - 60, 6], [W - 14, 50], [8, 50]], '#d9a868'); PM.rr(g, 8, 48, W - 22, 28, 8, '#a8703c'); PM.kr(g, W - 40, 28, 10, '#8a5c34'); PM.li(g, [[60, 24], [W - 90, 24]], 'rgba(255,255,255,.25)', 4); });
+      G.add(brett); G.userData.haupt = brett;
+      const a = karte(.22, 220, 110, (g, W, H) => { PM.po(g, [[20, 70], [150, 50], [160, 84]], '#f08a2a'); PM.el(g, 160, 66, 14, 18, '#f08a2a'); PM.li(g, [[168, 60], [200, 34]], '#4f8a34', 8); PM.li(g, [[168, 66], [206, 56]], '#5d9b45', 8); [60, 90, 120].forEach(x => PM.li(g, [[x, 62], [x + 4, 76]], 'rgba(160,70,10,.4)', 3)); }, { ohneSchatten: true, rand: 3 });
+      a.position.set(-.13, .06, .02); G.add(a);
+      const b = karte(.2, 220, 110, (g, W, H) => { PM.kr(g, 50, 60, 36, '#e23b33'); PM.kr(g, 50, 60, 26, '#f06a5a'); [0, 1, 2, 3].forEach(i => PM.kr(g, 50 + Math.cos(i * 1.6) * 12, 60 + Math.sin(i * 1.6) * 12, 5, '#ffe0a0')); PM.po(g, [[40, 22], [50, 30], [60, 22], [56, 34], [44, 34]], '#4f8a34');
+        [[120, 78], [160, 82], [194, 76]].forEach(p => { PM.el(g, p[0], p[1], 20, 16, '#4f8a34'); PM.el(g, p[0], p[1], 15, 12, '#c8e6a0'); PM.kr(g, p[0], p[1], 4, '#8ac84a'); });
+        PM.el(g, 160, 40, 24, 18, '#f4c430'); PM.li(g, [[160, 22], [164, 12]], '#4f8a34', 5); }, { ohneSchatten: true, rand: 3 });
+      b.position.set(.13, .06, .025); G.add(b); G.userData.gemuese = [a, b]; return fertig(G, t); },
+    tu: (z, e, w) => { e.o.userData.gemuese.forEach((k, i) => { const y0 = .06; popTween(z, 1500, p => { k.position.y = y0 + Math.abs(Math.sin(p * Math.PI * 4 + i * 1.2)) * .1 * (1 - p); k.rotation.z = Math.sin(p * Math.PI * 4 + i) * .15 * (1 - p); }, () => { k.position.y = y0; k.rotation.z = 0; }, (w || 0) + i * 120); }); } };
+
+  POP_TEILE['kochtopf-herd'] = { art: 'ding', wort: ['Herd', 'Kochtopf', 'Topf', 'Suppe'], laut: 'Blubb, blubb!',
+    text: 'kleiner Herd mit Backofen und einem dampfenden roten Kochtopf darauf (0,95 m); Antippen: der Deckel klappert, es dampft',
+    bauen: t => { const G = gruppe(1.45, .75);
+      const herd = karte(.95, 240, 300, (g, W, H) => { const S = 300 / .95;
+        PM.rr(g, 10, 20, W - 20, H - 34, 14, '#f4f0e8'); PM.rr(g, 6, 10, W - 12, 26, 8, '#3a3a42'); PM.rr(g, 10, 36, W - 20, 30, 0, '#dcd6cc');
+        [50, 100, 150, 196].forEach((x, i) => { PM.kr(g, x, 51, 10, ['#d8402a', '#2f6fb7', '#3aa35a', '#f2c230'][i]); PM.kr(g, x, 51, 4, '#ffffff'); });
+        PM.rr(g, 34, 90, W - 68, 140, 14, '#5a5a66'); PM.rr(g, 48, 104, W - 96, 112, 10, '#2a2a32'); PM.rr(g, 56, 150, W - 112, 58, 8, 'rgba(255,150,50,.7)'); PM.li(g, [[70, 116], [110, 116]], 'rgba(255,255,255,.4)', 5);
+        PM.rr(g, 54, 74, W - 108, 12, 6, '#b4b4bc'); PM.rr(g, 16, H - 20, 30, 16, 4, '#3a3a42'); PM.rr(g, W - 46, H - 20, 30, 16, 4, '#3a3a42'); void S; });
+      G.add(herd); G.userData.haupt = herd;
+      const topf = karte(.3, 220, 140, (g, W, H) => { PM.rr(g, 6, 34, 30, 16, 8, '#a82a22'); PM.rr(g, W - 36, 34, 30, 16, 8, '#a82a22'); PM.rr(g, 28, 18, W - 56, H - 22, 18, '#d8402a'); PM.rr(g, 28, 18, W - 56, 14, 6, '#a82a22'); PM.kr(g, 80, 80, 12, '#ffffff'); PM.kr(g, 120, 96, 9, '#ffffff'); PM.kr(g, 150, 70, 10, '#ffffff'); PM.li(g, [[46, 44], [46, 110]], 'rgba(255,255,255,.3)', 6); });
+      topf.position.set(0, .95, .02); G.add(topf);
+      const deckel = karte(.09, 200, 60, (g, W, H) => { PM.rr(g, W / 2 - 16, 4, 32, 20, 8, '#3a3a42'); g.fillStyle = '#c8302a'; g.beginPath(); g.moveTo(10, H - 8); g.quadraticCurveTo(W / 2, 4, W - 10, H - 8); g.closePath(); g.fill(); PM.rr(g, 6, H - 14, W - 12, 10, 5, '#a82a22'); }, { ohneSchatten: true, rand: 3 });
+      deckel.position.set(0, .95 + .28, .03); G.add(deckel);
+      const dampf = [0, 1].map(i => { const d = karte(.26, 140, 140, (g, W, H) => { PM.kr(g, W / 2, H * .7, 30, '#f4f6fa'); PM.kr(g, W / 2 + 16, H * .45, 26, '#f4f6fa'); PM.kr(g, W / 2 - 8, H * .22, 22, '#f4f6fa'); }, { ohneSchatten: true, rand: 3 }); d.position.set(i ? .08 : -.08, 1.3, .035 + i * .005); d.visible = i === 0; d.scale.setScalar(i ? 1 : .8); G.add(d); return d; });
+      G.userData.deckel = deckel; G.userData.dampf = dampf; return fertig(G, t); },
+    tu: (z, e, w) => { const D = e.o.userData.deckel, P = e.o.userData.dampf, y0 = .95 + .28;
+      popTween(z, 2400, p => { const kl = p < .7 ? Math.abs(Math.sin(p * Math.PI * 9)) * .06 : 0; D.position.y = y0 + kl; D.rotation.z = p < .7 ? Math.sin(p * Math.PI * 13) * .12 : 0;
+        P.forEach((d, i) => { const q = (p * 1.5 + i * .5) % 1; d.visible = true; d.position.y = 1.3 + q * .45; d.position.x = (i ? .08 : -.08) + Math.sin(q * 6 + i) * .05; d.scale.setScalar(Math.max(.05, (.6 + q * .8) * Math.sin(q * Math.PI) + .05)); }); },
+        () => { D.position.y = y0; D.rotation.z = 0; P.forEach((d, i) => { d.visible = i === 0; d.position.set(i ? .08 : -.08, 1.3, d.position.z); d.scale.setScalar(i ? 1 : .8); }); }, w); } };
+
+  /* ================= Kerze ================= */
+  POP_TEILE.kerze = { art: 'ding', wort: ['Kerze', 'Kerzenlicht'],
+    text: 'brennende rote Kerze im goldenen Halter (gut sichtbar groß, 0,45 m), leuchtet auch im Dunkeln; Antippen: die Flamme flackert',
+    bauen: t => { const G = gruppe(.47, .24);
+      const k = karte(.36, 140, 280, (g, W, H) => { const m = W / 2;
+        PM.el(g, m, H - 16, 62, 14, '#c8961e'); PM.el(g, m, H - 22, 58, 12, '#f2c230'); PM.rr(g, m - 26, H - 52, 52, 34, 10, '#f2c230'); PM.bo(g, W - 14, H - 44, 14, -Math.PI * .5, Math.PI * .5, '#c8961e', 7);
+        PM.rr(g, m - 22, 30, 44, H - 76, 10, '#d8402a'); PM.rr(g, m - 22, 30, 44, 12, 6, '#e8604a'); PM.el(g, m + 12, 56, 7, 18, '#e8604a'); PM.li(g, [[m - 12, 50], [m - 12, H - 70]], 'rgba(255,255,255,.3)', 6);
+        PM.li(g, [[m, 32], [m, 14]], '#3a2a1a', 5); });
+      G.add(k); G.userData.haupt = k;
+      const fl = leuchten(karte(.12, 80, 120, (g, W, H) => { flamme(g, W / 2, H - 6, W * .7, H - 10, '#ffb020'); flamme(g, W / 2, H - 8, W * .38, H * .55, '#fff2a0'); }, { ohneSchatten: true, rand: 3 }));
+      fl.position.set(0, .36 - .015, .012); G.add(fl); G.userData.flamme = fl; return fertig(G, t); },
+    tu: (z, e, w) => { const f = e.o.userData.flamme;
+      popTween(z, 2200, p => { const a = 1 - p * .6; f.scale.set(1 + Math.sin(p * 53) * .18 * a, 1 + Math.sin(p * 37) * .3 * a + Math.sin(p * 91) * .1 * a, 1); f.rotation.z = Math.sin(p * 29) * .25 * a; }, () => { f.scale.set(1, 1, 1); f.rotation.z = 0; }, w); } };
+
+  /* ================= Fernrohr ================= */
+  POP_TEILE.fernrohr = { art: 'ding', wort: ['Fernrohr', 'Teleskop', 'Fernglas'],
+    text: 'messingfarbenes Fernrohr auf einem Dreibein (1,5 m), schräg nach oben gerichtet; Antippen: das Rohr schwenkt hoch und runter, als ob es Ausschau hält',
+    bauen: t => { const G = gruppe(1.5, 1.1);
+      const bein = karte(1.15, 240, 300, (g, W, H) => { PM.li(g, [[W / 2, 26], [24, H - 10]], '#8a5c34', 14); PM.li(g, [[W / 2, 26], [W - 24, H - 10]], '#8a5c34', 14); PM.li(g, [[W / 2, 26], [W / 2 + 8, H - 8]], '#a8703c', 14);
+        PM.li(g, [[70, 200], [W - 70, 200]], '#7a4c24', 7); PM.rr(g, W / 2 - 22, 10, 44, 30, 10, '#c8961e'); [24, W - 24, W / 2 + 8].forEach(x => PM.el(g, x, H - 8, 12, 6, '#5a3a1e')); });
+      G.add(bein); G.userData.haupt = bein;
+      const rohr = karte(.27, 400, 108, (g, W, H) => { const m = H / 2;
+        PM.rr(g, 8, m - 14, 60, 28, 8, '#5a5a66'); PM.po(g, [[60, m - 22], [W - 60, m - 40], [W - 60, m + 40], [60, m + 22]], '#e0b040'); PM.rr(g, W - 70, m - 48, 62, 96, 14, '#c8961e');
+        PM.el(g, W - 12, m, 8, 38, '#6ac8ff'); PM.rr(g, 140, m - 32, 18, 64, 6, '#c8961e'); PM.rr(g, 240, m - 38, 18, 76, 6, '#c8961e'); PM.li(g, [[80, m - 10], [W - 80, m - 26]], 'rgba(255,255,255,.45)', 6); }, { mitte: true });
+      rohr.position.copy(bein.userData.punkt(120, 22)); rohr.position.y += .05; rohr.position.z = .03; rohr.rotation.z = .42; G.add(rohr); G.userData.rohr = rohr; return fertig(G, t); },
+    tu: (z, e, w) => { const r = e.o.userData.rohr, r0 = .42;
+      popTween(z, 2600, p => { r.rotation.z = r0 + Math.sin(p * Math.PI * 2) * .28 * (1 - p * .3); r.rotation.y = Math.sin(p * Math.PI) * .5; }, () => { r.rotation.z = r0; r.rotation.y = 0; }, w); } };
+
+  /* ================= Garten ================= */
+  POP_TEILE.hundehuette = { art: 'ding', wort: ['Hundehütte', 'Hütte', 'Hundehaus'],
+    text: 'Hundehütte aus Holz mit rotem Dach, runder Tür und Napf mit Knochen (1,15 m); Antippen: die Hütte wackelt und ein Ball rollt heraus und wieder hinein',
+    bauen: t => { const G = gruppe(1.15, 1.35);
+      const k = karte(1.15, 340, 290, (g, W, H) => {
+        PM.rr(g, 40, 110, 220, H - 120, 8, '#c9965f'); for(let y = 130; y < H - 10; y += 26) PM.li(g, [[46, y], [254, y]], 'rgba(120,70,30,.35)', 4);
+        PM.po(g, [[150, 14], [10, 124], [30, 138], [150, 44], [270, 138], [290, 124]], '#d8402a'); PM.po(g, [[150, 44], [30, 138], [270, 138]], '#c9965f');
+        PM.li(g, [[150, 14], [10, 124]], '#a82a22', 10); PM.li(g, [[150, 14], [290, 124]], '#a82a22', 10);
+        g.fillStyle = '#3a2416'; g.beginPath(); g.moveTo(100, H - 10); g.lineTo(100, 200); g.arc(150, 200, 50, Math.PI, 0); g.lineTo(200, H - 10); g.closePath(); g.fill();
+        PM.kr(g, 150, 100, 16, '#f2c230'); PM.kr(g, 150, 100, 8, '#c8961e');
+        PM.el(g, 296, H - 20, 38, 14, '#2f6fb7'); PM.po(g, [[258, H - 30], [334, H - 30], [326, H - 8], [266, H - 8]], '#2f6fb7'); PM.el(g, 296, H - 30, 34, 8, '#1f4f8a');
+        PM.li(g, [[280, H - 40], [312, H - 40]], '#f4f0e8', 8); [[278, -44], [278, -36], [314, -44], [314, -36]].forEach(p => PM.kr(g, p[0], H + p[1], 6, '#f4f0e8')); });
+      G.add(k); G.userData.haupt = k;
+      const ball = karte(.22, 100, 100, (g, W, H) => { PM.kr(g, 50, 50, 44, '#e23b33'); PM.bo(g, 50, 50, 30, -Math.PI * .3, Math.PI * .7, '#ffffff', 10); PM.el(g, 36, 34, 10, 6, 'rgba(255,255,255,.6)', -.6); }, { mitte: true, rand: 3 });
+      const bx = k.userData.punkt(150, 0).x; ball.position.set(bx, .11, .03); ball.visible = false; G.add(ball); G.userData.ball = ball; G.userData.bx = bx; return fertig(G, t); },
+    tu: (z, e, w) => { const o = e.o, b = o.userData.ball, x0 = o.userData.bx; wackeln(z, o, w, .05, 900, 5);
+      popTween(z, 2400, p => { const q = p < .5 ? p / .5 : (1 - p) / .5, glatt = q * q * (3 - 2 * q); b.visible = p > .02 && p < .98; b.position.x = x0 + glatt * .85; b.rotation.z = -glatt * Math.PI * 2.4; b.position.y = .11 + Math.abs(Math.sin(glatt * Math.PI * 2)) * .05; },
+        () => { b.visible = false; b.position.x = x0; b.position.y = .11; b.rotation.z = 0; }, (w || 0) + 500); } };
+
+  POP_TEILE.vogelhaus = { art: 'ding', wort: ['Vogelhaus', 'Vogelhäuschen', 'Futterhaus'], laut: 'Piep!',
+    text: 'Vogelhäuschen auf einem Pfahl mit Körnern und einer kleinen Meise (1,6 m); Antippen: die Meise pickt, fliegt eine Runde und landet wieder',
+    bauen: t => { const G = gruppe(1.6, .8);
+      const k = karte(1.6, 220, 456, (g, W, H) => { const m = W / 2;
+        PM.rr(g, m - 12, 200, 24, H - 210, 6, '#8a5c34'); PM.li(g, [[m - 4, 220], [m - 4, H - 20]], 'rgba(255,255,255,.2)', 4); PM.li(g, [[m, H - 60], [m - 40, H - 8]], '#7a4c24', 10); PM.li(g, [[m, H - 60], [m + 40, H - 8]], '#7a4c24', 10);
+        PM.rr(g, 30, 74, 18, 120, 5, '#a8703c'); PM.rr(g, W - 48, 74, 18, 120, 5, '#a8703c');
+        PM.rr(g, 40, 96, W - 80, 90, 6, '#3a2a1a'); PM.el(g, m, 172, 64, 16, '#e0b858'); [[-40, 164], [-14, 160], [16, 166], [40, 160], [0, 156]].forEach(p => PM.el(g, m + p[0], p[1], 6, 4, '#a8703c'));
+        PM.rr(g, 14, 180, W - 28, 24, 8, '#c9965f'); PM.po(g, [[m, 12], [4, 86], [16, 98], [m, 30], [W - 16, 98], [W - 4, 86]], '#3aa35a'); PM.po(g, [[m, 30], [16, 98], [W - 16, 98]], '#c9965f'); });
+      G.add(k); G.userData.haupt = k;
+      const vogel = karte(.22, 120, 100, (g, W, H) => { PM.po(g, [[18, 52], [0, 40], [4, 62]], '#2f6fb7'); PM.el(g, 54, 60, 36, 28, '#f4c430'); PM.el(g, 44, 50, 26, 16, '#5a9ad8', .3); PM.kr(g, 84, 38, 22, '#ffffff'); PM.bo(g, 84, 36, 22, Math.PI, Math.PI * 2, '#2f6fb7', 14); PM.li(g, [[74, 50], [100, 52]], '#2a2a32', 4);
+        PM.kr(g, 90, 36, 5, '#1a1a1a'); PM.kr(g, 91, 34, 2, '#fff'); PM.po(g, [[104, 38], [116, 42], [104, 46]], '#3a3a42'); PM.li(g, [[50, 86], [48, 96]], '#6a4a2a', 4); PM.li(g, [[60, 86], [62, 96]], '#6a4a2a', 4); }, { rand: 3 });
+      const p0 = k.userData.punkt(150, 180); vogel.position.set(p0.x, p0.y, .04); G.add(vogel); G.userData.vogel = vogel; G.userData.v0 = vogel.position.clone(); return fertig(G, t); },
+    tu: (z, e, w) => { const v = e.o.userData.vogel, v0 = e.o.userData.v0;
+      popTween(z, 3000, p => { if(p < .3){ const q = p / .3; v.position.set(v0.x, v0.y + Math.abs(Math.sin(q * Math.PI * 3)) * .04, v0.z); v.rotation.z = -Math.abs(Math.sin(q * Math.PI * 3)) * .35; }
+        else { const q = (p - .3) / .7, a = q * Math.PI * 2; v.position.set(v0.x + Math.sin(a) * .55, v0.y + Math.sin(q * Math.PI) * .6, v0.z + .05); v.rotation.z = Math.sin(p * 80) * .15; v.scale.x = Math.cos(a) >= 0 ? 1 : -1; } },
+        () => { v.position.copy(v0); v.rotation.z = 0; v.scale.x = 1; }, w); } };
 })();
 
 /* Papier-Teile: Figuren-Rollen Alltag (kleiner Junge, Baby, Berufe, Steinzeitmensch) */
@@ -10747,6 +11344,456 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
       B.g.userData.kopf = kopf; return B.g; },
     tu: (z, e, w) => { if(!frei(e, 2000, w)) return; const U = e.o.userData;
       popTween(z, 2000, p => { const q = bogen(p); U.kopf.rotation.z = .55 * q; U.schnabel.rotation.z = -Math.abs(Math.sin(p * Math.PI * 14)) * .22 * q; }, () => { zurueck(U.kopf); zurueck(U.schnabel); }, w); } };
+})();
+
+/* Papier-Teile: neue Tiere (Teil 1)
+   maus, schlange, hahn, gans, rentier, einhorn, eisbaer, dachs, kueken, wolf.
+   Jedes Tier ist eine Gruppe aus Pappkarten (gleiche Leinwandgröße, darum gleiche Pixel-Maße),
+   bewegliche Teile (Kopf, Schwanz, Bein, Flügel, Zunge) drehen sich um ihren eigenen Drehpunkt. */
+(function(){
+  const ZF = '#2a1c14', ROT = 'rgba(240,110,110,.38)';
+  /* Auge mit Lichtpunkt */
+  const auge = (g, x, y, r) => { PM.kr(g, x, y, r, ZF); PM.kr(g, x + r * .35, y - r * .38, r * .38, '#fff'); };
+  const bein = (g, x, y0, y1, w, f) => PM.rr(g, x - w / 2, y0, w, y1 - y0, w / 2, f);
+  const laecheln = (g, x, y, r, f) => PM.bo(g, x, y, r, Math.PI * .15, Math.PI * .85, f || '#7a2b22', Math.max(3, r * .3));
+  /* Stern mit vier Zacken */
+  const stern = (g, x, y, r, f) => { const p = []; for(let i = 0; i < 8; i++){ const a = i / 8 * Math.PI * 2, q = i % 2 ? r * .32 : r; p.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); } PM.po(g, p, f); };
+  /* 0 -> 1 -> 0 mit weichem Anfang und Ende */
+  const bogen = p => { const q = Math.min(1, Math.min(p, 1 - p) / .2); return q * q * (3 - 2 * q); };
+  /* nicht doppelt starten, solange die Bewegung läuft */
+  const frei = (e, ms, w) => { const j = performance.now(); if((e.o.userData.bis || 0) > j) return false; e.o.userData.bis = j + (w || 0) + ms; return true; };
+
+  /* Tier-Gruppe: alle Karten haben dieselbe Leinwand W x H; Teile drehen sich um den Pixel (ax, ay) */
+  function bau(t, hm, W, H){ const T = POP.T, h = hm * (t.groesse || 1), s = h / H, g = new T.Group(); g.rotation.order = 'YXZ';
+    g.userData.h = h; g.userData.b = W * s; g.userData.px = [W / 2, H];
+    const teil = (zeichne, ax, ay, z, el) => { el = el || g; const k = popKarte(h, W, H, zeichne, { mitte: true });
+      k.position.set(-(ax / W - .5) * W * s, -(.5 - ay / H) * h, 0);
+      const p = new T.Group(); p.add(k); const e = el.userData.px; p.position.set((ax - e[0]) * s, (e[1] - ay) * s, z || 0);
+      p.userData.px = [ax, ay]; p.userData.ruhe = { x: p.position.x, y: p.position.y, rz: 0 }; el.add(p); return p; };
+    return { g, s, teil }; }
+  const zurueck = p => { const r = p.userData.ruhe; p.rotation.z = r.rz; p.position.x = r.x; p.position.y = r.y; p.scale.set(1, 1, 1); };
+
+  /* ---------------- MAUS ---------------- */
+  POP_TEILE.maus = { art: 'tier', wort: ['Maus', 'Mäuschen', 'Mäuse'], laut: 'Piep, piep!',
+    text: `kleine graue Maus mit großen rosa Ohren und langem Schwanz (gut sichtbar groß) (beim Antippen: Die Maus schnuppert und zuckt mit dem Schwanz)`,
+    bauen: t => { const F = t.farbe || '#9c9ca8', D = popDunkler(F, .2), L = popHeller(F, .32), P = '#f4a6b4', B = bau(t, .25, 300, 200);
+      B.g.userData.schwanz = B.teil(g => { PM.li(g, [[86, 162], [54, 172], [30, 156], [22, 126], [34, 100]], P, 7); }, 86, 162, -.012);
+      B.teil(g => { PM.el(g, 116, 191, 17, 8, P); PM.el(g, 186, 191, 17, 8, P);
+        PM.el(g, 148, 148, 78, 46, F); PM.el(g, 158, 172, 52, 17, L); PM.el(g, 118, 126, 30, 13, popHeller(F, .15)); }, 150, 200, 0);
+      B.g.userData.kopf = B.teil(g => { PM.kr(g, 226, 88, 26, D); PM.kr(g, 226, 88, 14, popDunkler(P, .1));
+        PM.el(g, 236, 132, 44, 36, F, .15); PM.el(g, 266, 142, 28, 20, F, .2); PM.el(g, 262, 152, 18, 9, L, .2);
+        PM.kr(g, 204, 94, 30, F); PM.kr(g, 204, 94, 18, P);
+        PM.kr(g, 291, 145, 9, P); PM.kr(g, 294, 142, 3, '#fff');
+        auge(g, 248, 122, 9); PM.kr(g, 252, 150, 9, ROT); laecheln(g, 276, 152, 7);
+        PM.li(g, [[278, 150], [298, 140]], D, 3); PM.li(g, [[278, 154], [298, 158]], D, 3); }, 206, 152, .008);
+      return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 1900, w)) return; const U = e.o.userData;
+      popTween(z, 1900, p => { const q = bogen(p); U.kopf.rotation.z = .1 * q + Math.sin(p * Math.PI * 18) * .07 * q; U.kopf.position.x = U.kopf.userData.ruhe.x + .02 * q;
+        U.schwanz.rotation.z = Math.sin(p * Math.PI * 12) * .4 * q; }, () => { zurueck(U.kopf); zurueck(U.schwanz); }, w); } };
+
+  /* ---------------- SCHLANGE (Ringelnatter) ---------------- */
+  POP_TEILE.schlange = { art: 'tier', wort: ['Schlange', 'Ringelnatter', 'Natter'], laut: 'Zzzzsss!',
+    text: `freundliche grüne Ringelnatter mit gelben Flecken am Hals, liegt in Schlangenlinie (beim Antippen: Die Schlange hebt den Kopf und züngelt)`,
+    bauen: t => { const F = t.farbe || '#5fae4a', D = popDunkler(F, .25), L = popHeller(F, .3), Y = '#f4d03a', B = bau(t, .36, 480, 220);
+      B.teil(g => { const p = []; for(let i = 0; i <= 40; i++) p.push([24 + i * 8, 182 + Math.sin(i / 40 * Math.PI * 2.5 + .4) * 18]);
+        for(let i = 0; i < 40; i++){ const b = Math.min(28, 6 + i * 2.2); PM.li(g, [p[i], p[i + 1]], D, b + 6); }
+        for(let i = 0; i < 40; i++){ const b = Math.min(28, 6 + i * 2.2); PM.li(g, [p[i], p[i + 1]], F, b); }
+        for(let i = 8; i < 40; i += 5) PM.el(g, p[i][0], p[i][1] - 4, 6, 4, D);
+        for(let i = 12; i < 40; i += 5) PM.el(g, p[i][0], p[i][1] + 6, 6, 3, L); }, 230, 220, 0);
+      const kopf = B.teil(g => { PM.li(g, [[340, 196], [362, 182], [376, 150]], D, 34); PM.li(g, [[340, 196], [362, 182], [376, 150]], F, 28);
+        PM.el(g, 368, 150, 12, 18, Y, .3); PM.el(g, 380, 170, 8, 11, Y, .5);
+        PM.el(g, 400, 128, 38, 27, F, .15); PM.el(g, 410, 142, 28, 11, L, .15);
+        PM.kr(g, 404, 118, 13, '#fff'); auge(g, 407, 120, 8); laecheln(g, 422, 132, 9); PM.kr(g, 392, 140, 8, ROT);
+        PM.kr(g, 434, 128, 3, D); }, 342, 194, .006);
+      const zunge = B.teil(g => { PM.li(g, [[438, 140], [464, 140]], '#e0405a', 6); PM.li(g, [[464, 140], [474, 131]], '#e0405a', 5); PM.li(g, [[464, 140], [474, 149]], '#e0405a', 5); }, 436, 140, .004, kopf);
+      zunge.visible = false; B.g.userData.kopf = kopf; B.g.userData.zunge = zunge; return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2300, w)) return; const U = e.o.userData;
+      popTween(z, 2300, p => { const q = bogen(p), f = Math.sin(p * Math.PI * 14); U.kopf.rotation.z = .38 * q; U.zunge.visible = q > .3; U.zunge.scale.x = .55 + .45 * Math.abs(f); },
+        () => { zurueck(U.kopf); zurueck(U.zunge); U.zunge.visible = false; }, w); } };
+
+  /* ---------------- HAHN ---------------- */
+  POP_TEILE.hahn = { art: 'tier', wort: ['Hahn', 'Gockel'], laut: 'Kikeriki!',
+    text: `bunter Hahn mit rotem Kamm und grün-blauen Schwanzfedern (beim Antippen: Der Hahn reckt den Kopf und kräht)`,
+    bauen: t => { const F = t.farbe || '#c4462a', G = '#f0a030', R = '#e2302a', Bn = '#e8a23a', B = bau(t, .62, 300, 360);
+      B.teil(g => { PM.li(g, [[130, 262], [128, 340]], Bn, 9); PM.li(g, [[162, 262], [164, 340]], Bn, 9);
+        [128, 164].forEach(x => { PM.li(g, [[x - 18, 346], [x, 340], [x + 20, 346]], Bn, 7); }); }, 146, 360, 0);
+      const k = B.teil(g => { PM.el(g, 58, 176, 15, 46, '#173a30', -1.2); PM.el(g, 54, 140, 18, 58, '#2c3c86', -.85); PM.el(g, 66, 110, 18, 62, '#1e5c4e', -.45);
+        PM.el(g, 88, 104, 15, 56, '#2c3c86', -.12); PM.el(g, 66, 108, 7, 44, '#3a8a6e', -.45); PM.el(g, 54, 142, 6, 40, '#4a5cb0', -.85);
+        PM.el(g, 96, 196, 26, 18, popDunkler(F, .3), -.5);
+        PM.el(g, 150, 222, 76, 52, F); PM.el(g, 140, 220, 48, 30, popDunkler(F, .22), .15); PM.bo(g, 140, 206, 24, Math.PI * .2, Math.PI * .8, popHeller(F, .2), 4);
+        PM.bo(g, 136, 226, 22, Math.PI * .2, Math.PI * .8, popHeller(F, .2), 4); PM.el(g, 196, 184, 36, 50, G, .35);
+        for(let i = 0; i < 3; i++) PM.li(g, [[178 + i * 12, 160], [180 + i * 12, 206]], popDunkler(G, .15), 4); }, 146, 262, .004);
+      const kopf = B.teil(g => { PM.el(g, 208, 150, 26, 34, G, .3);
+        PM.kr(g, 196, 90, 12, R); PM.kr(g, 210, 82, 14, R); PM.kr(g, 226, 84, 13, R); PM.kr(g, 239, 94, 10, R);
+        PM.kr(g, 216, 120, 30, '#d84a2a'); PM.el(g, 238, 154, 9, 15, R); PM.el(g, 204, 132, 6, 8, '#fff');
+        PM.po(g, [[240, 112], [270, 122], [240, 128]], '#f2b03a'); auge(g, 224, 112, 8); }, 202, 172, .008, k);
+      const schnabel = B.teil(g => { PM.po(g, [[240, 124], [264, 128], [240, 136]], '#d8962a'); }, 242, 126, -.004, kopf);
+      B.g.userData.k = k; B.g.userData.kopf = kopf; B.g.userData.schnabel = schnabel; return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2100, w)) return; const U = e.o.userData;
+      popTween(z, 2100, p => { const q = bogen(p); U.k.rotation.z = .14 * q; U.kopf.rotation.z = .4 * q + Math.sin(p * Math.PI * 10) * .03 * q; U.schnabel.rotation.z = -.5 * q; },
+        () => { zurueck(U.k); zurueck(U.kopf); zurueck(U.schnabel); }, w); } };
+
+  /* ---------------- GANS ---------------- */
+  POP_TEILE.gans = { art: 'tier', wort: ['Gans', 'Gänse', 'Gänschen'], laut: 'Schnatter, schnatter!',
+    text: `weiße Gans mit orangem Schnabel und orangen Füßen (beim Antippen: Die Gans streckt den Hals, schnattert und schlägt mit den Flügeln)`,
+    bauen: t => { const Wt = t.farbe || '#f8f6f0', Wd = popDunkler(Wt, .12), Wf = popDunkler(Wt, .2), O = '#f08a2a', B = bau(t, .85, 340, 380);
+      B.teil(g => { PM.li(g, [[132, 292], [130, 362]], O, 9); PM.li(g, [[166, 292], [168, 362]], O, 9);
+        PM.po(g, [[108, 374], [130, 358], [150, 374]], O); PM.po(g, [[148, 374], [168, 358], [190, 374]], O); }, 150, 380, 0);
+      B.teil(g => { PM.po(g, [[62, 240], [20, 206], [74, 214]], Wt); PM.el(g, 142, 252, 102, 54, Wt, -.08); PM.el(g, 154, 286, 72, 16, Wd); }, 150, 300, .004);
+      const hals = B.teil(g => { PM.li(g, [[206, 244], [222, 182], [228, 122]], Wt, 34); PM.kr(g, 236, 104, 29, Wt);
+        PM.po(g, [[258, 94], [302, 108], [258, 114]], O); PM.el(g, 258, 102, 6, 9, popDunkler(O, .18));
+        auge(g, 240, 96, 8); PM.kr(g, 242, 118, 7, ROT); }, 210, 236, .008);
+      const schnabel = B.teil(g => { PM.po(g, [[256, 110], [296, 112], [256, 122]], popDunkler(O, .14)); }, 258, 112, -.004, hals);
+      const fl = B.teil(g => { PM.po(g, [[86, 226], [44, 218], [84, 252]], Wf); PM.el(g, 134, 238, 68, 31, Wf, -.1);
+        PM.bo(g, 120, 226, 20, Math.PI * .2, Math.PI * .8, popDunkler(Wf, .12), 4); PM.bo(g, 154, 230, 20, Math.PI * .2, Math.PI * .8, popDunkler(Wf, .12), 4); }, 200, 226, .012);
+      B.g.userData.hals = hals; B.g.userData.schnabel = schnabel; B.g.userData.fl = fl; return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2100, w)) return; const U = e.o.userData;
+      popTween(z, 2100, p => { const q = bogen(p); U.hals.rotation.z = -.28 * q + Math.sin(p * Math.PI * 6) * .06 * q;
+        U.schnabel.rotation.z = -Math.abs(Math.sin(p * Math.PI * 12)) * .45 * q; U.fl.rotation.z = -(.3 + .25 * Math.sin(p * Math.PI * 8)) * q; },
+        () => { zurueck(U.hals); zurueck(U.schnabel); zurueck(U.fl); }, w); } };
+
+  /* ---------------- RENTIER ---------------- */
+  POP_TEILE.rentier = { art: 'tier', wort: ['Rentier', 'Rentiere', 'Ren'], laut: 'Röhr!',
+    text: `braunes Rentier mit großem Geweih, hellem Halsfell und rotem Halsband mit Glöckchen (beim Antippen: Das Rentier senkt den Kopf und scharrt mit dem Huf)`,
+    bauen: t => { const F = t.farbe || '#8c6242', D = popDunkler(F, .22), L = '#efe4cc', Gw = '#dcc79a', huf = '#3a2a20', B = bau(t, 1.85, 460, 480);
+      B.g.userData.schwanz = B.teil(g => { PM.el(g, 94, 222, 14, 22, L, .5); }, 100, 212, -.012);
+      B.teil(g => { bein(g, 142, 270, 462, 26, D); bein(g, 296, 270, 462, 26, D); PM.rr(g, 127, 450, 30, 18, 6, huf); PM.rr(g, 281, 450, 30, 18, 6, huf);
+        PM.el(g, 210, 244, 128, 60, F); PM.el(g, 216, 282, 86, 18, L); PM.el(g, 180, 222, 60, 22, popHeller(F, .1));
+        PM.el(g, 126, 268, 44, 58, F); bein(g, 122, 270, 466, 30, F); PM.rr(g, 106, 452, 34, 18, 6, huf); }, 220, 480, 0);
+      B.g.userData.kopf = B.teil(g => { PM.po(g, [[284, 262], [318, 184], [352, 132], [394, 148], [368, 210], [346, 262]], F);
+        PM.li(g, [[398, 90], [410, 54], [432, 30], [452, 26]], popDunkler(Gw, .12), 10); PM.li(g, [[412, 50], [426, 16]], popDunkler(Gw, .12), 8); PM.li(g, [[428, 34], [446, 12]], popDunkler(Gw, .12), 7);
+        PM.el(g, 390, 136, 26, 46, F, -1.0); PM.el(g, 426, 158, 22, 18, popHeller(F, .2)); PM.kr(g, 440, 154, 7, '#3a2a22'); laecheln(g, 428, 166, 7, '#5a3420');
+        PM.el(g, 364, 108, 18, 8, F, -.5); PM.el(g, 364, 108, 10, 4, '#e8b8a8', -.5);
+        PM.li(g, [[382, 96], [366, 56], [344, 30], [316, 22]], Gw, 10); PM.li(g, [[366, 54], [374, 18]], Gw, 8); PM.li(g, [[346, 32], [340, 8]], Gw, 7); PM.li(g, [[392, 94], [414, 78]], Gw, 7);
+        auge(g, 398, 124, 8); PM.kr(g, 410, 146, 8, ROT);
+        PM.el(g, 330, 232, 28, 40, L, -.35); PM.li(g, [[316, 206], [362, 226]], '#c83a2a', 12); PM.kr(g, 340, 230, 10, '#f2c23a'); PM.kr(g, 340, 234, 3, '#a8841a'); }, 316, 236, .008);
+      B.g.userData.bein = B.teil(g => { PM.el(g, 302, 296, 22, 30, F); bein(g, 302, 286, 466, 28, F); PM.rr(g, 286, 452, 34, 18, 6, huf); }, 300, 276, .014);
+      return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2300, w)) return; const U = e.o.userData;
+      popTween(z, 2300, p => { const q = bogen(p); U.kopf.rotation.z = -.42 * q; U.bein.rotation.z = Math.max(0, Math.sin(p * Math.PI * 6)) * .5 * q; U.schwanz.rotation.z = Math.sin(p * Math.PI * 8) * .3 * q; },
+        () => { zurueck(U.kopf); zurueck(U.bein); zurueck(U.schwanz); }, w); } };
+
+  /* ---------------- EINHORN ---------------- */
+  POP_TEILE.einhorn = { art: 'tier', wort: ['Einhorn', 'Einhörner'], laut: 'Wiiieher!',
+    text: `weißes Einhorn mit Regenbogenmähne und goldenem Horn (beim Antippen: Das Einhorn steigt hoch und es glitzert)`,
+    bauen: t => { const Wt = t.farbe || '#fbf8f4', D = popDunkler(Wt, .1), RB = ['#ef5a5a', '#f5a33a', '#f2d23a', '#6cc46a', '#4a9ae8', '#9a6ae0'], Hn = '#f2c84a', huf = '#c8a8d8', B = bau(t, 1.6, 460, 420);
+      const k = B.teil(g => { bein(g, 140, 255, 400, 30, D); bein(g, 298, 255, 400, 30, D); PM.rr(g, 122, 384, 36, 20, 7, huf); PM.rr(g, 280, 384, 36, 20, 7, huf);
+        PM.el(g, 216, 232, 135, 62, Wt); PM.el(g, 222, 264, 90, 20, D); PM.el(g, 190, 210, 60, 20, '#ffffff');
+        PM.el(g, 124, 258, 48, 60, Wt); bein(g, 118, 260, 404, 34, Wt); PM.rr(g, 100, 386, 36, 20, 7, huf); }, 120, 404, 0);
+      const sw = B.teil(g => { RB.forEach((c, i) => PM.li(g, [[92, 204 + i * 3], [66 - i * 3, 244 + i * 3], [58 - i * 4, 318 + i * 3]], c, 10)); }, 92, 206, -.012, k);
+      const kopf = B.teil(g => { PM.po(g, [[292, 248], [332, 160], [358, 102], [404, 118], [378, 190], [356, 250]], Wt);
+        PM.el(g, 388, 114, 30, 60, Wt, -.6); PM.el(g, 414, 154, 27, 23, '#fde4ea'); PM.kr(g, 424, 150, 5, '#d8a0b0'); laecheln(g, 410, 166, 7, '#a05070');
+        PM.po(g, [[352, 74], [360, 38], [376, 72]], Wt); PM.po(g, [[358, 70], [362, 50], [370, 70]], '#f8c8d4');
+        PM.po(g, [[376, 74], [404, 8], [394, 80]], Hn); PM.li(g, [[382, 62], [394, 58]], popDunkler(Hn, .2), 3); PM.li(g, [[388, 44], [398, 40]], popDunkler(Hn, .2), 3); PM.li(g, [[394, 28], [401, 24]], popDunkler(Hn, .2), 3);
+        RB.forEach((c, i) => PM.li(g, [[360 - i * 6, 72 + i * 2], [344 - i * 6, 118], [324 - i * 6, 172], [308 - i * 6, 230]], c, 9));
+        PM.el(g, 378, 80, 14, 9, RB[0], .5); PM.el(g, 386, 86, 12, 8, RB[4], .3);
+        auge(g, 382, 100, 9); PM.li(g, [[376, 92], [372, 86]], ZF, 3); PM.li(g, [[382, 90], [381, 84]], ZF, 3); PM.kr(g, 396, 124, 9, ROT); }, 318, 222, .008, k);
+      const bn = B.teil(g => { PM.el(g, 308, 272, 34, 44, Wt); bein(g, 312, 265, 398, 34, Wt); PM.rr(g, 294, 380, 36, 20, 7, huf); }, 310, 260, .014, k);
+      const st = B.teil(g => { [[420, 60, 16, '#f2d23a'], [446, 110, 11, '#ffffff'], [360, 30, 12, '#f8a8d0'], [440, 196, 13, '#a8d8f8'], [330, 120, 9, '#ffffff'], [262, 150, 12, '#f2d23a']].forEach(a => stern(g, a[0], a[1], a[2], a[3])); }, 380, 110, .024);
+      st.visible = false; B.g.userData.k = k; B.g.userData.sw = sw; B.g.userData.kopf = kopf; B.g.userData.bein = bn; B.g.userData.st = st; return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2300, w)) return; const U = e.o.userData;
+      popTween(z, 2300, p => { const q = bogen(p); U.k.rotation.z = .3 * q; U.bein.rotation.z = (.7 + .25 * Math.sin(p * Math.PI * 8)) * q; U.kopf.rotation.z = .12 * q;
+        U.sw.rotation.z = Math.sin(p * Math.PI * 6) * .2 * q; U.st.visible = q > .3; const s = .7 + .3 * Math.abs(Math.sin(p * Math.PI * 6)); U.st.scale.set(s, s, 1); },
+        () => { zurueck(U.k); zurueck(U.bein); zurueck(U.kopf); zurueck(U.sw); zurueck(U.st); U.st.visible = false; }, w); } };
+
+  /* ---------------- EISBÄR ---------------- */
+  POP_TEILE.eisbaer = { art: 'tier', wort: ['Eisbär', 'Eisbären', 'Bär'], laut: 'Brumm!',
+    text: `großer weißer Eisbär (beim Antippen: Der Eisbär stellt sich auf und winkt mit der Tatze)`,
+    bauen: t => { const Wt = t.farbe || '#f7f3e8', D = popDunkler(Wt, .12), N = '#2a2420', B = bau(t, 1.3, 460, 300);
+      const k = B.teil(g => { bein(g, 158, 186, 290, 44, D); bein(g, 334, 186, 290, 44, D);
+        PM.el(g, 220, 168, 142, 80, Wt); PM.el(g, 290, 128, 60, 40, Wt); PM.el(g, 222, 214, 100, 24, D); PM.el(g, 180, 130, 60, 22, '#ffffff');
+        PM.el(g, 118, 198, 56, 70, Wt); bein(g, 116, 200, 292, 50, Wt); PM.el(g, 116, 290, 30, 9, D); }, 116, 296, 0);
+      const kopf = B.teil(g => { PM.kr(g, 350, 96, 14, Wt); PM.kr(g, 350, 96, 7, D);
+        PM.el(g, 376, 132, 52, 44, Wt, .15); PM.el(g, 418, 150, 36, 26, Wt, .1); PM.el(g, 420, 160, 26, 12, D, .1);
+        PM.el(g, 446, 142, 12, 9, N); PM.kr(g, 449, 139, 3, '#fff'); auge(g, 388, 122, 8); PM.kr(g, 394, 150, 10, ROT); laecheln(g, 428, 160, 9); }, 336, 150, .008, k);
+      const bn = B.teil(g => { PM.el(g, 318, 212, 44, 56, Wt); bein(g, 320, 202, 292, 50, Wt); PM.el(g, 322, 290, 30, 9, D);
+        [306, 320, 334].forEach(x => PM.kr(g, x, 284, 4, '#8a8478')); }, 316, 190, .014, k);
+      B.g.userData.k = k; B.g.userData.kopf = kopf; B.g.userData.bein = bn; return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2400, w)) return; const U = e.o.userData;
+      popTween(z, 2400, p => { const q = bogen(p); U.k.rotation.z = .5 * q; U.kopf.rotation.z = -.3 * q; U.bein.rotation.z = (.5 + .35 * Math.sin(p * Math.PI * 8)) * q; },
+        () => { zurueck(U.k); zurueck(U.kopf); zurueck(U.bein); }, w); } };
+
+  /* ---------------- DACHS ---------------- */
+  POP_TEILE.dachs = { art: 'tier', wort: ['Dachs', 'Dachse'], laut: 'Schnüff, buddel!',
+    text: `grauer Dachs mit schwarz-weiß gestreiftem Kopf (beim Antippen: Der Dachs buddelt, die Erde fliegt)`,
+    bauen: t => { const Gr = t.farbe || '#9a98a0', D = popDunkler(Gr, .25), S = '#2a2628', Wt = '#f6f4ee', E = '#7a5232', B = bau(t, .34, 420, 220);
+      B.teil(g => { bein(g, 138, 150, 212, 26, S); bein(g, 262, 150, 212, 26, S);
+        PM.el(g, 64, 130, 26, 13, Gr, -.35); PM.el(g, 190, 140, 132, 58, Gr); PM.el(g, 196, 176, 96, 18, popDunkler(Gr, .35));
+        for(let i = 0; i < 6; i++) PM.li(g, [[110 + i * 26, 104], [116 + i * 26, 122]], D, 5);
+        bein(g, 112, 150, 214, 30, S); }, 200, 220, 0);
+      const kopf = B.teil(g => { PM.kr(g, 306, 110, 12, S); PM.kr(g, 306, 108, 5, Wt);
+        PM.el(g, 340, 140, 58, 36, Wt, .14); PM.li(g, [[300, 120], [340, 128], [384, 150]], S, 17);
+        PM.el(g, 300, 156, 26, 18, S, .2); PM.kr(g, 396, 158, 10, S); PM.kr(g, 399, 155, 3, '#fff');
+        PM.kr(g, 344, 130, 9, '#fff'); PM.kr(g, 345, 131, 6, ZF); PM.kr(g, 347, 129, 2, '#fff'); laecheln(g, 376, 164, 9); PM.kr(g, 356, 156, 8, ROT); }, 300, 150, .008);
+      const bn = B.teil(g => { bein(g, 280, 148, 214, 30, S); [272, 282, 292].forEach(x => PM.li(g, [[x, 212], [x + 8, 216]], Wt, 3)); }, 280, 150, .014);
+      const erde = B.teil(g => { [[340, 196, 9], [362, 178, 7], [384, 196, 8], [354, 206, 6], [376, 166, 5], [400, 184, 6]].forEach(a => PM.kr(g, a[0], a[1], a[2], E)); }, 360, 214, .02);
+      erde.visible = false; B.g.userData.kopf = kopf; B.g.userData.bein = bn; B.g.userData.erde = erde; return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2100, w)) return; const U = e.o.userData, s = U.h / 220;
+      popTween(z, 2100, p => { const q = bogen(p), f = Math.sin(p * Math.PI * 12); U.kopf.rotation.z = -.16 * q; U.bein.rotation.z = f * .55 * q;
+        U.erde.visible = q > .4; U.erde.position.y = U.erde.userData.ruhe.y + Math.abs(f) * 30 * s; },
+        () => { zurueck(U.kopf); zurueck(U.bein); zurueck(U.erde); U.erde.visible = false; }, w); } };
+
+  /* ---------------- KÜKEN ---------------- */
+  POP_TEILE.kueken = { art: 'tier', wort: ['Küken', 'Kücken', 'Hühnerküken'], laut: 'Piep, piep!',
+    text: `kleines gelbes Küken (beim Antippen: Das Küken pickt und flattert mit den Flügeln)`,
+    bauen: t => { const Y = t.farbe || '#f7d43a', Yd = popDunkler(Y, .14), O = '#f29a2a', B = bau(t, .17, 200, 200);
+      B.teil(g => { PM.li(g, [[88, 160], [86, 188]], O, 6); PM.li(g, [[112, 160], [114, 188]], O, 6);
+        [86, 114].forEach(x => PM.li(g, [[x - 10, 192], [x, 188], [x + 12, 192]], O, 5)); }, 100, 200, 0);
+      const k = B.teil(g => { PM.kr(g, 94, 124, 50, Y); PM.po(g, [[48, 112], [30, 96], [50, 128]], Y);
+        PM.el(g, 116, 36, 5, 12, Y, .4); PM.el(g, 128, 38, 5, 11, Y, .9); PM.kr(g, 124, 74, 34, Y);
+        PM.po(g, [[152, 68], [176, 77], [152, 86]], O); auge(g, 134, 66, 8); PM.kr(g, 136, 88, 7, ROT); }, 100, 168, .004);
+      const fl = B.teil(g => { PM.el(g, 80, 130, 26, 18, Yd, -.4); }, 98, 118, .008, k);
+      B.g.userData.k = k; B.g.userData.fl = fl; return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 1700, w)) return; const U = e.o.userData;
+      popTween(z, 1700, p => { U.k.rotation.z = -.55 * Math.pow(Math.abs(Math.sin(p * Math.PI * 3)), .7); U.fl.rotation.z = -Math.abs(Math.sin(p * Math.PI * 12)) * .6; },
+        () => { zurueck(U.k); zurueck(U.fl); }, w); } };
+
+  /* ---------------- WOLF ---------------- */
+  POP_TEILE.wolf = { art: 'tier', wort: ['Wolf', 'Wölfe'], laut: 'Auuuuuh!',
+    text: `freundlicher grauer Wolf (für Märchen) (beim Antippen: Der Wolf hebt den Kopf, heult und wedelt mit dem Schwanz)`,
+    bauen: t => { const F = t.farbe || '#8e949c', D = popDunkler(F, .22), L = '#eef0f0', B = bau(t, .85, 420, 360);
+      B.g.userData.schwanz = B.teil(g => { PM.li(g, [[92, 186], [62, 222], [48, 268]], F, 30); PM.li(g, [[52, 256], [48, 270]], L, 26); }, 92, 186, -.012);
+      B.teil(g => { bein(g, 132, 230, 340, 28, D); bein(g, 282, 230, 340, 28, D);
+        PM.el(g, 196, 206, 116, 56, F); PM.el(g, 206, 238, 76, 20, L); PM.el(g, 170, 182, 60, 18, popHeller(F, .12));
+        PM.el(g, 112, 226, 44, 52, F); bein(g, 108, 232, 344, 30, F); PM.el(g, 112, 340, 20, 9, L);
+        bein(g, 266, 226, 346, 30, F); PM.el(g, 272, 342, 20, 9, L); }, 200, 360, 0);
+      B.g.userData.kopf = B.teil(g => { PM.el(g, 296, 166, 38, 56, F, -.5); PM.el(g, 300, 196, 30, 44, L, -.4);
+        PM.po(g, [[318, 72], [346, 20], [356, 82]], D); PM.po(g, [[288, 84], [294, 26], [328, 70]], F); PM.po(g, [[296, 76], [300, 44], [318, 70]], '#e0a8a8');
+        PM.kr(g, 322, 112, 50, F); PM.el(g, 334, 132, 30, 22, L); PM.el(g, 372, 130, 40, 22, F, .1); PM.el(g, 376, 140, 34, 12, L, .1);
+        PM.el(g, 408, 124, 11, 9, ZF); PM.kr(g, 411, 121, 3, '#fff');
+        PM.kr(g, 340, 100, 12, '#fff'); auge(g, 343, 101, 8); PM.li(g, [[330, 84], [350, 82]], D, 5); PM.kr(g, 330, 132, 9, ROT); laecheln(g, 386, 142, 10); }, 298, 176, .008);
+      return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2500, w)) return; const U = e.o.userData;
+      popTween(z, 2500, p => { const q = bogen(p); U.kopf.rotation.z = .65 * q + Math.sin(p * Math.PI * 10) * .03 * q; U.schwanz.rotation.z = Math.sin(p * Math.PI * 8) * .4 * q; },
+        () => { zurueck(U.kopf); zurueck(U.schwanz); }, w); } };
+})();
+
+/* Papier-Teile: kleine Tiere und Vögel (neu, nur im Papier-Look)
+   nest, vogeljunges, rabe, elster, adler, specht, fledermaus, wurm, ameise, raupe.
+   Aufbau wie tiere-hof-wald.js: jedes Tier ist eine Gruppe aus Pappkarten gleicher Leinwandgröße,
+   bewegliche Teile drehen sich um ihren eigenen Drehpunkt. */
+(function(){
+  const ZF = '#2a1c14', ROT = 'rgba(240,110,110,.38)';
+  const auge = (g, x, y, r) => { PM.kr(g, x, y, r, ZF); PM.kr(g, x + r * .35, y - r * .38, r * .38, '#fff'); };
+  /* Auge mit hellem Ring (für schwarze Vögel) */
+  const augeRing = (g, x, y, r) => { PM.kr(g, x, y, r * 1.45, '#f4efe6'); auge(g, x, y, r); };
+  const laecheln = (g, x, y, r, f) => PM.bo(g, x, y, r, Math.PI * .15, Math.PI * .85, f || '#7a2b22', Math.max(3, r * .3));
+  const bogen = p => { const q = Math.min(1, Math.min(p, 1 - p) / .2); return q * q * (3 - 2 * q); };
+  const frei = (e, ms, w) => { const j = performance.now(); if((e.o.userData.bis || 0) > j) return false; e.o.userData.bis = j + (w || 0) + ms; return true; };
+
+  function bau(t, hm, W, H){ const T = POP.T, h = hm * (t.groesse || 1), s = h / H, g = new T.Group(); g.rotation.order = 'YXZ';
+    g.userData.h = h; g.userData.b = W * s; g.userData.px = [W / 2, H];
+    const teil = (zeichne, ax, ay, z, el) => { el = el || g; const k = popKarte(h, W, H, zeichne, { mitte: true });
+      k.position.set(-(ax / W - .5) * W * s, -(.5 - ay / H) * h, 0);
+      const p = new T.Group(); p.add(k); const e = el.userData.px; p.position.set((ax - e[0]) * s, (e[1] - ay) * s, z || 0);
+      p.userData.px = [ax, ay]; p.userData.ruhe = { x: p.position.x, y: p.position.y, rz: 0 }; el.add(p); return p; };
+    return { g, s, teil }; }
+  const zurueck = p => { const r = p.userData.ruhe; p.rotation.z = r.rz; p.position.x = r.x; p.position.y = r.y; p.scale.set(1, 1, 1); };
+  const ruheDreh = (p, rz) => { p.rotation.z = rz; p.userData.ruhe.rz = rz; };
+  /* alle Karten einer Gruppe anheben (schwebende oder hängende Tiere) */
+  const anheben = (B, dy) => { B.g.children.forEach(c => { c.position.y += dy; if(c.userData.ruhe) c.userData.ruhe.y += dy; }); B.g.userData.h += Math.max(0, dy); };
+  const hops = (z, o, dauer, hoehe, n, w) => { const b = popBasis(o); popTween(z, dauer, p => { o.position.y = b.y + Math.abs(Math.sin(p * Math.PI * n)) * hoehe; }, () => { o.position.y = b.y; }, w); };
+  /* Zweig: kurzer Ast mit zwei Blättern */
+  const zweig = (g, x0, x1, y, b) => { PM.li(g, [[x0, y + 4], [(x0 + x1) / 2, y - 2], [x1, y + 3]], '#7a5030', b); PM.li(g, [[x0 + 14, y], [x0 + 6, y - 14]], '#7a5030', b * .5);
+    PM.el(g, x0 + 4, y - 20, 14, 7, '#6aa84a', -.8); PM.el(g, x1 - 10, y - 10, 13, 6, '#5a9a3e', .5); };
+
+  /* ---------------- NEST mit drei Vogelkindern ---------------- */
+  const kueken = (g, x, y, offen, kopfDreh) => { const F = '#9a8e84', Fh = '#c8beb2';
+    PM.kr(g, x, y + 28, 30, F); PM.el(g, x, y + 36, 18, 16, Fh);
+    const kx = x + (kopfDreh || 0), ky = offen ? y - 16 : y - 2; PM.kr(g, kx, ky, 25, F);
+    PM.li(g, [[kx - 4, ky - 24], [kx - 10, ky - 36]], F, 5); PM.li(g, [[kx + 4, ky - 24], [kx + 8, ky - 38]], F, 5);
+    if(offen){ PM.po(g, [[kx - 18, ky - 2], [kx - 26, ky - 44], [kx, ky - 6], [kx + 26, ky - 44], [kx + 18, ky - 2], [kx, ky + 16]], '#f6d23a'); PM.po(g, [[kx - 12, ky - 4], [kx - 18, ky - 34], [kx, ky - 4], [kx + 18, ky - 34], [kx + 12, ky - 4], [kx, ky + 10]], '#e8503a');
+      PM.kr(g, kx - 20, ky + 6, 6, ZF); PM.kr(g, kx + 20, ky + 6, 6, ZF); PM.kr(g, kx - 18, ky + 4, 2, '#fff'); PM.kr(g, kx + 22, ky + 4, 2, '#fff'); }
+    else { PM.po(g, [[kx - 12, ky + 6], [kx + 12, ky + 6], [kx, ky + 22]], '#f2b83a'); PM.li(g, [[kx - 12, ky + 6], [kx + 12, ky + 6]], '#f6d23a', 4);
+      auge(g, kx - 10, ky - 4, 6); auge(g, kx + 10, ky - 4, 6); PM.kr(g, kx - 18, ky + 8, 5, ROT); PM.kr(g, kx + 18, ky + 8, 5, ROT); } };
+  POP_TEILE.nest = { art: 'tier', wort: ['Nest', 'Vogelnest', 'Vogelkinder', 'Küken'], laut: 'Piep, piep, piep!',
+    text: 'Vogelnest aus Zweigen mit drei kleinen Vogelkindern (passt auf Äste, Tische und Regale)',
+    bauen: t => { const Hz = '#8a5e36', Hd = '#5e3e22', Hl = '#b8885a', B = bau(t, .4, 300, 240);
+      B.teil(g => { PM.el(g, 150, 150, 128, 34, Hd); PM.el(g, 150, 152, 108, 24, '#3e2816'); }, 150, 240, 0);
+      const zu = B.teil(g => { kueken(g, 92, 118, false, -2); kueken(g, 150, 108, false, 0); kueken(g, 208, 118, false, 2); }, 150, 200, .006);
+      const auf = B.teil(g => { kueken(g, 92, 118, true, -4); kueken(g, 150, 108, true, 0); kueken(g, 208, 118, true, 4); }, 150, 200, .008);
+      auf.visible = false;
+      B.teil(g => { PM.po(g, [[22, 150], [278, 150], [256, 196], [210, 222], [90, 222], [44, 196]], Hz);
+        for(let i = 0; i < 9; i++){ const y = 160 + (i % 3) * 18; PM.li(g, [[30 + i * 26, y], [74 + i * 26, y + 10]], i % 2 ? Hd : Hl, 5); }
+        for(let i = 0; i < 7; i++) PM.li(g, [[44 + i * 34, 206 - (i % 2) * 8], [84 + i * 32, 196]], Hd, 4);
+        PM.li(g, [[16, 150], [284, 150]], Hl, 12); PM.li(g, [[10, 140], [42, 156]], Hz, 6); PM.li(g, [[290, 138], [258, 156]], Hz, 6); PM.li(g, [[60, 224], [40, 236]], Hd, 5); PM.li(g, [[232, 222], [256, 234]], Hd, 5); }, 150, 240, .014);
+      B.g.userData.zu = zu; B.g.userData.auf = auf; return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2200, w)) return; const U = e.o.userData, s = U.h / 240;
+      popTween(z, 2200, p => { const q = bogen(p), offen = q > .3 && Math.sin(p * Math.PI * 10) > -.4; U.zu.visible = !offen; U.auf.visible = offen;
+        const dy = 22 * s * q + Math.abs(Math.sin(p * Math.PI * 10)) * 6 * s * q; [U.zu, U.auf].forEach(k => { k.position.y = k.userData.ruhe.y + dy; k.rotation.z = Math.sin(p * Math.PI * 7) * .05 * q; }); },
+        () => { U.zu.visible = true; U.auf.visible = false; zurueck(U.zu); zurueck(U.auf); }, w); } };
+
+  /* ---------------- VOGELJUNGES (aus dem Nest gefallen) ---------------- */
+  POP_TEILE.vogeljunges = { art: 'tier', wort: ['Vogelkind', 'Vogeljunges', 'Küken', 'Vögelchen'], laut: 'Piep! Piep!',
+    text: 'kleines flauschiges Vogelkind, aus dem Nest gefallen (klein, gut sichtbar)',
+    bauen: t => { const F = t.farbe || '#a89a8c', Fh = '#d8cfc2', D = popDunkler(F, .18), B = bau(t, .24, 220, 220);
+      B.teil(g => { PM.li(g, [[92, 182], [88, 206]], '#e8a23a', 6); PM.li(g, [[124, 182], [128, 206]], '#e8a23a', 6); PM.li(g, [[74, 208], [88, 204], [100, 210]], '#e8a23a', 5); PM.li(g, [[118, 210], [128, 204], [142, 208]], '#e8a23a', 5);
+        PM.po(g, [[44, 140], [14, 152], [44, 160]], D); PM.el(g, 108, 140, 70, 54, F); PM.el(g, 116, 156, 44, 32, Fh);
+        for(let i = 0; i < 8; i++){ const a = Math.PI * (.95 + i * .13); PM.el(g, 108 + Math.cos(a) * 66, 140 + Math.sin(a) * 50, 12, 7, F, a); }
+        PM.kr(g, 124, 82, 44, F); PM.kr(g, 132, 96, 22, Fh);
+        [[-.4, 40], [0, 46], [.4, 42]].forEach(f => PM.li(g, [[120, 44], [120 + Math.sin(f[0]) * f[1], 44 - Math.cos(f[0]) * f[1] * .6]], D, 6));
+        augeRing(g, 140, 72, 11); PM.kr(g, 128, 98, 9, ROT); PM.po(g, [[158, 80], [192, 88], [158, 96]], '#f2b83a'); PM.kr(g, 160, 96, 6, '#f6d23a'); }, 110, 220, 0);
+      B.g.userData.schnabel = B.teil(g => { PM.po(g, [[158, 92], [186, 96], [158, 102]], '#e8902a'); }, 160, 96, .008);
+      B.g.userData.fluegel = B.teil(g => { PM.el(g, 92, 132, 30, 22, D, -.3); PM.el(g, 80, 136, 14, 10, popDunkler(F, .3), -.3); }, 110, 122, .012);
+      return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 1800, w)) return; const U = e.o.userData; hops(z, e.o, 1800, .05, 3, w);
+      popTween(z, 1800, p => { const q = bogen(p); U.fluegel.rotation.z = (.3 + .5 * Math.sin(p * Math.PI * 18)) * q; U.schnabel.rotation.z = -Math.abs(Math.sin(p * Math.PI * 6)) * .55 * q; },
+        () => { zurueck(U.fluegel); zurueck(U.schnabel); }, w); } };
+
+  /* ---------------- RABE ---------------- */
+  POP_TEILE.rabe = { art: 'tier', wort: ['Rabe', 'Krähe', 'Raben'], laut: 'Krah, krah!',
+    text: 'schwarzer, freundlicher Rabe (krächzt beim Antippen)',
+    bauen: t => { const S = t.farbe || '#2c2c3a', L = popHeller(S, .18), D = popDunkler(S, .3), Sn = '#4a4650', B = bau(t, .5, 320, 300);
+      B.g.userData.schwanz = B.teil(g => { PM.po(g, [[96, 168], [22, 206], [30, 226], [112, 192]], D); PM.po(g, [[96, 176], [34, 222], [50, 232], [110, 196]], S); }, 104, 180, -.01);
+      B.teil(g => { PM.li(g, [[148, 212], [144, 278]], Sn, 9); PM.li(g, [[178, 212], [182, 278]], Sn, 9); PM.li(g, [[126, 282], [144, 278], [160, 284]], Sn, 7); PM.li(g, [[166, 284], [182, 278], [200, 284]], Sn, 7);
+        PM.el(g, 160, 170, 82, 56, S, -.2); PM.el(g, 182, 192, 44, 24, L, -.2); }, 160, 300, 0);
+      B.g.userData.fluegel = B.teil(g => { PM.el(g, 142, 164, 62, 34, D, -.25); for(let i = 0; i < 3; i++) PM.bo(g, 112 + i * 26, 170 + i * 4, 16, Math.PI * .2, Math.PI * .8, L, 4); }, 186, 146, .01);
+      const kopf = B.teil(g => { PM.kr(g, 226, 108, 42, S); PM.el(g, 214, 130, 26, 20, S); PM.bo(g, 218, 98, 30, Math.PI * 1.1, Math.PI * 1.6, L, 5);
+        PM.po(g, [[256, 92], [310, 112], [256, 118]], Sn); PM.li(g, [[258, 96], [300, 110]], popHeller(Sn, .25), 4); augeRing(g, 236, 96, 9); PM.kr(g, 240, 124, 8, 'rgba(240,120,130,.32)'); }, 214, 146, .016);
+      B.g.userData.schnabel = B.teil(g => { PM.po(g, [[256, 114], [300, 118], [256, 128]], popDunkler(Sn, .25)); }, 258, 118, -.004, kopf);
+      B.g.userData.kopf = kopf; return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 1900, w)) return; const U = e.o.userData; hops(z, e.o, 1900, .06, 2, w);
+      popTween(z, 1900, p => { const q = bogen(p); U.kopf.rotation.z = .35 * q; U.schnabel.rotation.z = -Math.abs(Math.sin(p * Math.PI * 4)) * .5 * q;
+        U.fluegel.rotation.z = (.25 + .3 * Math.sin(p * Math.PI * 8)) * q; U.schwanz.rotation.z = -.15 * q; }, () => { zurueck(U.kopf); zurueck(U.schnabel); zurueck(U.fluegel); zurueck(U.schwanz); }, w); } };
+
+  /* ---------------- ELSTER ---------------- */
+  POP_TEILE.elster = { art: 'tier', wort: ['Elster', 'Elstern'], laut: 'Schäk, schäk, schäk!',
+    text: 'Elster, schwarz-weiß mit langem, blau schimmerndem Schwanz (wippt mit dem Schwanz)',
+    bauen: t => { const S = '#22222c', Wt = '#f8f6f0', Bl = '#2a4a7a', Gr = '#2a6a5a', B = bau(t, .42, 380, 240);
+      B.g.userData.schwanz = B.teil(g => { PM.po(g, [[150, 148], [24, 130], [12, 142], [22, 156], [150, 168]], Bl); PM.li(g, [[140, 154], [30, 142]], Gr, 6); }, 150, 158, -.01);
+      B.teil(g => { PM.li(g, [[198, 176], [194, 224]], S, 7); PM.li(g, [[220, 176], [224, 224]], S, 7); PM.li(g, [[180, 228], [194, 224], [208, 230]], S, 5); PM.li(g, [[210, 230], [224, 224], [240, 230]], S, 5);
+        PM.el(g, 210, 146, 62, 40, S, -.15); PM.el(g, 224, 166, 44, 22, Wt, -.15); }, 210, 240, 0);
+      B.g.userData.fluegel = B.teil(g => { PM.el(g, 196, 142, 52, 26, S, -.15); PM.el(g, 214, 134, 30, 13, Wt, -.15); PM.po(g, [[150, 148], [176, 140], [174, 156]], Bl); PM.bo(g, 172, 150, 16, Math.PI * .2, Math.PI * .8, Bl, 4); }, 236, 128, .01);
+      B.g.userData.kopf = B.teil(g => { PM.kr(g, 270, 96, 32, S); PM.el(g, 258, 118, 20, 18, S); PM.po(g, [[296, 86], [334, 98], [296, 106]], '#3a3a42'); augeRing(g, 280, 88, 7); PM.kr(g, 284, 108, 6, 'rgba(240,120,130,.35)'); }, 256, 126, .016);
+      return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 1700, w)) return; const U = e.o.userData; hops(z, e.o, 1700, .08, 2, w);
+      popTween(z, 1700, p => { const q = bogen(p); U.schwanz.rotation.z = -(.15 + .3 * Math.sin(p * Math.PI * 8)) * q; U.kopf.rotation.z = Math.sin(p * Math.PI * 4) * .18 * q; U.fluegel.rotation.z = .2 * q; },
+        () => { zurueck(U.schwanz); zurueck(U.kopf); zurueck(U.fluegel); }, w); } };
+
+  /* ---------------- ADLER auf dem Felsen (von vorn) ---------------- */
+  POP_TEILE.adler = { art: 'tier', wort: ['Adler', 'Greifvogel', 'Steinadler'], laut: 'Kjiiäh!',
+    text: 'großer Adler auf einem Felsen, von vorn (breitet beim Antippen die Flügel weit aus)',
+    bauen: t => { const F = t.farbe || '#7a5230', D = popDunkler(F, .25), L = popHeller(F, .15), Wt = '#fbf6ec', Gb = '#f2c23a', Fs = '#9a948a', B = bau(t, 1.05, 400, 480);
+      const flg = (g, x, s) => { PM.el(g, x, 270, 40, 108, D, s * .12); for(let i = 0; i < 5; i++) PM.el(g, x + s * (i - 2) * 9, 370 + Math.abs(i - 2) * -6, 9, 26, popDunkler(F, .4), s * (i - 2) * .12);
+        for(let i = 0; i < 4; i++) PM.bo(g, x, 220 + i * 28, 24, Math.PI * .2, Math.PI * .8, L, 4); };
+      B.g.userData.fl1 = B.teil(g => flg(g, 140, -1), 160, 176, -.006);
+      B.g.userData.fl2 = B.teil(g => flg(g, 260, 1), 240, 176, -.006);
+      ruheDreh(B.g.userData.fl1, -.1); ruheDreh(B.g.userData.fl2, .1);
+      B.teil(g => { PM.po(g, [[70, 480], [96, 412], [160, 384], [250, 388], [318, 410], [340, 480]], Fs); PM.po(g, [[96, 412], [160, 384], [210, 386], [170, 420]], popHeller(Fs, .2)); PM.li(g, [[250, 420], [290, 460]], popDunkler(Fs, .2), 5);
+        PM.po(g, [[170, 340], [200, 398], [230, 340]], D); for(let i = -1; i <= 1; i++) PM.po(g, [[200 + i * 18 - 8, 340], [200 + i * 18, 384], [200 + i * 18 + 8, 340]], popDunkler(F, .4));
+        PM.el(g, 200, 260, 74, 104, F); PM.el(g, 200, 290, 46, 66, L); for(let i = 0; i < 4; i++) for(let j = 0; j < 3; j++) PM.bo(g, 176 + j * 24, 250 + i * 24, 10, Math.PI * .2, Math.PI * .8, D, 4);
+        [178, 222].forEach(x => { PM.rr(g, x - 13, 350, 26, 38, 10, Gb); for(let i = -1; i <= 1; i++) PM.li(g, [[x + i * 9, 384], [x + i * 11, 396]], '#3a2a1a', 5); }); }, 200, 480, 0);
+      B.g.userData.kopf = B.teil(g => { PM.el(g, 200, 176, 52, 34, Wt); PM.kr(g, 200, 128, 52, Wt); PM.po(g, [[150, 110], [140, 84], [170, 98]], Wt); PM.po(g, [[250, 110], [260, 84], [230, 98]], Wt);
+        PM.li(g, [[160, 108], [188, 116]], popDunkler(Wt, .25), 6); PM.li(g, [[240, 108], [212, 116]], popDunkler(Wt, .25), 6);
+        auge(g, 176, 126, 10); auge(g, 224, 126, 10); PM.kr(g, 164, 150, 9, ROT); PM.kr(g, 236, 150, 9, ROT);
+        PM.po(g, [[182, 136], [218, 136], [214, 160], [200, 186], [194, 170], [186, 158]], Gb); PM.po(g, [[200, 170], [214, 160], [200, 186]], '#c89a2a'); PM.el(g, 200, 140, 18, 6, '#f6d860'); }, 200, 200, .014);
+      return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2400, w)) return; const U = e.o.userData;
+      popTween(z, 2400, p => { const q = bogen(p), f = (2.0 + .25 * Math.sin(p * Math.PI * 6)) * q; U.fl1.rotation.z = -.1 - f; U.fl2.rotation.z = .1 + f; U.kopf.rotation.z = Math.sin(p * Math.PI * 2) * .12 * q; },
+        () => { zurueck(U.fl1); zurueck(U.fl2); zurueck(U.kopf); }, w); } };
+
+  /* ---------------- SPECHT am Baumstamm ---------------- */
+  POP_TEILE.specht = { art: 'tier', wort: ['Specht', 'Buntspecht'], laut: 'Tock, tock, tock!',
+    text: 'Buntspecht mit roter Kappe an einem Stück Baumstamm (klopft beim Antippen; mit ohneStamm: true ohne Stamm, z. B. auf dem Ast)',
+    bauen: t => { const S = '#262630', Wt = '#f8f6f0', R = '#e0342a', Rd = '#c02a22', Hz = '#8a5e3a', ohne = !!t.ohneStamm, B = bau(t, ohne ? .3 : .95, 240, ohne ? 210 : 600), Y = ohne ? -198 : 0;
+      if(!ohne) B.teil(g => { PM.rr(g, 34, 20, 110, 580, 24, Hz); PM.el(g, 88, 590, 76, 14, popDunkler(Hz, .3)); PM.rr(g, 34, 20, 26, 580, 12, popDunkler(Hz, .15));
+        for(let i = 0; i < 7; i++) PM.li(g, [[70 + (i % 3) * 22, 60 + i * 76], [74 + (i % 3) * 22, 108 + i * 76]], popDunkler(Hz, .28), 5);
+        PM.el(g, 90, 22, 56, 14, '#c8a072'); PM.bo(g, 90, 22, 26, 0, Math.PI * 2, popDunkler(Hz, .1), 4); PM.el(g, 118, 300, 14, 18, '#4a3020'); }, 90, 600, 0);
+      B.g.userData.spaene = B.teil(g => { [[176, 270 + Y, 6], [192, 292 + Y, 5], [168, 304 + Y, 4], [200, 264 + Y, 4]].forEach(k => PM.rr(g, k[0], k[1], k[2] * 2, k[2], 2, '#d8b07a')); }, 170, 284 + Y, .02);
+      B.g.userData.spaene.visible = false;
+      const kx = ohne ? 120 : 150;
+      const v = B.teil(g => { PM.po(g, [[kx - 2, 340 + Y], [kx - 16, 404 + Y], [kx + 6, 400 + Y], [kx + 14, 344 + Y]], S);
+        PM.el(g, kx + 14, 300 + Y, 34, 54, S); PM.el(g, kx + 26, 302 + Y, 18, 40, Wt); PM.el(g, kx + 20, 346 + Y, 16, 12, R);
+        PM.el(g, kx + 4, 296 + Y, 22, 44, S); for(let i = 0; i < 4; i++){ PM.kr(g, kx - 2, 276 + i * 16 + Y, 4, Wt); PM.kr(g, kx + 10, 282 + i * 16 + Y, 4, Wt); }
+        PM.el(g, kx + 2, 280 + Y, 12, 20, Wt);
+        PM.li(g, [[kx + 18, 346 + Y], [kx - 2, 356 + Y]], '#6a6a72', 5); if(!ohne){ PM.li(g, [[kx + 8, 260 + Y], [kx - 6, 262 + Y]], '#6a6a72', 5); } }, kx + 14, 350 + Y, .008);
+      B.g.userData.kopf = B.teil(g => { PM.kr(g, kx + 26, 236 + Y, 26, S); PM.el(g, kx + 32, 244 + Y, 18, 12, Wt); PM.el(g, kx + 18, 218 + Y, 20, 12, R, -.3); PM.el(g, kx + 30, 216 + Y, 12, 8, Rd);
+        PM.po(g, [[kx + 44, 232 + Y], [kx + 82, 240 + Y], [kx + 44, 248 + Y]], '#4a4652'); augeRing(g, kx + 34, 232 + Y, 6); PM.kr(g, kx + 38, 250 + Y, 5, 'rgba(240,120,130,.4)'); }, kx + 20, 262 + Y, .014, v);
+      if(ohne) B.teil(g => { PM.li(g, [[kx - 30, 358 + Y], [kx + 4, 364 + Y]], '#6a6a72', 5); }, kx, 360 + Y, .016);
+      B.g.userData.vogel = v; return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2000, w)) return; const U = e.o.userData;
+      popTween(z, 2000, p => { const q = bogen(p), k = Math.max(0, Math.sin(p * Math.PI * 16)); U.kopf.rotation.z = (.15 - .35 * k) * q; U.vogel.rotation.z = -.05 * k * q;
+        U.spaene.visible = p > .15 && p < .85; U.spaene.position.y = U.spaene.userData.ruhe.y - Math.max(0, p - .15) * .12; }, () => { zurueck(U.kopf); zurueck(U.vogel); zurueck(U.spaene); U.spaene.visible = false; }, w); } };
+
+  /* ---------------- FLEDERMAUS (hängt kopfüber oder fliegt) ---------------- */
+  POP_TEILE.fledermaus = { art: 'tier', wort: ['Fledermaus', 'Fledermäuse'], laut: 'Fiep, fiep!',
+    text: 'freundliche Fledermaus; hängt in Höhle, Dachboden und auf dem Ast kopfüber, sonst fliegt sie (haltung: fliegen oder haengen; breitet beim Antippen die Flügel aus)',
+    bauen: (t, z) => { const F = t.farbe || '#6c5a82', D = popDunkler(F, .3), L = popHeller(F, .25), Hf = '#c8a8b8', ort = t._ort || (z && z.name) || '',
+        haengt = t.haltung ? /haeng|häng|schlaf/.test(t.haltung) : /hoehle|dachboden/.test(ort) || t.platz === 2 && ort === 'park', B = bau(t, .42, 360, 300);
+      const fl = (g, s) => { const x0 = 180 + s * 30; PM.po(g, [[x0, 120], [x0 + s * 60, 70], [x0 + s * 120, 60], [x0 + s * 170, 90], [x0 + s * 150, 130], [x0 + s * 118, 118], [x0 + s * 100, 160], [x0 + s * 64, 148], [x0 + s * 40, 190], [x0, 180]], F);
+        PM.li(g, [[x0, 130], [x0 + s * 60, 76], [x0 + s * 120, 64]], D, 5); PM.li(g, [[x0 + s * 60, 78], [x0 + s * 100, 156]], D, 4); PM.li(g, [[x0 + s * 50, 84], [x0 + s * 40, 186]], D, 4); };
+      const k = B.teil(g => { PM.el(g, 180, 160, 38, 50, F); PM.el(g, 180, 172, 24, 32, L);
+        PM.po(g, [[150, 108], [140, 52], [176, 96]], F); PM.po(g, [[154, 100], [148, 66], [168, 96]], Hf); PM.po(g, [[210, 108], [220, 52], [184, 96]], F); PM.po(g, [[206, 100], [212, 66], [192, 96]], Hf);
+        PM.kr(g, 180, 118, 34, F); PM.el(g, 180, 132, 20, 13, L); auge(g, 168, 112, 9); auge(g, 192, 112, 9); PM.kr(g, 158, 130, 7, ROT); PM.kr(g, 202, 130, 7, ROT);
+        PM.kr(g, 176, 128, 2.5, D); PM.kr(g, 184, 128, 2.5, D); laecheln(g, 180, 134, 7, '#4a2a3a'); PM.po(g, [[172, 140], [175, 148], [178, 140]], '#fff'); PM.po(g, [[182, 140], [185, 148], [188, 140]], '#fff');
+        PM.li(g, [[170, 206], [166, 222]], D, 5); PM.li(g, [[190, 206], [194, 222]], D, 5); }, 180, 160, .008);
+      const fl1 = B.teil(g => fl(g, -1), 160, 140, -.004, k), fl2 = B.teil(g => fl(g, 1), 200, 140, -.004, k);
+      B.g.userData.fl1 = fl1; B.g.userData.fl2 = fl2; B.g.userData.k = k; B.g.userData.haengt = haengt;
+      if(haengt){ ruheDreh(k, Math.PI); ruheDreh(fl1, .7); ruheDreh(fl2, -.7); fl1.scale.set(.4, 1, 1); fl2.scale.set(.4, 1, 1);
+        B.teil(g => { if(/hoehle/.test(ort)) { PM.po(g, [[70, 40], [290, 40], [270, 92], [214, 104], [146, 100], [94, 86]], '#a89c90'); PM.po(g, [[90, 46], [200, 46], [170, 70], [110, 66]], '#c4b8aa'); }
+          else if(ort !== 'park') zweig(g, 100, 260, 96, 10); }, 180, 96, -.008);
+        anheben(B, ort === 'park' && t.platz === 2 ? -.4 : 1.3); }
+      else anheben(B, 1.1);
+      return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2200, w)) return; const U = e.o.userData;
+      if(U.haengt) popTween(z, 2200, p => { const q = bogen(p); U.fl1.rotation.z = .7 * (1 - q) - .5 * q * (1 + .4 * Math.sin(p * Math.PI * 8)); U.fl2.rotation.z = -U.fl1.rotation.z; U.fl1.scale.x = U.fl2.scale.x = .4 + .6 * q;
+          U.k.rotation.z = Math.PI + Math.sin(p * Math.PI * 3) * .18 * q; },
+        () => { zurueck(U.k); zurueck(U.fl1); zurueck(U.fl2); U.fl1.scale.set(.4, 1, 1); U.fl2.scale.set(.4, 1, 1); }, w);
+      else { const o = e.o, b = popBasis(o); popTween(z, 2200, p => { const q = bogen(p), f = Math.sin(p * Math.PI * 14) * .55 * q; U.fl1.rotation.z = -f; U.fl2.rotation.z = f;
+          o.position.y = b.y + Math.sin(p * Math.PI * 2) * .25; o.rotation.z = b.rz + Math.sin(p * Math.PI * 2) * .15; },
+        () => { zurueck(U.fl1); zurueck(U.fl2); o.position.y = b.y; o.rotation.z = b.rz; }, w); } } };
+
+  /* ---------------- WURM (Regenwurm) ---------------- */
+  const wurmPunkte = (f) => { const pts = []; for(let i = 0; i <= 30; i++){ const u = i / 30; pts.push(f(u)); } return pts; };
+  const wurmMalen = (g, pts, P) => { const D = popDunkler(P, .18); PM.li(g, pts, D, 34); PM.li(g, pts, P, 26);
+    for(let i = 2; i < pts.length - 2; i += 2) PM.kr(g, pts[i][0], pts[i][1] - 6, 3.5, popHeller(P, .35));
+    const g1 = pts[Math.round(pts.length * .62)]; PM.kr(g, g1[0], g1[1], 17, popDunkler(P, .08));
+    const h = pts[pts.length - 1]; auge(g, h[0] - 2, h[1] - 6, 5); laecheln(g, h[0] + 2, h[1] + 2, 6, '#9a3a4a'); PM.kr(g, h[0] - 10, h[1] + 4, 5, 'rgba(240,100,120,.45)'); };
+  POP_TEILE.wurm = { art: 'tier', wort: ['Wurm', 'Regenwurm', 'Würmer'], laut: 'Ringel, ringel!',
+    text: 'rosa Regenwurm (gut sichtbar groß, ringelt sich beim Antippen)',
+    bauen: t => { const P = t.farbe || '#f09aa8', B = bau(t, .2, 360, 150);
+      const a = B.teil(g => wurmMalen(g, wurmPunkte(u => [30 + u * 300, 112 - Math.sin(u * Math.PI * 2) * 18 - (u > .85 ? (u - .85) * 200 : 0)]), P), 180, 150, 0);
+      const b = B.teil(g => wurmMalen(g, wurmPunkte(u => [40 + u * 280, 112 + Math.sin(u * Math.PI * 2) * 18 - (u > .85 ? (u - .85) * 160 : 0)]), P), 180, 150, .002);
+      const r = B.teil(g => wurmMalen(g, wurmPunkte(u => { const a = u * Math.PI * 3.2, rr = 60 - u * 34; return u < .2 ? [80 + u * 250, 116] : [180 + Math.cos(a + 1.6) * rr, 74 + Math.sin(a + 1.6) * rr * .7 + 6]; }), P), 180, 150, .004);
+      b.visible = r.visible = false; B.g.userData.a = a; B.g.userData.b2 = b; B.g.userData.r = r; return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2400, w)) return; const U = e.o.userData;
+      popTween(z, 2400, p => { const ring = p > .45 && p < .82, welle = !ring && p < .95 && Math.sin(p * Math.PI * 14) > 0; U.r.visible = ring; U.b2.visible = !ring && welle; U.a.visible = !ring && !welle; },
+        () => { U.a.visible = true; U.b2.visible = false; U.r.visible = false; }, w); } };
+
+  /* ---------------- AMEISE ---------------- */
+  POP_TEILE.ameise = { art: 'tier', wort: ['Ameise', 'Ameisen'], laut: 'Krabbel, krabbel!',
+    text: 'rotbraune Ameise (gut sichtbar groß, krabbelt beim Antippen hin und her)',
+    bauen: t => { const F = t.farbe || '#a04a2a', D = popDunkler(F, .3), L = popHeller(F, .25), B = bau(t, .2, 360, 220);
+      const beine = (g, v) => { [[120, -1], [176, 1], [214, -1]].forEach((b, i) => { const x = b[0], s = (v ? -1 : 1) * b[1];
+        PM.li(g, [[x, 140], [x + s * 18, 170], [x + s * 30 - 6, 208]], D, 8); PM.li(g, [[x + 10, 140], [x + 10 - s * 16, 172], [x + 4 - s * 26, 208]], F, 8); }); };
+      const ba = B.teil(g => beine(g, false), 180, 210, 0), bb = B.teil(g => beine(g, true), 180, 210, .002); bb.visible = false;
+      B.teil(g => { PM.el(g, 86, 132, 66, 46, F, -.15); PM.el(g, 74, 118, 30, 16, L, -.15); PM.el(g, 88, 156, 40, 14, D, -.1);
+        PM.el(g, 176, 132, 40, 24, F); PM.el(g, 172, 124, 20, 8, L); PM.el(g, 132, 136, 12, 9, D); }, 150, 210, .006);
+      B.g.userData.kopf = B.teil(g => { PM.li(g, [[256, 98], [260, 54], [296, 30]], D, 7); PM.li(g, [[268, 100], [288, 62], [322, 52]], D, 7);
+        PM.kr(g, 260, 118, 38, F); PM.el(g, 252, 104, 16, 10, L); PM.kr(g, 270, 112, 14, '#fff'); PM.kr(g, 274, 112, 9, ZF); PM.kr(g, 277, 108, 3, '#fff');
+        laecheln(g, 284, 132, 9, '#4a1a10'); PM.kr(g, 258, 134, 8, ROT); PM.li(g, [[292, 140], [304, 150]], D, 6); }, 226, 128, .01);
+      B.g.userData.ba = ba; B.g.userData.bb = bb; return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2400, w)) return; const o = e.o, U = o.userData, b = popBasis(o), x0 = o.userData.x0 !== undefined ? o.userData.x0 : (o.userData.x0 = o.position.x);
+      popTween(z, 2400, p => { const tritt = Math.sin(p * Math.PI * 24) > 0; U.ba.visible = !tritt; U.bb.visible = tritt; o.position.x = x0 + Math.sin(p * Math.PI * 2) * .16;
+        U.kopf.rotation.z = Math.sin(p * Math.PI * 10) * .1; o.position.y = b.y + Math.abs(Math.sin(p * Math.PI * 24)) * .008; },
+        () => { U.ba.visible = true; U.bb.visible = false; o.position.x = x0; o.position.y = b.y; zurueck(U.kopf); }, w); } };
+
+  /* ---------------- RAUPE ---------------- */
+  const raupeMalen = (g, buckel, F) => { const D = popDunkler(F, .2), pts = [];
+    for(let i = 0; i < 8; i++) pts.push(buckel ? [74 + i * 30, 150 - Math.sin(i / 7 * Math.PI) * 52 * (i > 0 && i < 7 ? 1 : .3)] : [52 + i * 34, 150]);
+    pts.forEach((p, i) => { PM.rr(g, p[0] - 5, p[1] + 18, 10, 22, 5, '#3a5a2a'); });
+    pts.forEach((p, i) => { PM.kr(g, p[0], p[1], 26, i % 2 ? F : popHeller(F, .08)); PM.kr(g, p[0] - 6, p[1] - 8, 7, popHeller(F, .3)); PM.kr(g, p[0] + 6, p[1] + 6, 5, '#f4d84a'); });
+    const h = pts[7], hx = h[0] + 30, hy = h[1] - 18; PM.li(g, [[hx - 8, hy - 26], [hx - 16, hy - 54]], D, 6); PM.li(g, [[hx + 8, hy - 26], [hx + 14, hy - 54]], D, 6); PM.kr(g, hx - 16, hy - 56, 7, '#e8503a'); PM.kr(g, hx + 14, hy - 56, 7, '#e8503a');
+    PM.kr(g, hx, hy, 34, F); auge(g, hx + 6, hy - 6, 9); PM.kr(g, hx - 10, hy + 12, 8, ROT); laecheln(g, hx + 12, hy + 8, 10, '#2a5a1a'); };
+  POP_TEILE.raupe = { art: 'tier', wort: ['Raupe', 'Raupen'], laut: 'Mampf, mampf!',
+    text: 'grüne Raupe mit gelben Punkten (gut sichtbar groß, kriecht beim Antippen ein Stück)',
+    bauen: t => { const F = t.farbe || '#7cc84a', B = bau(t, .2, 400, 200);
+      const fl = B.teil(g => raupeMalen(g, false, F), 200, 200, 0), bk = B.teil(g => raupeMalen(g, true, F), 200, 200, .002); bk.visible = false;
+      B.g.userData.fl = fl; B.g.userData.bk = bk; return B.g; },
+    tu: (z, e, w) => { if(!frei(e, 2600, w)) return; const o = e.o, U = o.userData, x0 = U.x0 !== undefined ? U.x0 : (U.x0 = o.position.x), s = U.h / 200;
+      popTween(z, 2600, p => { const ph = (p * 6) % 1; U.bk.visible = ph > .3 && ph < .8 && p < .97; U.fl.visible = !U.bk.visible;
+          const weg = p < .5 ? p / .5 : (1 - p) / .5; o.position.x = x0 + weg * 210 * s; },
+        () => { U.fl.visible = true; U.bk.visible = false; o.position.x = x0; }, w); } };
 })();
 
 /* Papier-Teile: Tiere aus Zoo, Meer und Wiese
