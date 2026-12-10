@@ -73,7 +73,11 @@ function silbenHtml(t){ let out='', w=''; const f=()=>{ if(!w) return; silbenWor
 let stimme = null;
 function besteStimme(){ if(!('speechSynthesis' in window)) return null; const SPASS=['eddy','flo','grandma','grandpa','oma','opa','reed','rocko','sandy','shelley','albert','bad news','bahh','bells','boing','bubbles','cellos','good news','jester','organ','superstar','trinoids','whisper','wobble','zarvox','junior','ralph','kathy','fred']; const GUT=['petra','anna','helena','marlene','vicki','markus','yannick','viktor','martin']; let beste=null, bp=-1; speechSynthesis.getVoices().forEach(v=>{ const l=(v.lang||'').toLowerCase().split('_').join('-'); if(l.indexOf('de')!==0) return; const n=(v.name||'').toLowerCase(), u=(v.voiceURI||'').toLowerCase(); if(u.indexOf('eloquence')>=0 || u.indexOf('novelty')>=0 || SPASS.some(s=>n.indexOf(s)===0)) return; let p=0; if(u.indexOf('premium')>=0 || n.indexOf('premium')>=0) p+=100; else if(u.indexOf('enhanced')>=0 || n.indexOf('erweitert')>=0 || n.indexOf('enhanced')>=0) p+=50; const g=GUT.findIndex(x=>n.indexOf(x)===0); if(g>=0) p+=20-g; if(l==='de-de') p+=5; if(v.localService) p+=1; if(p>bp){ bp=p; beste=v; } }); return beste; } function deutscheStimme(){ return besteStimme(); }
 if('speechSynthesis' in window){ speechSynthesis.onvoiceschanged=()=>{ stimme=deutscheStimme(); }; stimme=deutscheStimme(); }
+/* Vorlese-Bruecke der App html-klick (Version 1): liest mit der besten iPad-Stimme (z. B. Petra Premium), sonst Web Speech */
+function bruecke(){ const b=window.htmlKlickSprache; return (b && b.version>=1 && typeof b.sprechen==='function') ? b : null; }
 function sprich(text, beiWort, ende){
+  const b=bruecke();
+  if(b){ try{ if('speechSynthesis' in window) speechSynthesis.cancel(); b.sprechen(text, { sprache:'de-DE', tempo:0.85, beiWort: beiWort ? function(start){ beiWort(start); } : null, ende: function(){ if(ende) ende(); } }); return; }catch(e){} }
   if(!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(text); u.lang='de-DE'; u.rate=0.85; stimme=besteStimme()||stimme; if(stimme) u.voice=stimme;
@@ -81,7 +85,7 @@ function sprich(text, beiWort, ende){
   u.onend=()=>{ if(ende) ende(); }; u.onerror=u.onend;
   speechSynthesis.speak(u);
 }
-function stumm(){ if('speechSynthesis' in window) speechSynthesis.cancel(); }
+function stumm(){ const b=bruecke(); if(b){ try{ b.stopp(); }catch(e){} } if('speechSynthesis' in window) speechSynthesis.cancel(); }
 
 /* ---------- Zeichen-Helfer ---------- */
 const st=(s,k)=>s?` stroke="${s}" stroke-width="${k}" stroke-linejoin="round"`:'';
