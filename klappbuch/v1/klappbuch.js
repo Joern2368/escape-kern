@@ -7732,7 +7732,9 @@ const popHeller = (f, p) => popMix(f, '#ffffff', p || .25);
 /* ---------- Gesichter ---------- */
 function popGesicht(g, m, ky, k, art, haar){ const a = k * .36, d = '#2a1c14';
   const brauen = (w1, hoch) => [-1, 1].forEach(s => PM.li(g, [[m + s * (a - k * .13), ky - k * (.27 + (hoch || 0)) + s * w1 * k], [m + s * (a + k * .13), ky - k * (.31 + (hoch || 0)) - s * w1 * k]], popDunkler(haar, .35), Math.max(3, k * .07)));
+  if(art === 'boese') art = 'wuetend';
   if(art === 'schlafen'){ [-1, 1].forEach(s => PM.bo(g, m + s * a, ky + k * .02, k * .1, .15 * Math.PI, .85 * Math.PI, d, Math.max(3, k * .06))); }
+  else if(art === 'muede'){ [-1, 1].forEach(s => { PM.el(g, m + s * a, ky + k * .08, k * .1, k * .08, d); PM.rr(g, m + s * a - k * .16, ky - k * .08, k * .32, k * .14, k * .05, 'rgba(110,70,45,.55)'); }); }
   else { const gross = art === 'staunen' || art === 'angst'; [-1, 1].forEach(s => { PM.el(g, m + s * a, ky + k * .04, k * (gross ? .12 : .1), k * (gross ? .17 : .15), d); PM.kr(g, m + s * a + k * .04, ky - k * .02, k * .045, '#fff'); }); }
   [-1, 1].forEach(s => PM.kr(g, m + s * (a + k * .17), ky + k * .38, k * .15, 'rgba(240,110,110,.42)'));
   PM.bo(g, m, ky + k * .2, k * .08, Math.PI * .1, Math.PI * .9, 'rgba(150,90,60,.8)', Math.max(2, k * .05));
@@ -7740,9 +7742,19 @@ function popGesicht(g, m, ky, k, art, haar){ const a = k * .36, d = '#2a1c14';
   if(art === 'lachen'){ g.fillStyle = '#7a2b22'; g.beginPath(); g.arc(m, ky + k * .3, k * .28, 0, Math.PI); g.closePath(); g.fill(); PM.el(g, m, ky + k * .5, k * .12, k * .06, '#e86a6a'); brauen(0, .04); }
   else if(art === 'traurig'){ PM.bo(g, m, ky + k * .62, k * .24, Math.PI * 1.2, Math.PI * 1.8, '#7a2b22', lw); brauen(-.06); }
   else if(art === 'staunen' || art === 'angst'){ PM.el(g, m, ky + k * .45, k * .1, k * .14, '#7a2b22'); brauen(art === 'angst' ? -.06 : 0, .1); }
-  else if(art === 'boese'){ PM.li(g, [[m - k * .2, ky + k * .48], [m + k * .2, ky + k * .48]], '#7a2b22', lw); brauen(.1); }
+  else if(art === 'wuetend'){ PM.bo(g, m, ky + k * .62, k * .22, Math.PI * 1.25, Math.PI * 1.75, '#7a2b22', lw); brauen(.13, -.02); [-1, 1].forEach(s => PM.kr(g, m + s * (a + k * .17), ky + k * .38, k * .17, 'rgba(230,70,60,.45)')); }
+  else if(art === 'ekel'){ PM.li(g, [[m - k * .24, ky + k * .46], [m - k * .1, ky + k * .4], [m + k * .04, ky + k * .48], [m + k * .18, ky + k * .4], [m + k * .26, ky + k * .46]], '#7a2b22', lw); PM.el(g, m + k * .06, ky + k * .55, k * .08, k * .07, '#e86a6a'); brauen(-.08, .04); }
+  else if(art === 'weinen'){ PM.bo(g, m, ky + k * .62, k * .24, Math.PI * 1.2, Math.PI * 1.8, '#7a2b22', lw); brauen(-.06); [-1, 1].forEach(s => { PM.el(g, m + s * (a + k * .05), ky + k * .32, k * .07, k * .11, '#7ac0f0'); PM.el(g, m + s * (a + k * .1), ky + k * .55, k * .06, k * .1, '#7ac0f0'); }); }
+  else if(art === 'rufen'){ PM.el(g, m, ky + k * .45, k * .17, k * .2, '#7a2b22'); PM.el(g, m, ky + k * .55, k * .1, k * .06, '#e86a6a'); brauen(0, .08); }
+  else if(art === 'muede'){ PM.li(g, [[m - k * .14, ky + k * .45], [m + k * .14, ky + k * .45]], '#7a2b22', lw); }
   else if(art === 'schlafen'){ PM.el(g, m, ky + k * .45, k * .07, k * .05, '#7a2b22'); }
   else { PM.bo(g, m, ky + k * .3, k * .27, Math.PI * .18, Math.PI * .82, '#7a2b22', lw); brauen(0); } }
+
+/* ---------- Farbnamen für Haut, Haare und Kleidung (im Buch Wort oder #rrggbb) ---------- */
+const POP_HAUT = { hell: '#f6d2b0', rosig: '#f2c79a', mittel: '#d9a273', braun: '#a86d45', dunkel: '#6e442a' };
+const POP_HAAR = { schwarz: '#2a201c', dunkelbraun: '#4a2a18', braun: '#6b3d1e', hellbraun: '#9a6a3a', blond: '#e0b858', rot: '#b8502a', grau: '#b4b4b4', weiss: '#ececec' };
+const POP_KLEID = { rot: '#d8402a', dunkelrot: '#9a2a2a', blau: '#2f6fb7', hellblau: '#5aa8e0', dunkelblau: '#24406e', gruen: '#3aa35a', hellgruen: '#8ac84a', dunkelgruen: '#2a6a3a', gelb: '#f4c430', orange: '#f08a2a', lila: '#8a5ad0', rosa: '#f08aa8', pink: '#e0508a', tuerkis: '#2ab0a8', braun: '#8a5a34', beige: '#d8c4a0', grau: '#7a7a84', schwarz: '#33333a', weiss: '#f0f0f0' };
+const popFarbName = (v, tab) => { if(!v) return v; const n = String(v).toLowerCase().split('ü').join('ue').split('ß').join('ss'); return tab[n] || POP_KLEID[n] || v; };
 
 /* ---------- Menschen: Körper-Karte und zwei Arm-Karten ---------- */
 const POP_ART = {
@@ -7755,27 +7767,33 @@ const POP_ART = {
 };
 function popPerson(z, t, artName){ const T = POP.T, A = Object.assign({}, POP_ART[artName] || POP_ART.junge);
   ['haut', 'haar', 'farbe', 'hose', 'schuh', 'frisur'].forEach(k => { if(t[k]) A[k] = t[k]; });
-  const HALT = { froh: 'jubeln', aengstlich: 'frieren', hueften: 'hueften', traurig: 'traurig', fahren: 'sitzen', zaubern: 'zeigen', tanzen: 'jubeln', fliegen: 'jubeln', helfen: 'zeigen' };
-  let haltung = A.immerHaltung || t.haltung || A.haltung || (t.haelt === 'angel' ? 'angeln' : 'stehen'); haltung = HALT[haltung] || haltung;
-  const winter = t.kleidung === 'winter' && !A.keinWinter, sitzt = haltung === 'sitzen', kind = !!A.kind;
-  if(A.frisur === 'pferdeschwanz') A.frisur = 'lang';
-  const gesicht = t.gesicht || (haltung === 'frieren' ? 'staunen' : haltung === 'schlafen' ? 'schlafen' : haltung === 'traurig' ? 'traurig' : 'froh');
+  ['brille', 'bart'].forEach(k => { if(k in t) A[k] = !!t[k]; });
+  A.haut = popFarbName(A.haut, POP_HAUT); A.haar = popFarbName(A.haar, POP_HAAR); A.farbe = popFarbName(A.farbe, POP_KLEID); A.hose = popFarbName(A.hose, POP_KLEID); A.schuh = popFarbName(A.schuh, POP_KLEID);
+  if(t.kopftuch){ A.frisur = 'kopftuch'; A.tuch = popFarbName(t.kopftuch === true ? 'blau' : t.kopftuch, POP_KLEID); }
+  const HALT = { froh: 'jubeln', aengstlich: 'frieren', hueften: 'hueften', traurig: 'traurig', fahren: 'sitzen', reiten: 'sitzen', radfahren: 'sitzen', knien: 'hocken', zaubern: 'zeigen', tanzen: 'jubeln', fliegen: 'jubeln', helfen: 'zeigen', laufen: 'rennen', weglaufen: 'rennen', trinken: 'essen', haendehoch: 'jubeln', schlafen: 'liegen', weinen: 'traurig', malen: 'schreiben', rechnen: 'schreiben' };
+  const halt0 = A.immerHaltung || t.haltung || A.haltung || (t.haelt === 'angel' ? 'angeln' : 'stehen'); let haltung = HALT[halt0] || halt0;
+  const winter = t.kleidung === 'winter' && !A.keinWinter, sitzt = haltung === 'sitzen' || haltung === 'hocken' || haltung === 'schreiben', kind = !!A.kind, rennt = haltung === 'rennen';
+  const gesicht = t.gesicht || (halt0 === 'weinen' ? 'weinen' : halt0 === 'rufen' ? 'rufen' : haltung === 'frieren' ? 'staunen' : haltung === 'liegen' && halt0 !== 'liegen' ? 'schlafen' : haltung === 'traurig' ? 'traurig' : 'froh');
   const jacke = A.farbe, jackeD = popDunkler(jacke), hose = winter && !t.hose ? '#2c3448' : A.hose, schuh = winter ? '#4a2e1e' : A.schuh;
   /* Maße in Pixeln (Karte 320 x 640) */
   const W = 320, H = 640, u = H / 100, m = W / 2;
   const P = kind ? { k: 15.5, kopf: 17.5, sch: 35, hue: 63, fuss: 97, sb: 30 } : { k: 10.5, kopf: 12, sch: 25, hue: 56, fuss: 97, sb: 27 };
   const k = P.k * u, ky = P.kopf * u, sch = P.sch * u, hue = P.hue * u, sb = P.sb * u * (winter ? 1.1 : 1);
   const fuss = sitzt ? hue + (P.fuss * u - hue) * .55 : P.fuss * u, Hc = sitzt ? Math.round(fuss + 20) : H;
-  const hWelt = A.h * (Hc / H), f = hWelt / Hc;
+  const hWelt = A.h * (Number(t.groesse) || 1) * (Hc / H), f = hWelt / Hc;
   const M = { gesicht, m, ky, k, sb, sch, hue, fuss, W, H: Hc, haut: A.haut, haar: A.haar, jacke, jackeD, hose, schuh, kind, sitzt, winter, t };
   const koerper = popKarte(hWelt, W, Hc, g => {
     if(A.hinten) A.hinten(g, M); /* Rolle: Flügel, Umhang hinten, Fischschwanz ... */
     /* Beine und Schuhe */
     const bb = sb * .3; if(!A.ohneBeine){
-    if(sitzt){ PM.rr(g, m - sb * .42, hue - 16, sb * .84, 34, 14, hose); }
-    [-1, 1].forEach(s => { PM.rr(g, m + s * sb * .2 - bb / 2, hue - 14, bb, fuss - hue, 12, hose); });
+    if(haltung === 'hocken'){ const kn = hue + (fuss - hue) * .35; [-1, 1].forEach(s => { PM.li(g, [[m + s * sb * .18, hue - 10], [m + s * sb * .62, kn], [m + s * sb * .38, fuss - 14]], hose, bb); PM.el(g, m + s * sb * .4, fuss - 9, bb * .72, 12, schuh); }); }
+    else if(sitzt){ PM.rr(g, m - sb * .42, hue - 16, sb * .84, 34, 14, hose); }
+    if(haltung === 'hocken'){ }
+    else if(rennt){ const kn = hue + (fuss - hue) * .5; PM.li(g, [[m - sb * .18, hue - 10], [m - sb * .42, kn], [m - sb * .78, fuss - 30]], hose, bb); PM.li(g, [[m + sb * .18, hue - 10], [m + sb * .5, kn + 10], [m + sb * .52, fuss - 12]], hose, bb);
+      PM.el(g, m - sb * .86, fuss - 24, bb * .72, 12, schuh, .5); PM.el(g, m + sb * .6, fuss - 9, bb * .72, 12, schuh); }
+    else { [-1, 1].forEach(s => { PM.rr(g, m + s * sb * .2 - bb / 2, hue - 14, bb, fuss - hue, 12, hose); });
     if(winter) [-1, 1].forEach(s => PM.rr(g, m + s * sb * .2 - bb * .6, fuss - (fuss - hue) * .42, bb * 1.2, (fuss - hue) * .42, 10, schuh));
-    [-1, 1].forEach(s => PM.el(g, m + s * sb * .24, fuss - 9, bb * .72, 12, schuh)); }
+    [-1, 1].forEach(s => PM.el(g, m + s * sb * .24, fuss - 9, bb * .72, 12, schuh)); } }
     /* Rock (vor dem Rumpf-Ende) */
     if(A.rock && !winter && !sitzt) PM.po(g, [[m - sb * .45, hue - 30], [m + sb * .45, hue - 30], [m + sb * .62, hue + 50], [m - sb * .62, hue + 50]], jacke);
     /* Rumpf */
@@ -7789,20 +7807,27 @@ function popPerson(z, t, artName){ const T = POP.T, A = Object.assign({}, POP_AR
     else PM.el(g, m, sch + 6, sb * .24, 12, jackeD);
     if(A.vorn) A.vorn(g, M); /* Rolle: Schürze, Uniform, Kleid ... */
     /* Haare hinten */
-    if(A.frisur === 'lang') PM.rr(g, m - k * 1.1, ky - k * .4, k * 2.2, k * 2.0, k * .8, A.haar);
+    if(A.frisur === 'lang'){ PM.rr(g, m - k * 1.1, ky - k * .4, k * 2.2, k * 1.25, k * .8, A.haar); [-1, 1].forEach(s => PM.rr(g, m + s * k * .82 - k * .34, ky - k * .2, k * .68, k * 1.8, k * .34, A.haar)); } /* nur seitliche Strähnen unter dem Kinn, sonst wirkt es wie ein Bart */
     if(A.frisur === 'zoepfe') [-1, 1].forEach(s => { PM.el(g, m + s * k * 1.15, ky + k * .5, k * .28, k * .55, A.haar); PM.kr(g, m + s * k * 1.15, ky + k * 1.05, k * .14, '#e8433a'); });
+    if(A.frisur === 'pferdeschwanz'){ PM.el(g, m - k * 1.12, ky + k * .45, k * .32, k * .75, A.haar, .3); PM.kr(g, m - k * .95, ky - k * .05, k * .15, '#e8433a'); }
+    if(A.frisur === 'locken') for(let i = 0; i < 12; i++){ const w = i / 12 * Math.PI * 2; PM.kr(g, m + Math.cos(w) * k * 1.12, ky - k * .12 + Math.sin(w) * k * 1.05, k * .42, A.haar); }
+    if(A.frisur === 'kopftuch'){ const tu = A.tuch || '#2f6fb7'; PM.rr(g, m - k * 1.28, ky - k * 1.22, k * 2.56, sch - ky + k * 1.22 + 14, k * 1.1, tu); PM.po(g, [[m - sb * .36, sch + 4], [m + sb * .36, sch + 4], [m + sb * .2, sch + 46], [m - sb * .2, sch + 46]], tu); }
     /* Kopf */
     if(A.kopfStatt) A.kopfStatt(g, M, gesicht); else {
-    [-1, 1].forEach(s => PM.kr(g, m + s * k * .95, ky + k * .08, k * .2, A.haut));
+    if(A.frisur !== 'kopftuch') [-1, 1].forEach(s => PM.kr(g, m + s * k * .95, ky + k * .08, k * .2, A.haut));
     PM.kr(g, m, ky, k, A.haut);
     /* Haare vorn / Mütze */
-    if(winter && t.muetze !== false){ const mf = t.muetzeFarbe || (kind ? '#e8433a' : '#c8402a'); g.fillStyle = mf; g.beginPath(); g.arc(m, ky - k * .1, k * 1.04, Math.PI, 0); g.closePath(); g.fill();
+    if(winter && t.muetze !== false && A.frisur !== 'kopftuch'){ const mf = t.muetzeFarbe || (kind ? '#e8433a' : '#c8402a'); g.fillStyle = mf; g.beginPath(); g.arc(m, ky - k * .1, k * 1.04, Math.PI, 0); g.closePath(); g.fill();
       PM.rr(g, m - k * 1.08, ky - k * .32, k * 2.16, k * .34, k * .15, '#f4f4f4'); PM.kr(g, m, ky - k * 1.18, k * .24, '#f4f4f4'); }
     else if(A.frisur === 'kurz'){ g.fillStyle = A.haar; g.beginPath(); g.arc(m, ky, k * 1.04, Math.PI * 1.02, Math.PI * 1.98); g.lineTo(m + k * .72, ky - k * .45); for(let i = 0; i <= 6; i++) g.lineTo(m + k * .72 - i * k * .24, ky - k * (i % 2 ? .3 : .52)); g.closePath(); g.fill(); }
+    else if(A.frisur === 'kopftuch'){ g.strokeStyle = A.tuch || '#2f6fb7'; g.lineWidth = k * .34; g.beginPath(); g.ellipse(m, ky + k * .02, k * 1.06, k * 1.1, 0, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = A.tuch || '#2f6fb7'; g.beginPath(); g.arc(m, ky, k * 1.2, Math.PI * 1.05, Math.PI * 1.95); g.quadraticCurveTo(m, ky - k * .62, m - k * 1.16, ky - k * .3); g.fill(); PM.bo(g, m, ky + k * .1, k * 1.08, Math.PI * 1.15, Math.PI * 1.45, 'rgba(255,255,255,.25)', k * .08); }
+    else if(A.frisur === 'locken'){ for(let i = 0; i < 7; i++) PM.kr(g, m - k * .82 + i * k * .27, ky - k * .62 - Math.sin(i / 6 * Math.PI) * k * .28, k * .3, A.haar); }
+    else if(A.frisur === 'kraus'){ g.fillStyle = A.haar; g.beginPath(); g.arc(m, ky - k * .06, k * 1.1, Math.PI * 1.0, Math.PI * 2.0); g.quadraticCurveTo(m, ky - k * .4, m - k * 1.1, ky - k * .06); g.fill(); for(let i = 0; i < 9; i++){ const w = Math.PI * (1.02 + i * .12); PM.kr(g, m + Math.cos(w) * k * 1.06, ky - k * .06 + Math.sin(w) * k * 1.06, k * .16, A.haar); } }
     else if(A.frisur === 'glatze'){ [-1, 1].forEach(s => PM.el(g, m + s * k * .82, ky - k * .1, k * .22, k * .34, A.haar)); }
     else if(A.frisur === 'dutt'){ g.fillStyle = A.haar; g.beginPath(); g.arc(m, ky, k * 1.04, Math.PI * 1.05, Math.PI * 1.95); g.quadraticCurveTo(m, ky - k * .55, m - k * .98, ky - k * .3); g.fill(); PM.kr(g, m, ky - k * 1.05, k * .38, A.haar); }
-    else { g.fillStyle = A.haar; g.beginPath(); g.arc(m, ky, k * 1.06, Math.PI * .95, Math.PI * 2.05); g.quadraticCurveTo(m + k * .3, ky - k * .62, m - k * .2, ky - k * .5); g.quadraticCurveTo(m - k * .6, ky - k * .3, m - k * 1.02, ky + k * .1); g.fill(); }
-    if(A.bart && !kind) { g.fillStyle = popMix(A.haar, A.haut, .25); g.beginPath(); g.arc(m, ky + k * .3, k * .72, Math.PI * .02, Math.PI * .98); g.quadraticCurveTo(m, ky + k * .55, m + k * .7, ky + k * .35); g.fill(); }
+    else if(A.frisur !== 'ohne'){ g.fillStyle = A.haar; g.beginPath(); g.arc(m, ky, k * 1.06, Math.PI * .95, Math.PI * 2.05); g.quadraticCurveTo(m + k * .3, ky - k * .62, m - k * .2, ky - k * .5); g.quadraticCurveTo(m - k * .6, ky - k * .3, m - k * 1.02, ky + k * .1); g.fill(); }
+    if(A.bart && !kind && A.frisur !== 'kopftuch') { g.fillStyle = popMix(A.haar, A.haut, .25); g.beginPath(); g.arc(m, ky + k * .3, k * .72, Math.PI * .02, Math.PI * .98); g.quadraticCurveTo(m, ky + k * .55, m + k * .7, ky + k * .35); g.fill(); }
     popGesicht(g, m, ky, k, gesicht, A.haar);
     if(A.brille){ [-1, 1].forEach(s => { g.strokeStyle = '#3a2a1a'; g.lineWidth = 4; g.beginPath(); g.arc(m + s * k * .36, ky + k * .04, k * .24, 0, Math.PI * 2); g.stroke(); }); PM.li(g, [[m - k * .12, ky], [m + k * .12, ky]], '#3a2a1a', 4); }
     }
@@ -7815,14 +7840,25 @@ function popPerson(z, t, artName){ const T = POP.T, A = Object.assign({}, POP_AR
   const arm = s => { const a = popKarte((armL + 40) * f, 90, Math.round(armL + 40), (q, Wc) => { PM.li(q, [[Wc / 2, 18], [Wc / 2, armL - 4]], s > 0 ? jacke : popDunkler(jacke, .12), aw); PM.kr(q, Wc / 2, armL + 4, aw * .5, A.haut); }, { oben: true, ohneSchatten: false });
     const p = new T.Group(); p.add(a); a.position.y = 18 * f; p.position.set(s * (sb / 2 - aw * .45) * f, (Hc - sch - 14) * f, s > 0 ? .03 : -.03); g.add(p); p.userData.lang = (armL + 4) * f; return p; };
   const links = arm(-1), rechts = arm(1); g.userData.arme = { links, rechts };
-  const pose = { stehen: [.14, .14], angeln: [.14, 1.2], winken: [.14, 2.7], frieren: [-.75, -.75], sitzen: [.25, .25], schlafen: [.08, .08], jubeln: [2.6, 2.6], zeigen: [.14, 1.5], hueften: [.7, .7], traurig: [.05, .05] }[haltung] || [.14, .14];
-  links.rotation.z = -pose[0]; rechts.rotation.z = pose[1]; if(haltung === 'frieren'){ links.position.z = .05; rechts.position.z = .06; }
+  const pose = { stehen: [.14, .14], angeln: [.14, 1.2], winken: [.14, 2.7], frieren: [-.75, -.75], sitzen: [.25, .25], hocken: [.3, .3], liegen: [.12, .12], jubeln: [2.6, 2.6], zeigen: [.14, 1.5], hueften: [.7, .7], traurig: [.05, .05],
+    rennen: [1.0, .7], umarmen: [1.1, 1.1], essen: [.14, -2.2, 1, .42], rufen: [.14, -2.55, 1, .45], schreiben: [.25, -.55, 1, .8], lesen: [-.75, -.75, .75, .75], tragen: [-.55, -.55, .8, .8], werfen: [.4, 2.35], klettern: [2.9, 2.5], streicheln: [.14, .6] }[haltung] || [.14, .14];
+  if(halt0 === 'haendehoch') pose[0] = pose[1] = 2.95;
+  links.rotation.z = -pose[0]; rechts.rotation.z = pose[1]; if(pose[2]) links.scale.y = pose[2]; if(pose[3]) rechts.scale.y = pose[3];
+  if(haltung === 'lesen' || haltung === 'tragen'){ links.position.z = rechts.position.z = .07; } if(haltung === 'frieren'){ links.position.z = .05; rechts.position.z = .06; }
   g.userData.armRuhe = [links.rotation.z, rechts.rotation.z]; g.userData.haltung = haltung;
   if(A.hand) A.hand(g, rechts, f, M); /* Rolle: Ding in der rechten Hand (Zauberstab, Kelle ...) */
   if(A.schwebt){ koerper.position.y = A.schwebt; links.position.y += A.schwebt; rechts.position.y += A.schwebt; g.userData.h += A.schwebt; }
   /* Sitzen: Hocker unter die Figur */
-  if(sitzt && t.sitz !== false){ const sitzH = (Hc - hue + 6) * f, hk = popKarte(sitzH, 200, 170, (q, Wc, Hh) => { PM.rr(q, 20, 20, Wc - 40, 34, 12, '#6a8a4a'); PM.li(q, [[40, 50], [Wc - 40, Hh - 10]], '#5a4030', 12); PM.li(q, [[Wc - 40, 50], [40, Hh - 10]], '#5a4030', 12); });
+  if(sitzt && t.sitz !== false && !t.auf && haltung === 'sitzen'){ const sitzH = (Hc - hue + 6) * f, hk = popKarte(sitzH, 200, 170, (q, Wc, Hh) => { PM.rr(q, 20, 20, Wc - 40, 34, 12, '#6a8a4a'); PM.li(q, [[40, 50], [Wc - 40, Hh - 10]], '#5a4030', 12); PM.li(q, [[Wc - 40, 50], [40, Hh - 10]], '#5a4030', 12); });
     hk.position.z = -.04; hk.scale.x = 1.6 * sb * f / hk.userData.b; g.add(hk); }
+  /* Ding in der Hand (haelt: apfel, buch, eistuete ...): vor dem Bauch bei lesen und tragen, sonst in der rechten Hand */
+  const ding = t.haelt && t.haelt !== 'angel' && POP_TEILE[t.haelt] && POP_TEILE[t.haelt].art !== 'figur' ? POP_TEILE[t.haelt] : null;
+  if(ding){ const d = ding.bauen({ groesse: 1, farbe: t.haeltFarbe }, z); if(d){ const dh = d.userData.h || .3, max = (beidHand => beidHand ? .38 : .11)(haltung === 'lesen' || haltung === 'tragen') * A.h * (Number(t.groesse) || 1);
+      if(dh > max) d.scale.setScalar(max / dh); const hoehe = dh * d.scale.y;
+      g.updateMatrixWorld(true);
+      if(haltung === 'lesen' || haltung === 'tragen'){ const hand = new T.Vector3(0, -links.userData.lang, 0).applyMatrix4(links.matrix); d.position.set(0, hand.y - hoehe * .35, .1); g.add(d); }
+      else { const hand = new T.Vector3(0, -rechts.userData.lang, 0).applyMatrix4(rechts.matrix); d.position.set(hand.x, hand.y - hoehe * .3, .06); g.add(d); rechts.attach(d); }
+      g.userData.ding = d; } }
   /* Angel in der rechten Hand */
   if(t.haelt === 'angel'){ const rute = new T.Group(), L = 1.9; rute.add(new T.Mesh(new T.CylinderGeometry(.012, .024, L, 6), new T.MeshStandardMaterial({ color: popFarbe('#6b4a2a'), roughness: .8 })));
     rute.children[0].position.y = L / 2 - .08; rute.children[0].castShadow = true;
@@ -7830,6 +7866,10 @@ function popPerson(z, t, artName){ const T = POP.T, A = Object.assign({}, POP_AR
     const spitze = new T.Object3D(); spitze.position.y = L - .08; rute.add(spitze); g.userData.spitze = spitze;
     g.updateMatrixWorld(true); const hand = new T.Vector3(0, -rechts.userData.lang, .02).applyMatrix4(rechts.matrix);
     rute.position.copy(hand); rute.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(.38, .72, -.58).normalize()); g.add(rute); rechts.attach(rute); }
+  /* Liegen: Figur auf die Seite drehen (Kopf links), in einer äußeren Gruppe, damit Platz und Bewegung stimmen */
+  if(haltung === 'liegen'){ const aussen = new T.Group(), b = g.userData.b || hWelt * .4; g.rotation.z = Math.PI / 2; g.position.set(hWelt / 2, b * .42, 0); aussen.add(g);
+    aussen.userData = g.userData; g.userData = {}; aussen.userData.h = b * .85; aussen.userData.b = hWelt; return aussen; }
+  if(rennt) koerper.rotation.z = -.06;
   return g; }
 
 /* ---------- Dinge und Tiere ---------- */
@@ -7849,7 +7889,7 @@ POP_TEILE.fisch = PT('tier', .4, 300, 160, (g, W, H) => { PM.po(g, [[44, H / 2],
   PM.kr(g, 236, 68, 10, '#fff'); PM.kr(g, 238, 68, 6, '#111'); PM.bo(g, 270, 90, 10, Math.PI * .6, Math.PI * 1.2, '#8a3a10', 3); }, { wort: ['Fisch', 'Karpfen'] });
 Object.keys(POP_ART).forEach(a => POP_TEILE[a] = { art: 'figur', bauen: t => null, wort: POP_ART[a].wort });
 /* Neue Figuren-Rolle (aus quellen/popup-teile/*.js): popRolle('polizistin', { von: 'frau', h, farbe, hose, vorn(g, M), kopf(g, M), hinten(g, M), hand(gruppe, arm, f, M), ohneBeine, schwebt, haltung, keinWinter, wort }) */
-function popRolle(name, A){ const basis = A.von ? POP_ART[A.von] : {}; POP_ART[name] = Object.assign({}, basis, A); POP_TEILE[name] = { art: 'figur', bauen: t => null, wort: A.wort || [name] }; }
+function popRolle(name, A){ const basis = A.von ? POP_ART[A.von] : {}; POP_ART[name] = Object.assign({}, basis, A); POP_TEILE[name] = { art: 'figur', bauen: t => null, wort: A.wort || [name], text: A.text }; }
 
 /* ---------- Bühne: See ---------- */
 POP_BUEHNEN.see = {
@@ -8004,7 +8044,12 @@ function popSzene(sz, cfg){ return { cfg, bauen(){ const T = POP.T, B = POP_BUEH
         const ziel = imWasser ? new T.Vector3(sp.x + .2, z.wasserY + .02, Math.min(sp.z - .9, -1.6)) : null;
         o.userData.angel = { sw, sn, zustand: imWasser ? 'schwimmt' : 'haengt', ziel }; if(ziel) sw.position.copy(ziel); } });
     /* auf: oben auf einem anderen Teil */
-    Object.values(z.teile).forEach(e => { if(!e.t.auf) return; const n = String(e.t.auf).toLowerCase(), u = Object.values(z.teile).find(v => v !== e && popTeilWorte(v.t).indexOf(n) >= 0); if(u){ e.o.position.set(u.o.position.x, u.o.position.y + (u.o.userData.h || .5) - .04, u.o.position.z + .02); } });
+    Object.values(z.teile).forEach(e => { if(!e.t.auf) return; const n = String(e.t.auf).toLowerCase(), u = Object.values(z.teile).find(v => v !== e && popTeilWorte(v.t).indexOf(n) >= 0); if(u){ e.o.position.set(u.o.position.x, u.o.position.y + (u.o.userData.h || .5) * (e.o.userData.haltung === 'liegen' ? .5 : 1) - .04, u.o.position.z + .02); } });
+    /* neben: Figur dicht neben eine andere stellen (zum Umarmen, an der Hand) */
+    Object.values(z.teile).forEach(e => { if(!e.t.neben) return; const n = String(e.t.neben).toLowerCase(), u = Object.values(z.teile).find(v => v !== e && popTeilWorte(v.t).indexOf(n) >= 0); if(u){ const ab = ((u.o.userData.b || .5) + (e.o.userData.b || .5)) * (e.o.userData.haltung === 'umarmen' ? .3 : .42); e.o.position.set(u.o.position.x + ab, u.o.position.y, u.o.position.z + .05);
+        /* Umarmen: der Arm zur anderen Figur hin legt sich um sie, der andere hängt */
+        const arm = (o, seite) => { const A2 = o.userData.arme; if(!A2 || o.userData.haltung !== 'umarmen') return; A2.links.rotation.z = seite < 0 ? -1.3 : -.14; A2.rechts.rotation.z = seite > 0 ? 1.3 : .14; o.userData.armRuhe = [A2.links.rotation.z, A2.rechts.rotation.z]; };
+        arm(e.o, -1); arm(u.o, 1); } });
     return z; } }; }
 function popFunde(cfg){ return (cfg.teile || []).filter(t => t.sagt && POP_TEILE[t.teil]).length + 3; } /* dazu Himmel, Bäume, See */
 
@@ -8054,7 +8099,7 @@ POP_AKTION.nicken = (z, e, w) => { const o = e.o, b = popBasis(o); popTween(z, 1
 POP_AKTION.frieren = (z, e, w) => { const o = e.o, b = popBasis(o); popTween(z, 1600, p => { o.rotation.z = b.rz + Math.sin(p * Math.PI * 30) * .035 * (1 - p); o.position.x = b.x !== undefined ? b.x : o.position.x; }, () => { o.rotation.z = b.rz; }, w); };
 POP_AKTION.jubeln = (z, e, w) => { const a = e.o.userData.arme; POP_AKTION.huepfen(z, e, w); if(!a) return; const r0 = e.o.userData.armRuhe;
   popTween(z, 1000, p => { const h = Math.min(1, p * 5, (1 - p) * 5); a.links.rotation.z = r0[0] + (-2.6 - r0[0]) * h; a.rechts.rotation.z = r0[1] + (2.6 - r0[1]) * h; }, () => { a.links.rotation.z = r0[0]; a.rechts.rotation.z = r0[1]; }, w); };
-POP_AKTION.figur = (z, e, w) => { const h = e.o.userData.haltung || e.t.haltung; if(h === 'frieren') return POP_AKTION.frieren(z, e, w); if(h === 'sitzen' || h === 'schlafen' || e.o.userData.angel) return POP_AKTION.nicken(z, e, w); POP_AKTION.winken(z, e, w); POP_AKTION.huepfen(z, e, (w || 0) + 200); };
+POP_AKTION.figur = (z, e, w) => { const h = e.o.userData.haltung || e.t.haltung; if(h === 'frieren') return POP_AKTION.frieren(z, e, w); if(['sitzen', 'schlafen', 'liegen', 'hocken', 'schreiben', 'lesen', 'tragen', 'essen'].indexOf(h) >= 0 || e.o.userData.angel) return POP_AKTION.nicken(z, e, w); POP_AKTION.winken(z, e, w); POP_AKTION.huepfen(z, e, (w || 0) + 200); };
 POP_AKTION.sonnenaufgang = (z, e, w) => { if(!z.tag) return; popTween(z, 3200, p => z.tag(.05 + .95 * (p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2)), null, w); };
 POP_AKTION.fisch = (z, e, w) => { const T = POP.T; if(!z.fisch){ z.fisch = POP_TEILE.fisch.bauen({}); z.fisch.children[0].geometry.translate(0, -.2, 0); z.szene.add(z.fisch); }
   const f = z.fisch, schw = Object.values(z.teile).map(v => v.o.userData.angel).find(a => a && a.zustand === 'schwimmt');
@@ -9356,6 +9401,740 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
     kopf(g, M){ const m = M.m, ky = M.ky, k = M.k; /* Stirnband */ PM.rr(g, m - k * 1.02, ky - k * .62, k * 2.04, k * .2, k * .08, '#c8402a');
       if(M.t.kleidung === 'winter'){ PM.rr(g, m - k * 1.1, ky - k * 1.2, k * 2.2, k * .75, k * .3, '#c8b08a'); for(let i = 0; i < 5; i++) PM.kr(g, m - k * .9 + i * k * .45, ky - k * .5, k * .2, '#d8c4a0'); } },
     wort: ['Steinzeitmensch', 'Steinzeitmann', 'Höhlenmensch'] });
+})();
+
+/* Papier-Teile: Figuren-Rollen Berufe (Hof, Küche, Schule, Praxis, Labor, Zoo, Verkehr, Feuerwehr, Weltall) und Jugendliche */
+(function(){
+  /* Haut, Haare und Frisur setzt das Buch je Figur: hier nur M.haut und M.haar benutzen, keine haut festlegen. */
+  const stern = (g, x, y, r, f) => { const p = []; for(let i = 0; i < 10; i++){ const w = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; p.push([x + Math.cos(w) * rr, y + Math.sin(w) * rr]); } PM.po(g, p, f); };
+  const pfote = (g, x, y, r, f) => { PM.el(g, x, y + r * .35, r * .62, r * .5, f); [-.62, -.22, .22, .62].forEach(s => PM.kr(g, x + s * r, y - r * .35 - (Math.abs(s) < .3 ? r * .18 : 0), r * .24, f)); };
+  const blume = (g, x, y, r, f) => { for(let i = 0; i < 5; i++){ const w = i * Math.PI * 2 / 5; PM.kr(g, x + Math.cos(w) * r * .55, y + Math.sin(w) * r * .55, r * .45, f); } PM.kr(g, x, y, r * .35, '#f6d040'); };
+  /* Karte für Hut, Mütze oder Helm: liegt vor dem Kopf und wird nicht oben abgeschnitten.
+     bw = Breite, oben/unten = Abstand über/unter der Kopfmitte, alles in Kopf-Radien. Hängt am Körper, bewegt sich also mit. */
+  const kopfKarte = (gr, M, f, bw, oben, unten, zeichne) => { const k = M.k, cw = Math.round(bw * k), ch = Math.round((oben + unten) * k);
+    const c = popKarte(ch * f, cw, ch, q => zeichne(q, cw / 2, oben * k, k), { rand: 4 });
+    c.position.set(0, (M.H - M.ky - unten * k) * f, .012); gr.userData.koerper.add(c);
+    const top = (M.H - M.ky + oben * k) * f + .03; if(top > gr.userData.h) gr.userData.h = top; return c; };
+  /* Ding in der rechten Hand (Leinwand in Körper-Pixeln, Drehpunkt oben) */
+  const inHand = (arm, f, cw, ch, zeichne, dx, dy) => { const c = popKarte(ch * f, cw, ch, q => zeichne(q, cw, ch), { oben: true, rand: 3 });
+    c.position.set(dx || 0, -arm.userData.lang + (dy === undefined ? .03 : dy), .03); arm.add(c); return c; };
+
+  /* ---------- Kleidung ---------- */
+  /* Gummistiefel über Hose und Schuhen */
+  const stiefel = (g, M, f) => { const m = M.m, sb = M.sb, bb = sb * .3, h = (M.fuss - M.hue) * (M.sitzt ? .5 : .36), d = popDunkler(f, .18);
+    [-1, 1].forEach(s => { const x = m + s * sb * .2; PM.rr(g, x - bb * .62, M.fuss - h, bb * 1.24, h - 4, 10, f); PM.el(g, m + s * sb * .25, M.fuss - 10, bb * .8, 14, f);
+      PM.rr(g, x - bb * .68, M.fuss - h - 6, bb * 1.36, 16, 7, d); PM.el(g, m + s * sb * .25, M.fuss - 3, bb * .8, 6, d); PM.li(g, [[x - bb * .4, M.fuss - h + 18], [x - bb * .4, M.fuss - 26]], 'rgba(255,255,255,.28)', 5); }); };
+  /* Latzhose mit Trägern, Brusttasche und Knöpfen */
+  const latz = (g, M, f) => { const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, y0 = sch + (M.winter ? 72 : 44), d = popDunkler(f, .15);
+    PM.li(g, [[m - sb * .2, y0 + 4], [m - sb * .3, sch + 4]], f, 13); PM.li(g, [[m + sb * .2, y0 + 4], [m + sb * .3, sch + 4]], f, 13);
+    PM.rr(g, m - sb * .26, y0, sb * .52, hue - y0 + 10, 10, f);
+    g.fillStyle = f; g.beginPath(); g.moveTo(m - sb * .47, hue - 22); g.lineTo(m + sb * .47, hue - 22); g.lineTo(m + sb * .47, hue + 8); g.quadraticCurveTo(m, hue + 16, m - sb * .47, hue + 8); g.closePath(); g.fill();
+    PM.rr(g, m - sb * .15, y0 + 22, sb * .3, 40, 6, d); PM.li(g, [[m - sb * .12, y0 + 30], [m + sb * .12, y0 + 30]], popHeller(f, .3), 3);
+    [-1, 1].forEach(s => { PM.kr(g, m + s * sb * .2, y0 + 9, 8, '#e9c43a'); PM.kr(g, m + s * sb * .2, y0 + 9, 3, '#b08a20'); }); };
+  /* kariertes Hemd (nur Rumpf) */
+  const karo = (g, M, f) => { if(M.winter) return; const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue;
+    g.save(); g.beginPath(); g.rect(m - sb * .47, sch + 14, sb * .94, hue - sch - 8); g.clip();
+    for(let x = m - sb * .5; x < m + sb * .5; x += 30) PM.li(g, [[x, sch], [x, hue + 20]], f, 9);
+    for(let y = sch + 20; y < hue + 20; y += 30) PM.li(g, [[m - sb * .5, y], [m + sb * .5, y]], f, 9);
+    g.restore(); PM.po(g, [[m - 32, sch - 4], [m, sch + 22], [m + 32, sch - 4], [m + 20, sch + 30], [m, sch + 18], [m - 20, sch + 30]], popDunkler(M.jacke, .12)); };
+  /* Schürze mit Latz, Tasche und Bändern */
+  const schuerze = (g, M, f, unten) => { const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, y0 = sch + (M.winter ? 70 : 36), d = popDunkler(f, .16);
+    PM.li(g, [[m - sb * .2, y0 + 4], [m - sb * .27, sch + 4]], f, 10); PM.li(g, [[m + sb * .2, y0 + 4], [m + sb * .27, sch + 4]], f, 10);
+    PM.rr(g, m - sb * .26, y0, sb * .52, hue - y0, 14, f);
+    const yb = hue - 10, yu = M.sitzt ? hue + 34 : hue + (unten || 100);
+    PM.po(g, [[m - sb * .42, yb], [m + sb * .42, yb], [m + sb * .47, yu], [m - sb * .47, yu]], f);
+    PM.rr(g, m - sb * .48, yb - 8, sb * .96, 18, 8, d); return { yb, yu, d }; };
+  /* Kittel: weiß (Ärztin), grün (Tierarzt) oder Laborkittel (zu, mit Knöpfen) */
+  const kittel = (g, M, f, innen, zu, lang) => { if(M.winter) return; const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, d = popDunkler(f, .1), dd = popDunkler(f, .2);
+    const yu = M.sitzt ? hue + 36 : hue + (lang || 130);
+    PM.po(g, [[m - sb * .49, hue - 40], [m + sb * .49, hue - 40], [m + sb * .57, yu], [m - sb * .57, yu]], f);
+    PM.li(g, [[m - sb * .55, yu - 2], [m + sb * .55, yu - 2]], d, 6);
+    if(zu){ PM.li(g, [[m + 10, sch + 30], [m + 10, yu - 6]], dd, 4); [0, 1, 2, 3, 4].forEach(i => { const y = sch + 50 + i * 62; if(y < yu - 20) PM.kr(g, m - 4, y, 8, dd); });
+      PM.po(g, [[m - 34, sch - 6], [m, sch + 26], [m - 6, sch + 44], [m - 40, sch + 10]], d); PM.po(g, [[m + 34, sch - 6], [m, sch + 26], [m + 6, sch + 44], [m + 40, sch + 10]], d); }
+    else { PM.po(g, [[m - sb * .15, sch - 4], [m + sb * .15, sch - 4], [m, sch + 90]], innen);
+      [-1, 1].forEach(s => PM.po(g, [[m + s * sb * .15, sch - 4], [m + s * sb * .3, sch + 2], [m + s * sb * .13, sch + 78], [m + s * 4, sch + 96]], d));
+      PM.li(g, [[m, sch + 96], [m, yu - 6]], dd, 4); }
+    if(!M.sitzt) [-1, 1].forEach(s => { PM.rr(g, m + s * sb * .3 - sb * .13, hue + 16, sb * .26, 40, 6, d); PM.li(g, [[m + s * sb * .3 - sb * .1, hue + 24], [m + s * sb * .3 + sb * .1, hue + 24]], dd, 3); });
+    /* Brusttasche mit Stiften */
+    const bx = m - sb * .3, by = sch + 70; PM.li(g, [[bx - 8, by - 22], [bx - 8, by + 4]], '#3a7ad0', 7); PM.li(g, [[bx + 8, by - 18], [bx + 8, by + 4]], '#e8433a', 7);
+    PM.rr(g, bx - sb * .12, by - 2, sb * .24, 36, 5, d); };
+  /* Stethoskop um den Hals */
+  const stetho = (g, M) => { if(M.winter) return; const m = M.m, sb = M.sb, sch = M.sch, c = '#34465a';
+    PM.li(g, [[m - sb * .22, sch + 2], [m - sb * .24, sch + 50], [m - sb * .16, sch + 92]], c, 8);
+    PM.li(g, [[m + sb * .22, sch + 2], [m + sb * .24, sch + 50]], c, 8);
+    PM.kr(g, m + sb * .24, sch + 60, 14, '#c8ccd4'); PM.kr(g, m + sb * .24, sch + 60, 8, '#9aa2ae');
+    PM.kr(g, m - sb * .16, sch + 102, 16, '#c8ccd4'); PM.kr(g, m - sb * .16, sch + 102, 9, '#9aa2ae'); };
+  /* Leuchtstreifen (gelb-silber-gelb) */
+  const leucht = (g, x, y, w) => { PM.rr(g, x, y, w, 26, 6, '#e8e03a'); PM.rr(g, x, y + 7, w, 12, 4, '#d8dce4'); };
+  /* Kapuze hinten am Hals, Kordeln, Bauchtasche */
+  const kapuzenpulli = (g, M, zeichen) => { if(M.winter) return; const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, d = M.jackeD;
+    PM.el(g, m, sch + 2, sb * .36, 30, d); PM.el(g, m, sch - 2, sb * .26, 18, popDunkler(M.jacke, .35));
+    [-1, 1].forEach(s => { PM.li(g, [[m + s * 16, sch + 20], [m + s * 20, sch + 80]], '#f4f4f4', 5); PM.kr(g, m + s * 20, sch + 84, 6, '#f4f4f4'); });
+    PM.rr(g, m - sb * .3, hue - 104, sb * .6, 74, 22, d); PM.rr(g, m - sb * .26, hue - 98, sb * .52, 62, 18, M.jacke);
+    PM.rr(g, m - sb * .48, hue - 18, sb * .96, 22, 8, d);
+    if(zeichen) zeichen(g, m, sch + 110); };
+  /* Turnschuhe mit weißer Sohle */
+  const sohlen = (g, M, f) => { if(M.winter) return; const bb = M.sb * .3; [-1, 1].forEach(s => { PM.el(g, M.m + s * M.sb * .24, M.fuss - 4, bb * .76, 7, '#f4f4f4'); PM.kr(g, M.m + s * M.sb * .24 + s * 8, M.fuss - 14, 4, f); }); };
+
+  /* ---------- Hüte, Mützen, Helme (eigene Karten) ---------- */
+  const strohhut = (gr, M, f, band, mitBlume) => { if(M.winter) return; kopfKarte(gr, M, f, 4.1, 1.75, -.15, (q, cx, cy, k) => {
+    const s = '#ebc96c', sd = '#c9a043';
+    PM.el(q, cx, cy - .6 * k, 1.95 * k, .38 * k, sd); PM.el(q, cx, cy - .66 * k, 1.93 * k, .33 * k, s);
+    for(let i = -6; i <= 6; i++) if(Math.abs(i) > 2) PM.li(q, [[cx + i * .27 * k, cy - .74 * k + Math.abs(i) * .015 * k], [cx + i * .3 * k, cy - .5 * k - Math.abs(i) * .02 * k]], sd, 3);
+    PM.rr(q, cx - .82 * k, cy - 1.6 * k, 1.64 * k, 1.0 * k, .42 * k, s);
+    for(let i = -2; i <= 2; i++) PM.li(q, [[cx + i * .28 * k, cy - 1.45 * k], [cx + i * .28 * k, cy - .95 * k]], sd, 3);
+    PM.rr(q, cx - .84 * k, cy - .92 * k, 1.68 * k, .26 * k, .08 * k, band);
+    if(mitBlume){ blume(q, cx + .55 * k, cy - .8 * k, .3 * k, '#e86a8a'); PM.el(q, cx + .2 * k, cy - .8 * k, .18 * k, .08 * k, '#5aa83a', -.4); } }); };
+  const kopftuch = (gr, M, f, farbe) => { if(M.winter) return; kopfKarte(gr, M, f, 2.6, 1.6, -.25, (q, cx, cy, k) => {
+    q.fillStyle = farbe; q.beginPath(); q.arc(cx, cy, 1.13 * k, Math.PI + .38, Math.PI * 2 - .38); q.quadraticCurveTo(cx, cy - .62 * k, cx - 1.13 * k * Math.cos(.38), cy - 1.13 * k * Math.sin(.38)); q.fill();
+    [[-.55, -.75], [0, -.9], [.55, -.75], [-.3, -.55], [.3, -.55], [-.8, -.45], [.8, -.45]].forEach(p => PM.kr(q, cx + p[0] * k, cy + p[1] * k, .07 * k, '#ffffff'));
+    /* Knoten oben mit zwei Zipfeln */
+    PM.el(q, cx - .32 * k, cy - 1.22 * k, .3 * k, .16 * k, popDunkler(farbe, .1), -.5); PM.el(q, cx + .32 * k, cy - 1.22 * k, .3 * k, .16 * k, popDunkler(farbe, .1), .5);
+    PM.kr(q, cx, cy - 1.12 * k, .16 * k, farbe); PM.kr(q, cx - .38 * k, cy - 1.26 * k, .05 * k, '#ffffff'); PM.kr(q, cx + .38 * k, cy - 1.26 * k, .05 * k, '#ffffff'); }); };
+  const kochmuetze = (gr, M, f) => { if(M.winter) return; kopfKarte(gr, M, f, 2.6, 2.8, -.45, (q, cx, cy, k) => {
+    const w = '#ffffff', d = '#dfe2e8';
+    PM.rr(q, cx - .92 * k, cy - 1.9 * k, 1.84 * k, 1.1 * k, .2 * k, w);
+    PM.kr(q, cx - .6 * k, cy - 1.9 * k, .58 * k, w); PM.kr(q, cx + .6 * k, cy - 1.9 * k, .58 * k, w); PM.kr(q, cx, cy - 2.15 * k, .62 * k, w);
+    PM.bo(q, cx - .6 * k, cy - 1.9 * k, .45 * k, Math.PI * 1.1, Math.PI * 1.5, d, 4); PM.bo(q, cx + .6 * k, cy - 1.9 * k, .45 * k, Math.PI * 1.5, Math.PI * 1.9, d, 4);
+    [-.45, 0, .45].forEach(s => PM.li(q, [[cx + s * k, cy - 1.0 * k], [cx + s * k, cy - 1.75 * k]], d, 4));
+    PM.rr(q, cx - 1.02 * k, cy - 1.02 * k, 2.04 * k, .52 * k, .14 * k, '#f6f6f8'); PM.li(q, [[cx - .95 * k, cy - .78 * k], [cx + .95 * k, cy - .78 * k]], d, 3); }); };
+  const schirmmuetze = (gr, M, f, krone, band, schirm, zeichen) => { if(M.winter) return; kopfKarte(gr, M, f, 2.8, 1.8, -.3, (q, cx, cy, k) => {
+    PM.el(q, cx, cy - 1.3 * k, 1.3 * k, .42 * k, krone); PM.rr(q, cx - 1.12 * k, cy - 1.36 * k, 2.24 * k, .6 * k, .2 * k, krone);
+    PM.el(q, cx - .3 * k, cy - 1.42 * k, .6 * k, .14 * k, 'rgba(255,255,255,.22)');
+    PM.rr(q, cx - 1.02 * k, cy - .96 * k, 2.04 * k, .4 * k, .08 * k, band);
+    PM.el(q, cx + .05 * k, cy - .56 * k, 1.1 * k, .22 * k, schirm); PM.el(q, cx - .2 * k, cy - .6 * k, .5 * k, .06 * k, 'rgba(255,255,255,.25)');
+    zeichen(q, cx, cy - 1.06 * k, k); }); };
+  const kappe = (gr, M, f, farbe, zeichen) => { if(M.winter) return; kopfKarte(gr, M, f, 2.6, 1.4, .05, (q, cx, cy, k) => {
+    q.fillStyle = farbe; q.beginPath(); q.arc(cx, cy - .35 * k, 1.06 * k, Math.PI, 0); q.closePath(); q.fill();
+    PM.el(q, cx + .1 * k, cy - .32 * k, 1.12 * k, .24 * k, popDunkler(farbe, .2)); PM.kr(q, cx, cy - 1.38 * k, .12 * k, popDunkler(farbe, .2));
+    PM.li(q, [[cx, cy - 1.32 * k], [cx, cy - .6 * k]], popDunkler(farbe, .12), 4);
+    zeichen(q, cx, cy - .8 * k, k); }); };
+
+  /* ---------- Bauer und Bäuerin ---------- */
+  popRolle('bauer', { von: 'mann', h: 1.82, farbe: '#c8402a', hose: '#3a62a0', schuh: '#2a1c14', bart: true,
+    vorn(g, M){ karo(g, M, 'rgba(255,255,255,.28)'); latz(g, M, '#3a62a0'); stiefel(g, M, '#3a7a3a'); },
+    hand(gr, arm, f, M){ strohhut(gr, M, f, '#c8402a');
+      inHand(arm, f, 120, 150, (q) => { /* Milchkanne */ PM.rr(q, 30, 40, 60, 100, 16, '#c8ccd4'); PM.rr(q, 40, 22, 40, 26, 6, '#b0b6c0'); PM.rr(q, 34, 14, 52, 14, 6, '#9aa2ae'); PM.bo(q, 60, 22, 22, Math.PI, Math.PI * 2, '#7a828e', 6);
+        PM.li(q, [[30, 80], [90, 80]], '#9aa2ae', 5); PM.li(q, [[42, 54], [42, 128]], 'rgba(255,255,255,.5)', 6); }); },
+    text: `Bauer mit Latzhose, kariertem Hemd, Gummistiefeln, Strohhut und Milchkanne`, wort: ['Bauer', 'Landwirt'] });
+  popRolle('baeuerin', { von: 'frau', h: 1.7, frisur: 'zoepfe', farbe: '#f2d460', hose: '#5a8a3a', schuh: '#2a1c14',
+    vorn(g, M){ karo(g, M, 'rgba(230,120,40,.35)'); latz(g, M, '#5a8a3a'); stiefel(g, M, '#e8b020'); },
+    hand(gr, arm, f, M){ kopftuch(gr, M, f, '#3a7ad0');
+      inHand(arm, f, 140, 130, (q) => { /* Korb mit Eiern */ PM.bo(q, 70, 58, 44, Math.PI, Math.PI * 2, '#8a5a2a', 8);
+        [[44, 60], [70, 54], [96, 60], [57, 50], [84, 50]].forEach(p => PM.el(q, p[0], p[1], 14, 18, '#f6eedc'));
+        PM.po(q, [[18, 62], [122, 62], [108, 120], [32, 120]], '#b07a3a'); for(let i = 0; i < 3; i++) PM.li(q, [[24 + i * 4, 78 + i * 16], [116 - i * 4, 78 + i * 16]], '#8a5a2a', 5); }, 0, .02); },
+    text: `Bäuerin mit Latzhose, gelber Bluse, gelben Gummistiefeln, blauem Kopftuch mit Knoten und Eierkorb`, wort: ['Bäuerin', 'Landwirtin'] });
+
+  /* ---------- Koch und Köchin ---------- */
+  const kochVorn = (tuch) => (g, M) => { const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue;
+    if(!M.winter){ PM.li(g, [[m - sb * .32, sch + 10], [m + sb * .2, hue - 30]], '#dfe2e8', 5); [0, 1, 2].forEach(i => [-1, 1].forEach(s => PM.kr(g, m + s * sb * .26, sch + 44 + i * 44, 7, '#b0b6c0')));
+      PM.po(g, [[m - 30, sch - 4], [m + 30, sch - 4], [m, sch + 34]], tuch); PM.kr(g, m, sch + 14, 12, popDunkler(tuch, .12)); }
+    const s = schuerze(g, M, '#ffffff', 110); if(!M.sitzt) PM.rr(g, m - sb * .18, s.yb + 30, sb * .36, 34, 8, s.d); };
+  const kochloeffel = (arm, f) => inHand(arm, f, 60, 170, (q) => { PM.li(q, [[30, 8], [30, 120]], '#c08a4a', 10); PM.el(q, 30, 138, 18, 26, '#c08a4a'); PM.el(q, 30, 136, 11, 18, '#a8743a'); });
+  popRolle('koch', { von: 'mann', h: 1.8, farbe: '#f6f7f9', hose: '#4a4a52', schuh: '#1a1a1e', bart: false,
+    vorn: kochVorn('#d8443a'), hand(gr, arm, f, M){ kochmuetze(gr, M, f); kochloeffel(arm, f); },
+    text: `Koch mit weißer Jacke, rotem Halstuch, Schürze, hoher Kochmütze und Kochlöffel`, wort: ['Koch', 'Küchenchef'] });
+  popRolle('koechin', { von: 'frau', h: 1.68, frisur: 'dutt', farbe: '#f6f7f9', hose: '#4a4a52', schuh: '#1a1a1e',
+    vorn: kochVorn('#3a7ad0'), hand(gr, arm, f, M){ kochmuetze(gr, M, f);
+      inHand(arm, f, 80, 170, (q) => { /* Schneebesen */ PM.rr(q, 33, 4, 14, 60, 6, '#3a7ad0'); [-1, -.4, .4, 1].forEach(s => { q.strokeStyle = '#b0b6c0'; q.lineWidth = 4; q.beginPath(); q.moveTo(40, 62); q.quadraticCurveTo(40 + s * 34, 120, 40, 164); q.stroke(); }); }); },
+    text: `Köchin mit weißer Jacke, blauem Halstuch, Schürze, hoher Kochmütze und Schneebesen`, wort: ['Köchin', 'Küchenchefin'] });
+
+  /* ---------- Lehrer mit Pullover, Brille und Globus ---------- */
+  popRolle('lehrer', { von: 'mann', h: 1.82, farbe: '#b8603a', hose: '#5a5040', schuh: '#3a2a1a', bart: false, brille: true,
+    vorn(g, M){ if(M.winter) return; const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, d = M.jackeD;
+      PM.po(g, [[m - 36, sch - 4], [m + 36, sch - 4], [m, sch + 70]], '#eef2f6'); PM.po(g, [[m - 36, sch - 4], [m - 6, sch + 24], [m - 30, sch + 30]], '#ffffff'); PM.po(g, [[m + 36, sch - 4], [m + 6, sch + 24], [m + 30, sch + 30]], '#ffffff');
+      PM.po(g, [[m - 10, sch + 24], [m + 10, sch + 24], [m + 8, sch + 70], [m - 8, sch + 70]], '#2a5a9a');
+      PM.li(g, [[m - 40, sch - 6], [m, sch + 74], [m + 40, sch - 6]], d, 10);
+      for(let i = 0; i < 5; i++){ const x = m - sb * .36 + i * sb * .18, y = sch + 120; PM.po(g, [[x, y - 22], [x + 18, y], [x, y + 22], [x - 18, y]], popHeller(M.jacke, .35)); }
+      PM.rr(g, m - sb * .48, hue - 20, sb * .96, 26, 8, d); for(let x = m - sb * .44; x < m + sb * .44; x += 14) PM.li(g, [[x, hue - 16], [x, hue + 2]], popDunkler(M.jacke, .3), 3); },
+    hand(gr, arm, f){ inHand(arm, f, 130, 170, (q) => { /* Globus */ PM.rr(q, 50, 150, 30, 12, 4, '#5a4030'); PM.li(q, [[65, 118], [65, 152]], '#5a4030', 8);
+      PM.bo(q, 65, 64, 58, Math.PI * .55, Math.PI * 1.55, '#c8a040', 7); PM.kr(q, 65, 64, 50, '#4a9ad8'); PM.el(q, 50, 48, 20, 14, '#5aa83a', .4); PM.el(q, 82, 78, 16, 22, '#5aa83a', -.3); PM.el(q, 48, 92, 10, 8, '#5aa83a'); PM.el(q, 52, 40, 14, 6, 'rgba(255,255,255,.4)', -.5); }, 0, .0); },
+    text: `Lehrer mit Pullover, Hemdkragen, Brille und Globus`, wort: ['Lehrer', 'Herr Lehrer'] });
+
+  /* ---------- Arzt und Ärztin ---------- */
+  popRolle('arzt', { von: 'mann', h: 1.82, farbe: '#f6f8fa', hose: '#3a4a62', schuh: '#2a2a30', bart: false,
+    vorn(g, M){ kittel(g, M, '#f6f8fa', '#8ab8e0'); stetho(g, M); },
+    hand(gr, arm, f){ inHand(arm, f, 110, 140, (q) => { /* Klemmbrett */ PM.rr(q, 12, 14, 86, 118, 8, '#b07a3a'); PM.rr(q, 22, 28, 66, 96, 4, '#ffffff'); PM.rr(q, 38, 6, 34, 18, 5, '#9aa2ae');
+      [46, 62, 78, 94].forEach(y => PM.li(q, [[32, y], [76, y]], '#9ab0c8', 4)); PM.li(q, [[32, 110], [56, 110]], '#e8433a', 4); }); },
+    text: `Arzt mit weißem Kittel, Stethoskop um den Hals und Klemmbrett`, wort: ['Arzt', 'Doktor'] });
+  popRolle('aerztin', { von: 'frau', h: 1.7, frisur: 'dutt', farbe: '#f6f8fa', hose: '#3a4a62', schuh: '#2a2a30',
+    vorn(g, M){ kittel(g, M, '#f6f8fa', '#7ac0b0'); stetho(g, M); },
+    kopf(g, M){ if(M.winter) return; const m = M.m, ky = M.ky, k = M.k; /* Stirnspiegel */ PM.rr(g, m - k * 1.04, ky - k * .72, k * 2.08, k * .18, k * .08, '#4a4a52');
+      PM.kr(g, m + k * .2, ky - k * .66, k * .34, '#9aa2ae'); PM.kr(g, m + k * .2, ky - k * .66, k * .26, '#e8eef4'); PM.kr(g, m + k * .2, ky - k * .66, k * .08, '#4a4a52'); },
+    text: `Ärztin mit weißem Kittel, Stethoskop um den Hals und Stirnspiegel`, wort: ['Ärztin', 'Doktorin'] });
+
+  /* ---------- Tierarzt und Tierärztin (grüner Kittel) ---------- */
+  const tierVorn = (g, M) => { kittel(g, M, '#4aa082', '#e8f4ee', false, 70); stetho(g, M); if(!M.winter) pfote(g, M.m - M.sb * .3, M.sch + 130, 14, '#ffffff'); };
+  popRolle('tierarzt', { von: 'mann', h: 1.8, farbe: '#4aa082', hose: '#2e6a54', schuh: '#2a2a30', bart: true, vorn: tierVorn,
+    hand(gr, arm, f){ inHand(arm, f, 150, 80, (q) => { /* Leckerli-Knochen */ PM.rr(q, 34, 30, 82, 22, 10, '#e8c890'); [[30, 28], [30, 54], [120, 28], [120, 54]].forEach(p => PM.kr(q, p[0], p[1], 17, '#e8c890')); PM.li(q, [[40, 36], [110, 36]], 'rgba(255,255,255,.5)', 4); }, 0, .05); },
+    text: `Tierarzt mit grünem Kittel, Pfote auf der Tasche, Stethoskop und Leckerli-Knochen`, wort: ['Tierarzt', 'Tierdoktor'] });
+  popRolle('tieraerztin', { von: 'frau', h: 1.68, frisur: 'zoepfe', farbe: '#4aa082', hose: '#2e6a54', schuh: '#2a2a30', vorn: tierVorn,
+    hand(gr, arm, f){ inHand(arm, f, 150, 150, (q) => { /* kleines Kätzchen auf dem Arm */ const c = '#f0a050', d = '#d07a30';
+      PM.el(q, 82, 104, 50, 34, c); PM.li(q, [[126, 100], [140, 70], [130, 48]], c, 12);
+      PM.kr(q, 52, 66, 36, c); PM.po(q, [[22, 50], [24, 14], [48, 36]], c); PM.po(q, [[82, 50], [80, 14], [56, 36]], c); PM.po(q, [[28, 44], [28, 24], [42, 38]], '#f2b8b0'); PM.po(q, [[76, 44], [76, 24], [62, 38]], '#f2b8b0');
+      PM.li(q, [[40, 40], [44, 52]], d, 5); PM.li(q, [[64, 40], [60, 52]], d, 5);
+      [-1, 1].forEach(s => { PM.el(q, 52 + s * 13, 64, 6, 8, '#2a1c14'); PM.kr(q, 54 + s * 13, 61, 2.5, '#fff'); }); PM.po(q, [[47, 76], [57, 76], [52, 82]], '#e87a8a');
+      PM.el(q, 60, 126, 14, 9, popHeller(c, .3)); PM.el(q, 100, 128, 14, 9, popHeller(c, .3)); }, 0, .08); },
+    text: `Tierärztin mit grünem Kittel, Pfote auf der Tasche, Stethoskop und kleinem Kätzchen`, wort: ['Tierärztin', 'Tierdoktorin'] });
+
+  /* ---------- Forscher und Forscherin (Laborkittel, Schutzbrille auf der Stirn) ---------- */
+  const schutzbrille = (g, M) => { const m = M.m, ky = M.ky, k = M.k; PM.rr(g, m - k * 1.06, ky - k * .78, k * 2.12, k * .2, k * .08, '#3a8a9a');
+    [-1, 1].forEach(s => { PM.rr(g, m + s * k * .42 - k * .38, ky - k * .98, k * .76, k * .52, k * .2, '#4a5a6a'); PM.rr(g, m + s * k * .42 - k * .3, ky - k * .92, k * .6, k * .4, k * .16, '#bfe6f2'); PM.el(g, m + s * k * .42 - k * .12, ky - k * .84, k * .1, k * .05, '#ffffff', -.4); });
+    PM.rr(g, m - k * .08, ky - k * .8, k * .16, k * .14, k * .05, '#4a5a6a'); };
+  popRolle('forscher', { von: 'mann', h: 1.8, farbe: '#f4f6f8', hose: '#5a5a66', schuh: '#2a2a30', bart: true,
+    vorn(g, M){ kittel(g, M, '#f4f6f8', null, true, 150); }, kopf(g, M){ schutzbrille(g, M); },
+    hand(gr, arm, f){ inHand(arm, f, 110, 150, (q) => { /* Glaskolben mit grünem Saft und Blasen */ PM.rr(q, 42, 4, 26, 12, 4, '#c08a4a');
+      PM.po(q, [[44, 14], [66, 14], [66, 60], [100, 136], [10, 136], [44, 60]], '#e4f2f6'); PM.po(q, [[30, 96], [80, 96], [100, 136], [10, 136]], '#5ad06a');
+      PM.kr(q, 46, 112, 7, '#a8f0b0'); PM.kr(q, 66, 120, 5, '#a8f0b0'); PM.kr(q, 58, 80, 6, '#a8f0b0'); PM.kr(q, 52, 50, 5, '#c8f6d0'); PM.li(q, [[52, 22], [52, 56]], 'rgba(255,255,255,.8)', 4); }, 0, .02); },
+    text: `Forscher mit weißem Laborkittel, Schutzbrille auf der Stirn und Glaskolben mit grünem Saft`, wort: ['Forscher', 'Wissenschaftler', 'Erfinder'] });
+  popRolle('forscherin', { von: 'frau', h: 1.68, frisur: 'dutt', farbe: '#f4f6f8', hose: '#5a5a66', schuh: '#2a2a30',
+    vorn(g, M){ kittel(g, M, '#f4f6f8', null, true, 150); }, kopf(g, M){ schutzbrille(g, M); },
+    hand(gr, arm, f){ inHand(arm, f, 110, 170, (q) => { /* Lupe */ PM.rr(q, 47, 4, 16, 70, 7, '#c8402a'); PM.kr(q, 55, 116, 48, '#3a4a5a'); PM.kr(q, 55, 116, 38, '#cfeef8'); PM.bo(q, 55, 116, 26, Math.PI * 1.1, Math.PI * 1.45, '#ffffff', 6); }, 0, .02); },
+    text: `Forscherin mit weißem Laborkittel, Schutzbrille auf der Stirn und Lupe`, wort: ['Forscherin', 'Wissenschaftlerin', 'Erfinderin'] });
+
+  /* ---------- Tierpfleger (Gegenstück zur Tierpflegerin) ---------- */
+  popRolle('tierpfleger', { von: 'mann', h: 1.8, farbe: '#d2bc80', hose: '#4a6a3a', schuh: '#4a3a2a', bart: false,
+    vorn(g, M){ const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, d = popDunkler(M.jacke, .16); if(!M.winter){
+      PM.po(g, [[m - 32, sch - 4], [m, sch + 26], [m + 32, sch - 4], [m + 22, sch + 34], [m, sch + 20], [m - 22, sch + 34]], d);
+      [0, 1, 2, 3].forEach(i => PM.kr(g, m, sch + 46 + i * 46, 6, d));
+      [-1, 1].forEach(s => { PM.rr(g, m + s * sb * .24 - 30, sch + 50, 60, 54, 8, d); PM.rr(g, m + s * sb * .24 - 32, sch + 44, 64, 20, 6, popDunkler(M.jacke, .25)); });
+      pfote(g, m - sb * .24, sch + 82, 12, '#4a6a3a'); }
+      PM.rr(g, m - sb * .48, hue - 20, sb * .96, 22, 6, '#5a4030'); PM.rr(g, m - 16, hue - 22, 32, 26, 5, '#c8a040'); stiefel(g, M, '#5a4030'); },
+    hand(gr, arm, f, M){ kappe(gr, M, f, '#4a7a3a', (q, x, y, k) => { PM.kr(q, x, y, k * .26, '#f2e8c8'); pfote(q, x, y + k * .02, k * .17, '#4a7a3a'); });
+      inHand(arm, f, 140, 140, (q) => { /* Futtereimer mit Fischen */ PM.bo(q, 70, 50, 46, Math.PI, Math.PI * 2, '#5a5a6a', 6);
+        PM.el(q, 48, 46, 12, 26, '#8ab0c8', -.3); PM.el(q, 84, 44, 12, 26, '#a0c0d4', .3); PM.po(q, [[40, 18], [34, 6], [52, 10]], '#8ab0c8'); PM.po(q, [[92, 16], [98, 4], [80, 8]], '#a0c0d4');
+        PM.po(q, [[20, 52], [120, 52], [106, 134], [34, 134]], '#3a8ee0'); PM.el(q, 70, 52, 50, 10, '#2a6ab0'); PM.li(q, [[30, 76], [110, 76]], 'rgba(255,255,255,.35)', 5); }, 0, .02); },
+    text: `Tierpfleger mit Hemd, Brusttaschen, grüner Hose, Stiefeln, Kappe mit Pfote und Futtereimer`, wort: ['Tierpfleger', 'Pfleger', 'Zoowärter'] });
+
+  /* ---------- Busfahrer (Gegenstück zur Busfahrerin) ---------- */
+  popRolle('busfahrer', { von: 'mann', h: 1.82, farbe: '#8ab4e0', hose: '#2e3446', schuh: '#1a1a1e', bart: true,
+    vorn(g, M){ const m = M.m, sb = M.sb, sch = M.sch; if(M.winter) return;
+      PM.po(g, [[m - 30, sch - 4], [m, sch + 22], [m + 30, sch - 4], [m + 20, sch + 30], [m, sch + 18], [m - 20, sch + 30]], '#f2f6fa');
+      PM.po(g, [[m - 9, sch + 16], [m + 9, sch + 16], [m + 14, sch + 112], [m, sch + 128], [m - 14, sch + 112]], '#2e3446');
+      const x = m + sb * .26, y = sch + 64; PM.kr(g, x, y, 22, '#f6e7a0'); stern(g, x, y, 18, '#e0a020');
+      PM.rr(g, m - sb * .36 - 18, sch + 60, 38, 32, 5, popDunkler(M.jacke, .12)); PM.rr(g, m - sb * .48, M.hue - 20, sb * .96, 22, 6, '#2e3446'); },
+    hand(gr, arm, f, M){ schirmmuetze(gr, M, f, '#2e3446', '#8ab4e0', '#161a26', (q, x, y, k) => { PM.kr(q, x, y, k * .24, '#f6e7a0'); stern(q, x, y, k * .2, '#e0a020'); }); },
+    text: `Busfahrer mit hellblauem Hemd, Krawatte, Stern-Abzeichen und Schirmmütze`, wort: ['Busfahrer', 'Fahrer'] });
+
+  /* ---------- Skilehrer (eigene gestreifte Mütze statt Wintermütze) ---------- */
+  popRolle('skilehrer', { von: 'mann', h: 1.82, farbe: '#d8342a', hose: '#2a2a36', schuh: '#3a5ab0', bart: false, keinWinter: true,
+    vorn(g, M){ const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, d = popDunkler(M.jacke, .2);
+      for(let i = 1; i < 4; i++) PM.li(g, [[m - sb * .45, sch + (hue - sch) * i / 4], [m + sb * .45, sch + (hue - sch) * i / 4]], d, 4);
+      PM.rr(g, m - sb * .5, sch + 4, sb, 22, 8, '#f4f4f4'); PM.li(g, [[m, sch + 10], [m, hue + 8]], '#f4f4f4', 6);
+      PM.rr(g, m - sb * .28, sch - 16, sb * .56, 34, 14, d); PM.rr(g, m - 10, sch + 40, 20, 26, 4, '#f4f4f4');
+      if(!M.sitzt){ /* Skischuhe */ const bb = sb * .3; [-1, 1].forEach(s => { PM.rr(g, m + s * sb * .21 - bb * .7, M.fuss - 82, bb * 1.4, 74, 14, '#3a5ab0'); PM.rr(g, m + s * sb * .21 - bb * .72, M.fuss - 18, bb * 1.44, 16, 6, '#1e2e5a'); [0, 1].forEach(j => PM.rr(g, m + s * sb * .21 - bb * .5, M.fuss - 70 + j * 26, bb, 8, 3, '#d8dce4')); }); } },
+    hand(gr, arm, f, M){ kopfKarte(gr, M, f, 2.6, 1.75, .05, (q, cx, cy, k) => { /* Ringelmütze mit Bommel und Skibrille */
+        q.save(); q.beginPath(); q.arc(cx, cy - .18 * k, 1.09 * k, Math.PI, 0); q.closePath(); q.fillStyle = '#2a6ac0'; q.fill(); q.clip();
+        q.fillStyle = '#f4f4f4'; [0, 1, 2].forEach(i => q.fillRect(cx - 1.2 * k, cy - (1.02 - i * .26) * k, 2.4 * k, .12 * k)); q.restore();
+        PM.rr(q, cx - 1.12 * k, cy - .5 * k, 2.24 * k, .36 * k, .14 * k, '#1e4a90');
+        PM.kr(q, cx, cy - 1.3 * k, .3 * k, '#f4f4f4'); PM.kr(q, cx - .1 * k, cy - 1.38 * k, .1 * k, '#ffffff');
+        PM.rr(q, cx - 1.1 * k, cy - .78 * k, 2.2 * k, .14 * k, .06 * k, '#2a2a36'); PM.rr(q, cx - .62 * k, cy - .94 * k, 1.24 * k, .42 * k, .2 * k, '#2a2a36'); PM.rr(q, cx - .54 * k, cy - .88 * k, 1.08 * k, .3 * k, .15 * k, '#f29a2a'); PM.el(q, cx - .25 * k, cy - .8 * k, .16 * k, .05 * k, '#ffd890'); });
+      inHand(arm, f, 60, 330, (q) => { /* Skistock */ PM.rr(q, 22, 0, 16, 50, 7, '#2a2a36'); PM.li(q, [[30, 46], [30, 316]], '#c8ccd4', 7); PM.el(q, 30, 300, 24, 7, '#2a2a36'); PM.li(q, [[30, 300], [30, 326]], '#2a2a36', 5); }, 0, .06); },
+    text: `Skilehrer mit roter Skijacke, Ringelmütze mit Skibrille, Skischuhen und Skistock`, wort: ['Skilehrer', 'Skilehrerin'] });
+
+  /* ---------- Kapitän ---------- */
+  popRolle('kapitaen', { von: 'mann', h: 1.82, farbe: '#1e2e5a', hose: '#1e2e5a', schuh: '#1a1a1e', bart: true, keinWinter: true,
+    vorn(g, M){ const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, gold = '#e8c040';
+      PM.po(g, [[m - 30, sch - 4], [m + 30, sch - 4], [m, sch + 60]], '#f4f4f4'); PM.po(g, [[m - 7, sch + 10], [m + 7, sch + 10], [m + 9, sch + 56], [m - 9, sch + 56]], '#1a1a22');
+      [-1, 1].forEach(s => PM.po(g, [[m + s * 30, sch - 4], [m + s * sb * .3, sch + 4], [m + s * 12, sch + 76], [m, sch + 64]], popDunkler(M.jacke, .25)));
+      [0, 1, 2].forEach(i => [-1, 1].forEach(s => { PM.kr(g, m + s * sb * .17, sch + 96 + i * 52, 10, gold); PM.kr(g, m + s * sb * .17 - 3, sch + 93 + i * 52, 3, '#fff6c8'); }));
+      [-1, 1].forEach(s => { PM.rr(g, m + s * sb * .37 - sb * .13, sch - 6, sb * .26, 20, 8, gold); for(let i = 0; i < 4; i++) PM.li(g, [[m + s * sb * .37 - sb * .1 + i * sb * .065, sch + 12], [m + s * sb * .37 - sb * .1 + i * sb * .065, sch + 26]], gold, 4); });
+      if(!M.sitzt){ PM.po(g, [[m - sb * .47, hue - 10], [m + sb * .47, hue - 10], [m + sb * .52, hue + 60], [m - sb * .52, hue + 60]], M.jacke); PM.li(g, [[m, hue - 6], [m, hue + 56]], popDunkler(M.jacke, .3), 4); }
+      PM.rr(g, m - sb * .3, hue - 60, sb * .6, 10, 4, gold); },
+    hand(gr, arm, f, M){ schirmmuetze(gr, M, f, '#ffffff', '#1e2e5a', '#14141c', (q, x, y, k) => { const gold = '#e8c040';
+        PM.el(q, x - .42 * k, y + .02 * k, .26 * k, .1 * k, gold, .3); PM.el(q, x + .42 * k, y + .02 * k, .26 * k, .1 * k, gold, -.3);
+        PM.li(q, [[x, y - .18 * k], [x, y + .16 * k]], gold, Math.max(4, k * .07)); PM.li(q, [[x - .12 * k, y - .08 * k], [x + .12 * k, y - .08 * k]], gold, Math.max(4, k * .06));
+        PM.bo(q, x, y + .02 * k, .15 * k, Math.PI * .1, Math.PI * .9, gold, Math.max(4, k * .06)); PM.kr(q, x, y - .23 * k, .06 * k, gold);
+        PM.li(q, [[x - .95 * k, y + .42 * k], [x + .95 * k, y + .42 * k]], gold, Math.max(4, k * .05)); });
+      inHand(arm, f, 70, 190, (q) => { /* Fernrohr */ PM.rr(q, 18, 4, 34, 60, 8, '#c89a3a'); PM.rr(q, 22, 60, 26, 60, 7, '#e0b450'); PM.rr(q, 25, 118, 20, 64, 6, '#c89a3a');
+        PM.rr(q, 15, 56, 40, 10, 4, '#8a6a2a'); PM.rr(q, 19, 114, 32, 9, 4, '#8a6a2a'); PM.li(q, [[28, 12], [28, 170]], 'rgba(255,255,255,.4)', 4); }, 0, .02); },
+    text: `Kapitän mit blauer Jacke, Goldknöpfen, goldenen Schulterklappen, Kapitänsmütze mit Anker und Fernrohr`, wort: ['Kapitän', 'Kapitänin', 'Schiffskapitän'] });
+
+  /* ---------- Astronaut und Astronautin ---------- */
+  const raumVorn = (abzeichen) => (g, M) => { const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, d = '#c8ccd6';
+    PM.rr(g, m - sb * .26, sch + 60, sb * .52, 78, 12, '#d8dce4'); PM.rr(g, m - sb * .22, sch + 68, sb * .44, 62, 8, '#4a5a72');
+    [['#e8433a', -.12], ['#f2c43a', 0], ['#5ad06a', .12]].forEach(p => PM.kr(g, m + p[1] * sb, sch + 86, 8, p[0])); PM.rr(g, m - sb * .14, sch + 104, sb * .28, 12, 4, '#8ad0f0');
+    PM.li(g, [[m + sb * .26, sch + 100], [m + sb * .42, hue - 30]], '#3a7ad0', 8);
+    PM.kr(g, m - sb * .3, sch + 34, 20, abzeichen); PM.kr(g, m - sb * .3, sch + 34, 9, '#f4f4f4'); PM.el(g, m - sb * .3, sch + 34, 17, 4, '#f2c43a', -.4);
+    PM.rr(g, m - sb * .48, hue - 22, sb * .96, 26, 8, d); PM.rr(g, m - 18, hue - 24, 36, 30, 6, '#9aa2ae');
+    if(!M.sitzt){ const bb = sb * .3; [-1, 1].forEach(s => { PM.el(g, m + s * sb * .2, hue + (M.fuss - hue) * .45, bb * .55, 22, d); PM.rr(g, m + s * sb * .21 - bb * .7, M.fuss - 56, bb * 1.4, 52, 14, '#dfe2e8'); PM.rr(g, m + s * sb * .21 - bb * .72, M.fuss - 16, bb * 1.44, 14, 6, '#6a7280'); }); } };
+  const raumHinten = (g, M) => { const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue; PM.rr(g, m - sb * .62, sch - 20, sb * 1.24, (hue - sch) * .8, 26, '#c8ccd6'); PM.rr(g, m - sb * .58, sch - 14, sb * 1.16, 18, 8, '#e4e8ee'); };
+  const raumHelm = (gr, M, f) => { kopfKarte(gr, M, f, 3.4, 1.72, 1.85, (q, cx, cy, k) => {
+      PM.rr(q, cx - 1.15 * k, cy + 1.2 * k, 2.3 * k, .6 * k, .2 * k, '#9aa2ae'); PM.rr(q, cx - 1.05 * k, cy + 1.25 * k, 2.1 * k, .2 * k, .08 * k, '#c8ccd6');
+      PM.kr(q, cx, cy, 1.62 * k, '#f4f6f8'); PM.kr(q, cx + 1.25 * k, cy - .4 * k, .2 * k, '#f2c43a');
+      q.globalCompositeOperation = 'destination-out'; PM.el(q, cx, cy + .02 * k, 1.18 * k, 1.16 * k, '#000'); q.globalCompositeOperation = 'source-over';
+      q.strokeStyle = '#9aa2ae'; q.lineWidth = Math.max(5, k * .1); q.beginPath(); q.ellipse(cx, cy + .02 * k, 1.23 * k, 1.21 * k, 0, 0, Math.PI * 2); q.stroke();
+      PM.bo(q, cx, cy, 1.38 * k, Math.PI * 1.15, Math.PI * 1.4, '#ffffff', Math.max(5, k * .1)); });
+    const aw = .14 * M.sb + 8; [gr.userData.arme.links, gr.userData.arme.rechts].forEach(a => { const c = popKarte(aw * 1.5 * f, Math.round(aw * 1.5), Math.round(aw * 1.5), (q, w) => { PM.kr(q, w / 2, w / 2, w * .46, '#dfe2e8'); PM.rr(q, w * .1, w * .02, w * .8, w * .22, w * .1, '#9aa2ae'); }, { mitte: true, rand: 3 });
+      c.position.set(0, -a.userData.lang + 18 * f, .012); a.add(c); }); };
+  popRolle('astronaut', { von: 'mann', h: 1.82, farbe: '#eef0f4', hose: '#eef0f4', schuh: '#9aa2ae', bart: false, keinWinter: true,
+    hinten: raumHinten, vorn: raumVorn('#2a5ab0'), hand: (gr, arm, f, M) => raumHelm(gr, M, f),
+    text: `Astronaut im weißen Raumanzug mit Helm (Glasscheibe, Gesicht sichtbar), Rückentornister und Knöpfen auf der Brust`, wort: ['Astronaut', 'Raumfahrer'] });
+  popRolle('astronautin', { von: 'frau', h: 1.7, frisur: 'dutt', farbe: '#eef0f4', hose: '#eef0f4', schuh: '#9aa2ae', keinWinter: true,
+    hinten: raumHinten, vorn: raumVorn('#8a4ac0'), hand: (gr, arm, f, M) => raumHelm(gr, M, f),
+    text: `Astronautin im weißen Raumanzug mit Helm (Glasscheibe, Gesicht sichtbar), Rückentornister und Knöpfen auf der Brust`, wort: ['Astronautin', 'Raumfahrerin'] });
+
+  /* ---------- Feuerwehrfrau und Feuerwehrmann ---------- */
+  const feuerVorn = (g, M) => { const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue;
+    PM.rr(g, m - sb * .26, sch - 16, sb * .52, 32, 12, '#c8342a'); PM.li(g, [[m, sch + 14], [m, hue + 6]], '#1a2a50', 6);
+    leucht(g, m - sb * .47, sch + 110, sb * .94); leucht(g, m - sb * .47, hue - 44, sb * .94);
+    if(!M.sitzt){ const bb = sb * .3; [-1, 1].forEach(s => leucht(g, m + s * sb * .2 - bb * .55, M.fuss - (M.fuss - M.hue) * .6, bb * 1.1)); }
+    stiefel(g, M, '#1a1a1e'); };
+  const feuerHelm = (gr, M, f) => kopfKarte(gr, M, f, 3.0, 1.75, .05, (q, cx, cy, k) => { const c = '#f2d43a', d = '#d8b42a';
+    PM.el(q, cx, cy - .22 * k, 1.42 * k, .26 * k, d);
+    q.fillStyle = c; q.beginPath(); q.arc(cx, cy - .22 * k, 1.2 * k, Math.PI, 0); q.closePath(); q.fill();
+    PM.rr(q, cx - .17 * k, cy - 1.6 * k, .34 * k, 1.1 * k, .15 * k, d);
+    PM.rr(q, cx - 1.18 * k, cy - .72 * k, 2.36 * k, .22 * k, .06 * k, '#d8dce4');
+    PM.el(q, cx - .55 * k, cy - 1.05 * k, .3 * k, .1 * k, 'rgba(255,255,255,.45)', -.6);
+    PM.kr(q, cx, cy - .3 * k, .2 * k, '#c8342a'); stern(q, cx, cy - .3 * k, .16 * k, '#f6e7a0'); });
+  popRolle('feuerwehrfrau', { von: 'frau', h: 1.72, frisur: 'dutt', farbe: '#24345e', hose: '#24345e', schuh: '#1a1a1e', keinWinter: true, vorn: feuerVorn,
+    hand(gr, arm, f, M){ feuerHelm(gr, M, f);
+      inHand(arm, f, 120, 170, (q) => { /* Feuerlöscher */ PM.rr(q, 30, 30, 56, 134, 20, '#d8342a'); PM.rr(q, 38, 14, 40, 22, 6, '#2a2a30'); PM.li(q, [[78, 22], [102, 26], [104, 92]], '#2a2a30', 8);
+        PM.rr(q, 40, 76, 36, 40, 6, '#f4f4f4'); PM.li(q, [[40, 40], [40, 150]], 'rgba(255,255,255,.35)', 6); }, 0, .02); },
+    text: `Feuerwehrfrau mit gelbem Helm, dunkelblauer Jacke und Hose mit Leuchtstreifen, Stiefeln und Feuerlöscher`, wort: ['Feuerwehrfrau', 'Feuerwehr'] });
+  popRolle('feuerwehrmann', { von: 'mann', h: 1.84, farbe: '#24345e', hose: '#24345e', schuh: '#1a1a1e', bart: false, keinWinter: true, vorn: feuerVorn,
+    hand(gr, arm, f, M){ feuerHelm(gr, M, f);
+      inHand(arm, f, 130, 230, (q) => { /* Schlauch mit Spritze */ q.strokeStyle = '#c8342a'; q.lineWidth = 16; q.lineCap = 'round'; q.beginPath(); q.moveTo(60, 110); q.quadraticCurveTo(116, 150, 70, 190); q.quadraticCurveTo(30, 220, 100, 222); q.stroke();
+        PM.rr(q, 44, 10, 32, 104, 10, '#b0b6c0'); PM.rr(q, 50, 4, 20, 20, 6, '#6a7280'); PM.rr(q, 40, 60, 40, 16, 6, '#d8342a'); PM.li(q, [[52, 20], [52, 100]], 'rgba(255,255,255,.5)', 4); }, 0, .02); },
+    text: `Feuerwehrmann mit gelbem Helm, dunkelblauer Jacke und Hose mit Leuchtstreifen, Stiefeln und Schlauch`, wort: ['Feuerwehrmann', 'Feuerwehr'] });
+
+  /* ---------- Gärtnerin ---------- */
+  popRolle('gaertnerin', { von: 'frau', h: 1.68, frisur: 'zoepfe', farbe: '#e88a9a', hose: '#6a5a40', schuh: '#3a2a1a',
+    vorn(g, M){ const s = schuerze(g, M, '#4a8a4a', 90), m = M.m, sb = M.sb;
+      if(!M.sitzt){ PM.rr(g, m - sb * .3, s.yb + 26, sb * .6, 44, 8, s.d); PM.li(g, [[m - sb * .16, s.yb + 30], [m - sb * .2, s.yb - 20]], '#8a5a2a', 9); PM.po(g, [[m - sb * .26, s.yb - 20], [m - sb * .12, s.yb - 22], [m - sb * .2, s.yb - 56]], '#b0b6c0'); PM.li(g, [[m + sb * .12, s.yb + 30], [m + sb * .12, s.yb - 6]], '#5aa83a', 5); blume(g, m + sb * .12, s.yb - 14, 14, '#f2c43a'); }
+      if(!M.winter) blume(g, m, M.sch + 70, 16, '#f6d040');
+      stiefel(g, M, '#e8b020'); },
+    hand(gr, arm, f, M){ strohhut(gr, M, f, '#4a8a4a', true);
+      inHand(arm, f, 170, 130, (q) => { /* Gießkanne */ PM.bo(q, 70, 50, 34, Math.PI, Math.PI * 2, '#2a8a6a', 9); PM.li(q, [[96, 90], [150, 40]], '#2a8a6a', 12); PM.rr(q, 138, 28, 26, 16, 6, '#1e6a50');
+        PM.rr(q, 30, 50, 80, 74, 12, '#3aaa8a'); PM.li(q, [[30, 70], [110, 70]], '#2a8a6a', 5); [0, 1, 2].forEach(i => PM.kr(q, 150 + i * 6, 54 + i * 10, 4, '#7ac8f0')); }, -.04, .02); },
+    text: `Gärtnerin mit rosa Bluse, grüner Schürze mit Schaufel und Blume, gelben Gummistiefeln, Strohhut mit Blume und Gießkanne`, wort: ['Gärtnerin', 'Gärtner'] });
+
+  /* ---------- Kutscher mit Zylinder, Mantel und Laterne ---------- */
+  popRolle('kutscher', { von: 'mann', h: 1.8, farbe: '#2e4a3a', hose: '#c8b08a', schuh: '#1a1a1e', bart: true, keinWinter: true,
+    vorn(g, M){ const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, c = M.jacke, d = popDunkler(c, .25), gold = '#d8b040';
+      const yu = M.sitzt ? hue + 36 : hue + 150;
+      PM.po(g, [[m - sb * .48, hue - 40], [m + sb * .48, hue - 40], [m + sb * .6, yu], [m - sb * .6, yu]], c); PM.li(g, [[m, hue - 30], [m, yu - 4]], d, 5);
+      PM.po(g, [[m - 24, sch - 4], [m + 24, sch - 4], [m, sch + 40]], '#f4f4f4'); PM.po(g, [[m - 12, sch + 2], [m + 12, sch + 2], [m, sch + 18]], '#c8342a');
+      [0, 1, 2, 3].forEach(i => [-1, 1].forEach(s => PM.kr(g, m + s * sb * .16, sch + 100 + i * 46, 9, gold)));
+      /* Schulterumhang */ g.fillStyle = popHeller(c, .08); g.beginPath(); g.moveTo(m - 26, sch - 8); g.quadraticCurveTo(m - sb * .62, sch - 6, m - sb * .64, sch + 90); g.quadraticCurveTo(m, sch + 112, m + sb * .64, sch + 90); g.quadraticCurveTo(m + sb * .62, sch - 6, m + 26, sch - 8); g.closePath(); g.fill();
+      PM.li(g, [[m - sb * .62, sch + 88], [m, sch + 108], [m + sb * .62, sch + 88]], d, 5); PM.po(g, [[m - 26, sch - 8], [m - 4, sch + 40], [m - 44, sch + 30]], d); PM.po(g, [[m + 26, sch - 8], [m + 4, sch + 40], [m + 44, sch + 30]], d);
+      stiefel(g, M, '#1a1a1e'); },
+    hand(gr, arm, f, M){ kopfKarte(gr, M, f, 3.0, 2.55, -.42, (q, cx, cy, k) => { const s = '#22222a';
+        PM.el(q, cx, cy - .66 * k, 1.38 * k, .24 * k, s); PM.rr(q, cx - .76 * k, cy - 2.42 * k, 1.52 * k, 1.8 * k, .14 * k, s); PM.el(q, cx, cy - 2.42 * k, .76 * k, .14 * k, '#3a3a44');
+        PM.rr(q, cx - .77 * k, cy - 1.0 * k, 1.54 * k, .3 * k, .05 * k, '#a83a3a'); PM.li(q, [[cx - .55 * k, cy - 2.25 * k], [cx - .55 * k, cy - 1.1 * k]], 'rgba(255,255,255,.15)', 6); });
+      inHand(arm, f, 100, 170, (q) => { /* Laterne */ PM.bo(q, 50, 26, 20, Math.PI, Math.PI * 2, '#2a2a30', 6); PM.po(q, [[22, 44], [78, 44], [66, 28], [34, 28]], '#2a2a30');
+        PM.rr(q, 26, 44, 48, 82, 8, '#f6d860'); PM.el(q, 50, 88, 12, 20, '#f29a2a'); PM.el(q, 50, 92, 6, 10, '#fff2b0'); [26, 50, 74].forEach(x => PM.li(q, [[x, 46], [x, 124]], '#2a2a30', 5)); PM.rr(q, 20, 124, 60, 14, 5, '#2a2a30'); }, 0, .02); },
+    text: `Kutscher mit Zylinder, langem grünem Mantel mit Schulterumhang und Goldknöpfen, Stiefeln und Laterne`, wort: ['Kutscher', 'Kutscherin'] });
+
+  /* ---------- Jugendliche (Mädchen etwa 16) und Jugendlicher (Junge etwa 16) ---------- */
+  popRolle('jugendliche', { von: 'frau', h: 1.62, frisur: 'lang', farbe: '#46b0c0', hose: '#3a5a9a', schuh: '#e86a8a',
+    vorn(g, M){ kapuzenpulli(g, M, (q, x, y) => { q.fillStyle = '#f6f6f6'; q.beginPath(); q.moveTo(x, y + 30); q.bezierCurveTo(x - 40, y, x - 22, y - 26, x, y - 8); q.bezierCurveTo(x + 22, y - 26, x + 40, y, x, y + 30); q.fill(); }); sohlen(g, M, '#e86a8a'); },
+    kopf(g, M){ const m = M.m, ky = M.ky, k = M.k; /* Kopfhörer */ PM.bo(g, m, ky + k * .05, k * 1.1, Math.PI * 1.08, Math.PI * 1.92, '#3a3a44', Math.max(6, k * .13));
+      [-1, 1].forEach(s => { PM.rr(g, m + s * k * 1.08 - k * .2, ky - k * .2, k * .4, k * .58, k * .18, '#3a3a44'); PM.rr(g, m + s * k * 1.08 - k * .12, ky - k * .12, k * .24, k * .42, k * .1, '#e86a8a'); }); },
+    hand(gr, arm, f){ inHand(arm, f, 60, 100, (q) => { PM.rr(q, 8, 4, 44, 88, 8, '#2a2a30'); PM.rr(q, 13, 12, 34, 66, 4, '#7ac8f0'); PM.kr(q, 30, 84, 4, '#6a6a74'); }, 0, .04); },
+    text: `Jugendliche (Mädchen etwa 16) mit Kapuzenpulli mit Herz, Kopfhörern, Jeans, Turnschuhen und Handy`, wort: ['Jugendliche', 'große Schwester', 'Mädchen', 'Teenager'] });
+  popRolle('jugendlicher', { von: 'mann', h: 1.72, frisur: 'kurz', bart: false, farbe: '#e0762a', hose: '#3a4a6a', schuh: '#2a6ac0',
+    vorn(g, M){ kapuzenpulli(g, M, (q, x, y) => PM.po(q, [[x + 6, y - 30], [x - 22, y + 4], [x - 2, y + 4], [x - 8, y + 32], [x + 22, y - 4], [x + 2, y - 4]], '#f6e05a')); sohlen(g, M, '#2a6ac0'); },
+    hand(gr, arm, f){ inHand(arm, f, 110, 290, (q) => { /* Skateboard, hochkant */ PM.rr(q, 22, 6, 46, 276, 23, '#3aa35a'); PM.rr(q, 30, 14, 30, 260, 15, '#4ac06a');
+        [50, 236].forEach(y => { PM.rr(q, 66, y - 6, 12, 40, 4, '#9aa2ae'); PM.kr(q, 86, y, 12, '#f2c43a'); PM.kr(q, 86, y + 28, 12, '#f2c43a'); }); stern(q, 45, 144, 16, '#f6e05a'); }, 0, .0); },
+    text: `Jugendlicher (Junge etwa 16) mit orangem Kapuzenpulli mit Blitz, Jeans, Turnschuhen und Skateboard`, wort: ['Jugendlicher', 'großer Bruder', 'Junge', 'Teenager'] });
+})();
+
+/* Papier-Teile: Figuren-Rollen Fantasie und Geschichte (Ritter, Ritterin, Weihnachtsmann, Wichtel, Drache, Vampir, Kobold, Außerirdischer, Gespenst, Troll, Riese, Pirat, Piratin, Magd, Diener, Hofnarr) */
+(function(){
+  const PI = Math.PI;
+
+  /* ---------- Malhilfen ---------- */
+  function stern(g, x, y, r, f){ const p = []; for(let i = 0; i < 10; i++){ const a = -PI / 2 + i * PI / 5, rr = i % 2 ? r * .45 : r; p.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); } PM.po(g, p, f); }
+  /* langes Kleid bis zum Boden (über die Beine) */
+  function kleid(g, M, farbe, saum){ const m = M.m, sb = M.sb, hue = M.hue, fuss = M.fuss, sch = M.sch;
+    PM.rr(g, m - sb * .44, sch + 28, sb * .88, hue - sch - 14, 18, farbe);
+    g.fillStyle = farbe; g.beginPath(); g.moveTo(m - sb * .42, hue - 30); g.lineTo(m + sb * .42, hue - 30);
+    g.quadraticCurveTo(m + sb * .56, (hue + fuss) / 2, m + sb * .64, fuss - 12); g.quadraticCurveTo(m, fuss, m - sb * .64, fuss - 12);
+    g.quadraticCurveTo(m - sb * .56, (hue + fuss) / 2, m - sb * .42, hue - 30); g.fill();
+    [-.3, .3].forEach(s => PM.li(g, [[m + s * sb * .5, hue + 10], [m + s * sb * 1.0, fuss - 26]], popDunkler(farbe, .14), 5));
+    if(saum){ g.strokeStyle = saum; g.lineWidth = 10; g.beginPath(); g.moveTo(m - sb * .62, fuss - 18); g.quadraticCurveTo(m, fuss - 6, m + sb * .62, fuss - 18); g.stroke(); }
+    [-1, 1].forEach(s => PM.el(g, m + s * sb * .16, fuss - 3, 20, 9, M.schuh)); }
+  /* Umhang hinter dem Körper */
+  function umhang(g, M, farbe, innen, breit){ const m = M.m, sb = M.sb, sch = M.sch, fuss = M.fuss, b0 = breit || .8;
+    const form = (b, f) => { g.fillStyle = f; g.beginPath(); g.moveTo(m - sb * .48, sch + 6); g.lineTo(m + sb * .48, sch + 6);
+      g.quadraticCurveTo(m + sb * b * .85, (sch + fuss) / 2, m + sb * b, fuss - 26); g.quadraticCurveTo(m, fuss - 4, m - sb * b, fuss - 26);
+      g.quadraticCurveTo(m - sb * b * .85, (sch + fuss) / 2, m - sb * .48, sch + 6); g.fill(); };
+    form(b0, farbe); if(innen) form(b0 - .1, innen); }
+  /* Oberteil glatt über den Rumpf (ohne Jackenknopf) */
+  const oberteil = (g, M, f, unten) => PM.rr(g, M.m - M.sb * .45, M.sch + 24, M.sb * .9, M.hue - M.sch - (unten || 20), 18, f);
+  /* Gürtel */
+  const guertel = (g, M, f, y, schnalle) => { PM.rr(g, M.m - M.sb * .47, y, M.sb * .94, 22, 8, f); PM.rr(g, M.m - 14, y - 3, 28, 28, 6, schnalle || popHeller(f, .35)); };
+  /* Kurzer Rock eines Kittels oder Mantels über den Oberschenkeln */
+  const kittel = (g, M, f, lang) => PM.po(g, [[M.m - M.sb * .47, M.hue - 16], [M.m + M.sb * .47, M.hue - 16], [M.m + M.sb * .56, M.hue + (lang || 70)], [M.m - M.sb * .56, M.hue + (lang || 70)]], f);
+  /* Bart (lang = Länge in Kopf-Radien) */
+  function bart(g, M, farbe, lang){ const m = M.m, ky = M.ky, k = M.k;
+    g.fillStyle = farbe; g.beginPath(); g.moveTo(m - k * .95, ky + k * .1);
+    g.quadraticCurveTo(m - k * 1.0, ky + k * (.8 + lang * .55), m, ky + k * (1 + lang)); g.quadraticCurveTo(m + k * 1.0, ky + k * (.8 + lang * .55), m + k * .95, ky + k * .1);
+    g.quadraticCurveTo(m + k * .65, ky + k * .62, m, ky + k * .66); g.quadraticCurveTo(m - k * .65, ky + k * .62, m - k * .95, ky + k * .1); g.fill();
+    for(let i = -2; i <= 2; i++) PM.li(g, [[m + i * k * .22, ky + k * .9], [m + i * k * .17, ky + k * (.85 + lang * .7)]], popDunkler(farbe, .1), 4);
+    [-1, 1].forEach(s => PM.el(g, m + s * k * .24, ky + k * .3, k * .28, k * .11, popDunkler(farbe, .05), s * .25)); }
+  /* Augen für Fantasie-Köpfe (groß, freundlich, mit Lichtpunkt) */
+  function augen(g, x, y, abst, r, gesicht, lid){ const d = '#2a1c14';
+    if(gesicht === 'schlafen'){ [-1, 1].forEach(s => PM.bo(g, x + s * abst, y, r * .8, .15 * PI, .85 * PI, d, Math.max(4, r * .3))); return; }
+    const gross = gesicht === 'staunen' || gesicht === 'angst' ? 1.15 : 1;
+    [-1, 1].forEach(s => { PM.el(g, x + s * abst, y, r * gross, r * 1.2 * gross, '#ffffff'); PM.el(g, x + s * abst + r * .1, y + r * .1, r * .62 * gross, r * .78 * gross, d); PM.kr(g, x + s * abst + r * .32, y - r * .22, r * .26, '#ffffff'); PM.kr(g, x + s * abst - r * .1, y + r * .4, r * .1, '#ffffff');
+      if(lid) PM.bo(g, x + s * abst, y, r * 1.25 * gross, PI * 1.2, PI * 1.8, lid, Math.max(4, r * .25)); }); }
+  function mund(g, x, y, r, gesicht, f){ const c = f || '#7a2b22';
+    if(gesicht === 'traurig' || gesicht === 'weinen') PM.bo(g, x, y + r * 1.2, r, PI * 1.2, PI * 1.8, c, Math.max(4, r * .2));
+    else if(gesicht === 'staunen' || gesicht === 'angst' || gesicht === 'rufen') PM.el(g, x, y + r * .4, r * .35, r * .45, c);
+    else if(gesicht === 'lachen'){ g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, PI); g.closePath(); g.fill(); PM.el(g, x, y + r * .65, r * .42, r * .22, '#e86a6a'); }
+    else if(gesicht === 'schlafen' || gesicht === 'muede') PM.el(g, x, y + r * .4, r * .22, r * .16, c);
+    else PM.bo(g, x, y, r, PI * .18, PI * .82, c, Math.max(4, r * .2)); }
+  /* lange Haare schauen seitlich unter Kopftuch oder Haube hervor (sonst wirkt das Haar hinten wie ein Bart) */
+  const seitenHaar = (g, M, frisur) => { const fr = M.t.frisur || frisur; if(fr !== 'lang' && fr !== 'locken' && fr !== 'pferdeschwanz') return;
+    [-1, 1].forEach(s => { PM.el(g, M.m + s * M.k * 1.02, M.ky + M.k * .55, M.k * .3, M.k * .85, M.haar, s * -.12); PM.li(g, [[M.m + s * M.k * 1.0, M.ky + M.k * .1], [M.m + s * M.k * 1.06, M.ky + M.k * 1.2]], popDunkler(M.haar, .15), 4); }); };
+  /* kleines Glöckchen */
+  const gloeckchen = (g, x, y, r) => { PM.kr(g, x, y, r, '#f2c23a'); PM.kr(g, x - r * .3, y - r * .3, r * .3, '#fff2a0'); PM.kr(g, x, y + r * .5, r * .22, '#8a6a1a'); };
+
+  /* ---------- Zusatz-Karten an der Figur ---------- */
+  /* Karte auf dem Kopf im Maßstab des Kopfes: 60 Pixel der Leinwand = ein Kopf-Radius, (cw/2, cy) liegt auf der Kopf-Mitte */
+  function aufKopf(gr, M, f, cw, ch, cy, zeichne, o){ o = o || {}; const K = 60, h = ch / K * M.k * f, k = popKarte(h, cw, ch, g => zeichne(g, cw / 2, cy, K));
+    const y = (M.H - M.ky) * f - (ch - cy) / ch * h + (o.hoch || 0);
+    k.position.set(o.x || 0, y, o.z || .015); gr.add(k); gr.userData.h = Math.max(gr.userData.h, y + h); return k; }
+  /* Karte am Körper, gleicher Maßstab wie die Körper-Leinwand (Pixel px, py der Körperkarte = Mitte der Karte) */
+  function amKoerper(gr, M, f, cw, ch, px, py, z, zeichne, faktor){ const s = faktor || 1, k = popKarte(ch * f * s, cw, ch, zeichne, { mitte: true });
+    k.position.set((px - M.m) * f, (M.H - py) * f, z); gr.add(k); return k; }
+
+  /* ---------- Bewegungen beim Antippen ---------- */
+  function armeTween(z, e, dauer, w, ziel, wackeln){ const a = e.o.userData.arme, r0 = e.o.userData.armRuhe; if(!a) return;
+    popTween(z, dauer, p => { const h = Math.min(1, p * 5, (1 - p) * 5), s = Math.sin(p * PI * 8) * (wackeln || 0) * h;
+      if(ziel[0] !== null) a.links.rotation.z = r0[0] + (ziel[0] - r0[0]) * h - s; if(ziel[1] !== null) a.rechts.rotation.z = r0[1] + (ziel[1] - r0[1]) * h + s; },
+      () => { a.links.rotation.z = r0[0]; a.rechts.rotation.z = r0[1]; }, w); }
+  const drehen = (z, e, w) => { const o = e.o, b = popBasis(o); popTween(z, 1500, p => { const q = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; o.rotation.y = b.ry + q * PI * 2; o.position.y = b.y + Math.sin(p * PI) * .08; }, () => { o.rotation.y = b.ry; o.position.y = b.y; }, w); };
+  const verbeugen = (z, e, w, tief) => { const o = e.o, b = popBasis(o); popTween(z, 1200, p => { o.rotation.x = b.rx + Math.sin(p * PI) * (tief || .45); }, () => { o.rotation.x = b.rx; }, w); };
+  const knicks = (z, e, w) => { const o = e.o, b = popBasis(o); popTween(z, 1000, p => { o.position.y = b.y - Math.sin(p * PI) * .08; o.rotation.x = b.rx + Math.sin(p * PI) * .12; }, () => { o.position.y = b.y; o.rotation.x = b.rx; }, w); };
+  const hopsen = (hoch, dauer, sprung) => (z, e, w) => { const o = e.o, b = popBasis(o); popTween(z, dauer, p => { o.position.y = b.y + Math.abs(Math.sin(p * PI * sprung)) * hoch; o.rotation.z = b.rz + Math.sin(p * PI * sprung * 2) * .08; }, () => { o.position.y = b.y; o.rotation.z = b.rz; }, w); };
+  const schweben = (hoch, dauer) => (z, e, w) => { const o = e.o, b = popBasis(o);
+    popTween(z, dauer, p => { o.position.y = b.y + Math.sin(p * PI) * hoch; o.rotation.z = b.rz + Math.sin(p * PI * 6) * .06; }, () => { o.position.y = b.y; o.rotation.z = b.rz; }, w); };
+  /* Wackeln einer Zusatz-Karte (Feder, Zipfel, Fühler, Flügel) */
+  const wippen = (z, k, dauer, w, stark, mal) => { if(!k) return; const r0 = k.rotation.z; popTween(z, dauer, p => { k.rotation.z = r0 + Math.sin(p * PI * (mal || 6)) * (stark || .15) * Math.sin(p * PI); }, () => { k.rotation.z = r0; }, w); };
+
+  /* ---------- Rollen ---------- */
+  function rolle(name, A, tu){ popRolle(name, Object.assign({ keinWinter: true }, A)); if(tu) POP_TEILE[name].tu = tu; }
+
+  /* Helm mit offenem Visier und Feder (Karte vor dem Kopf) */
+  function helm(gr, M, f, feder){ return aufKopf(gr, M, f, 220, 260, 168, (g, x, y, K) => {
+    const grau = '#a9b0bb', dunkel = '#7c8592';
+    /* Feder */
+    g.fillStyle = feder; g.beginPath(); g.moveTo(x - 6, y - K * 1.05); g.quadraticCurveTo(x - K * .3, y - K * 2.2, x + K * 1.1, y - K * 2.6); g.quadraticCurveTo(x + K * .6, y - K * 1.9, x + K * .9, y - K * 1.5); g.quadraticCurveTo(x + K * .4, y - K * 1.4, x + 10, y - K * 1.05); g.fill();
+    PM.li(g, [[x, y - K * 1.1], [x + K * .9, y - K * 2.45]], popHeller(feder, .4), 5);
+    [[.35, 1.8], [.6, 2.05], [.85, 2.25]].forEach(p => PM.li(g, [[x + K * p[0], y - K * p[1]], [x + K * (p[0] + .25), y - K * (p[1] - .38)]], popDunkler(feder, .2), 4));
+    /* Helm: Kuppel und Wangenschutz, das Gesicht bleibt frei */
+    g.fillStyle = grau; g.beginPath(); g.moveTo(x - K * 1.14, y + K * .78); g.lineTo(x - K * 1.14, y); g.arc(x, y, K * 1.14, PI, PI * 2); g.lineTo(x + K * 1.14, y + K * .78);
+    g.quadraticCurveTo(x + K * .98, y + K * .98, x + K * .74, y + K * .62); g.quadraticCurveTo(x + K * .9, y - K * .1, x + K * .5, y - K * .5); g.quadraticCurveTo(x, y - K * .64, x - K * .5, y - K * .5);
+    g.quadraticCurveTo(x - K * .9, y - K * .1, x - K * .74, y + K * .62); g.quadraticCurveTo(x - K * .98, y + K * .98, x - K * 1.14, y + K * .78); g.fill();
+    /* Kettenhaube um Kinn und Hals (das Gesicht bleibt frei) */
+    g.save(); g.beginPath(); g.rect(x - K * 1.3, y + K * .3, K * 2.6, K * 1.4); g.clip();
+    g.fillStyle = '#8c94a0'; g.beginPath(); g.moveTo(x - K * 1.12, y + K * .3); g.lineTo(x + K * 1.12, y + K * .3); g.quadraticCurveTo(x + K * 1.2, y + K * 1.5, x + K * .9, y + K * 1.6); g.lineTo(x - K * .9, y + K * 1.6); g.quadraticCurveTo(x - K * 1.2, y + K * 1.5, x - K * 1.12, y + K * .3);
+    g.moveTo(x + K * .86, y); g.ellipse(x, y + K * .06, K * .86, K * .98, 0, 0, PI * 2); g.fill('evenodd');
+    for(let i = 0; i < 4; i++) for(let j = -4; j <= 4; j++){ const px = x + j * K * .26, py = y + K * (.75 + i * .22); const dx = (px - x) / (K * .86), dy = (py - y - K * .06) / (K * .98); if(dx * dx + dy * dy > 1.05 && Math.abs(px - x) < K * 1.05) PM.kr(g, px, py, 4, '#6c7480'); }
+    g.restore();
+    PM.bo(g, x, y, K * .98, PI * 1.15, PI * 1.5, '#dfe4ea', 8);
+    PM.li(g, [[x, y - K * 1.14], [x, y - K * .62]], dunkel, 8);
+    /* hochgeklapptes Visier */
+    PM.rr(g, x - K * .98, y - K * 1.0, K * 1.96, K * .42, K * .18, dunkel); PM.rr(g, x - K * .9, y - K * .96, K * 1.8, K * .16, K * .08, '#c4cad3');
+    for(let i = -2; i <= 2; i++) PM.rr(g, x + i * K * .3 - 10, y - K * .78, 20, 8, 4, '#4a525e');
+    [-1, 1].forEach(s => { PM.kr(g, x + s * K * 1.0, y - K * .79, 9, '#e0c050'); PM.kr(g, x + s * K * .98, y + K * .5, 6, '#e0c050'); }); }); }
+  /* Rüstung mit Waffenrock und Wappen (ohne Schwert) */
+  function ruestung(g, M, rock, wappenZeichnen){ const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, fuss = M.fuss, grau = '#a9b0bb', hell = '#d6dbe2';
+    /* Knieschützer und Beinschienen */
+    if(!M.sitzt) [-1, 1].forEach(s => { PM.el(g, m + s * sb * .2, (hue + fuss) / 2 + 10, sb * .17, 22, hell); PM.el(g, m + s * sb * .2, (hue + fuss) / 2 + 10, sb * .09, 11, grau); });
+    /* Brustpanzer unter dem Waffenrock */
+    PM.rr(g, m - sb * .48, sch + 10, sb * .96, hue - sch, 26, grau);
+    /* Schulterplatten */
+    [-1, 1].forEach(s => { PM.el(g, m + s * sb * .4, sch + 22, sb * .16, 30, hell); PM.el(g, m + s * sb * .4, sch + 34, sb * .14, 20, grau); });
+    /* Waffenrock bis über die Oberschenkel */
+    g.fillStyle = rock; g.beginPath(); g.moveTo(m - sb * .3, sch + 28); g.lineTo(m + sb * .3, sch + 28); g.lineTo(m + sb * .36, hue + 74); g.lineTo(m + sb * .12, hue + 64); g.lineTo(m, hue + 80); g.lineTo(m - sb * .12, hue + 64); g.lineTo(m - sb * .36, hue + 74); g.closePath(); g.fill();
+    PM.li(g, [[m - sb * .3, sch + 30], [m + sb * .3, sch + 30]], '#f2c23a', 8);
+    guertel(g, M, '#6a4a2a', hue - 34, '#f2c23a');
+    /* Wappen */
+    const wx = m, wy = sch + 70, w = sb * .22; g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(wx - w - 6, wy - w * .9 - 6); g.lineTo(wx + w + 6, wy - w * .9 - 6); g.lineTo(wx + w + 6, wy + w * .2); g.quadraticCurveTo(wx + w * .8, wy + w * 1.2, wx, wy + w * 1.55 + 6); g.quadraticCurveTo(wx - w * .8, wy + w * 1.2, wx - w - 6, wy + w * .2); g.closePath(); g.fill();
+    wappenZeichnen(g, wx, wy, w); }
+  const schild = (g, x, y, w, f) => { g.fillStyle = f; g.beginPath(); g.moveTo(x - w, y - w * .9); g.lineTo(x + w, y - w * .9); g.lineTo(x + w, y + w * .2); g.quadraticCurveTo(x + w * .8, y + w * 1.2, x, y + w * 1.55); g.quadraticCurveTo(x - w * .8, y + w * 1.2, x - w, y + w * .2); g.closePath(); g.fill(); };
+
+  /* Ritter: Rüstung, blauer Waffenrock mit Löwen-Wappen, Helm mit offenem Visier und roter Feder, Umhang; ohne Schwert. Verbeugt sich und winkt */
+  rolle('ritter', { von: 'mann', h: 1.85, farbe: '#a9b0bb', hose: '#8c94a0', schuh: '#5a626e', bart: false,
+    text: `Ritter in Rüstung mit blauem Waffenrock und Wappen, Helm mit offenem Visier und roter Feder, Umhang; ohne Schwert`, wort: ['Ritter'],
+    hinten(g, M){ umhang(g, M, '#2a4a9a', '#1e3a7a'); },
+    vorn(g, M){ ruestung(g, M, '#2f5ab8', (q, x, y, w) => { schild(q, x, y, w, '#f2c23a');
+      PM.kr(q, x, y + w * .1, w * .5, '#d8602a'); PM.kr(q, x, y + w * .1, w * .32, '#f6a04a'); PM.kr(q, x - w * .12, y, w * .06, '#2a1c14'); PM.kr(q, x + w * .12, y, w * .06, '#2a1c14'); }); },
+    hand(gr, arm, f, M){ gr.userData.feder = helm(gr, M, f, '#d8302a'); } },
+    (z, e, w) => { verbeugen(z, e, w); POP_AKTION.winken(z, e, (w || 0) + 1100); });
+
+  /* Ritterin: Rüstung, roter Waffenrock mit Blumen-Wappen, Helm mit grüner Feder, Umhang; ohne Schwert. Verbeugt sich und winkt */
+  rolle('ritterin', { von: 'frau', h: 1.75, farbe: '#a9b0bb', hose: '#8c94a0', schuh: '#5a626e',
+    text: `Ritterin in Rüstung mit rotem Waffenrock und Blumen-Wappen, Helm mit offenem Visier und grüner Feder, Umhang; ohne Schwert`, wort: ['Ritterin'],
+    hinten(g, M){ umhang(g, M, '#b8202a', '#8a1a24'); },
+    vorn(g, M){ ruestung(g, M, '#c8302a', (q, x, y, w) => { schild(q, x, y, w, '#ffffff');
+      for(let i = 0; i < 5; i++){ const a = i / 5 * PI * 2 - PI / 2; PM.kr(q, x + Math.cos(a) * w * .34, y + w * .15 + Math.sin(a) * w * .34, w * .26, '#e85a8a'); } PM.kr(q, x, y + w * .15, w * .2, '#f2c23a'); }); },
+    hand(gr, arm, f, M){ gr.userData.feder = helm(gr, M, f, '#3aa35a'); } },
+    (z, e, w) => { verbeugen(z, e, w, .35); POP_AKTION.winken(z, e, (w || 0) + 1100); });
+
+  /* Weihnachtsmann: roter Mantel mit weißem Fell, Gürtel, großer weißer Bart, Zipfelmütze, Sack über der Schulter. Lacht, nickt und winkt */
+  rolle('weihnachtsmann', { von: 'mann', h: 1.8, haar: '#eeeeee', frisur: 'kurz', farbe: '#d8302a', hose: '#d8302a', schuh: '#2a1c14', bart: false,
+    text: `Weihnachtsmann im roten Mantel mit weißem Fell, großem weißem Bart, Zipfelmütze und Geschenke-Sack über der Schulter`, wort: ['Weihnachtsmann', 'Nikolaus'],
+    vorn(g, M){ const m = M.m, sb = M.sb, hue = M.hue, weiss = '#fbf8f2';
+      if(!M.sitzt) [-1, 1].forEach(s => PM.rr(g, m + s * sb * .2 - sb * .17, M.fuss - 60, sb * .34, 46, 12, '#2a1c14'));
+      oberteil(g, M, M.jacke, 10); kittel(g, M, M.jacke, 86); PM.rr(g, m - sb * .58, hue + 70, sb * 1.16, 28, 14, weiss);
+      PM.rr(g, m - 14, M.sch + 30, 28, hue - M.sch + 46, 12, weiss); guertel(g, M, '#2a1c14', hue - 36, '#f2c23a'); PM.rr(g, m - 7, hue - 32, 14, 14, 3, '#2a1c14');
+      PM.rr(g, m - sb * .5, M.sch - 6, sb, 34, 17, weiss); },
+    kopf(g, M){ const m = M.m, ky = M.ky, k = M.k; bart(g, M, '#fbf8f2', 1.3); [-1, 1].forEach(s => PM.el(g, m + s * k * .28, ky + k * .32, k * .34, k * .14, '#ffffff', s * .3)); PM.kr(g, m, ky + k * .2, k * .16, '#f09a8a'); },
+    hand(gr, arm, f, M){ const weiss = '#fbf8f2';
+      gr.userData.muetze = aufKopf(gr, M, f, 280, 240, 176, (g, x, y, K) => {
+        g.fillStyle = '#d8302a'; g.beginPath(); g.moveTo(x - K * 1.12, y - K * .45); g.quadraticCurveTo(x - K * .9, y - K * 1.9, x + K * .5, y - K * 2.0); g.quadraticCurveTo(x + K * 1.4, y - K * 1.95, x + K * 1.7, y - K * 1.1);
+        g.quadraticCurveTo(x + K * 1.2, y - K * 1.4, x + K * 1.1, y - K * .45); g.closePath(); g.fill();
+        PM.bo(g, x, y - K * .5, K * 1.1, PI * 1.2, PI * 1.6, '#b8202a', 10);
+        PM.rr(g, x - K * 1.24, y - K * .72, K * 2.48, K * .5, K * .25, weiss); PM.kr(g, x + K * 1.72, y - K * 1.0, K * .32, weiss); });
+      const sack = amKoerper(gr, M, f, 300, 300, M.m - M.sb * .52, M.sch + 30, -.015, (g, W, H) => {
+        PM.el(g, 140, 170, 120, 112, '#8a5a34'); PM.el(g, 120, 150, 80, 70, '#a26c40'); PM.bo(g, 150, 210, 60, PI * .1, PI * .7, '#6a4426', 6);
+        PM.rr(g, 150, 18, 70, 80, 12, '#3aa35a'); PM.rr(g, 178, 18, 14, 80, 4, '#f2c23a'); PM.rr(g, 70, 40, 76, 64, 12, '#3a7ac8'); PM.rr(g, 70, 64, 76, 14, 4, '#f2c23a');
+        PM.el(g, 160, 92, 90, 26, '#8a5a34'); PM.rr(g, 210, 72, 60, 30, 12, '#c89a5a'); PM.li(g, [[230, 86], [292, 40]], '#c89a5a', 12); });
+      gr.userData.sack = sack; gr.userData.b = Math.max(gr.userData.b, sack.userData.b * 1.3); } },
+    (z, e, w) => { POP_AKTION.nicken(z, e, w); POP_AKTION.winken(z, e, (w || 0) + 300); wippen(z, e.o.userData.sack, 1600, w, .1, 4); });
+
+  /* Zipfelmütze (Karte auf dem Kopf): Grundfarbe, Rand, Bommel, kippt zur Seite */
+  const zipfel = (gr, M, f, farbe, rand, bommel, lang) => aufKopf(gr, M, f, 300, 300, 230, (g, x, y, K) => { const L = lang || 1;
+    g.fillStyle = farbe; g.beginPath(); g.moveTo(x - K * 1.08, y - K * .42); g.quadraticCurveTo(x - K * .6, y - K * 2.4 * L, x + K * .7, y - K * 2.9 * L); g.quadraticCurveTo(x + K * 1.25, y - K * 3.1 * L, x + K * 1.65, y - K * 2.55 * L);
+    g.quadraticCurveTo(x + K * .9, y - K * 2.3 * L, x + K * .7, y - K * 1.6); g.quadraticCurveTo(x + K * .9, y - K * .9, x + K * 1.08, y - K * .42); g.closePath(); g.fill();
+    PM.li(g, [[x - K * .3, y - K * .7], [x + K * .1, y - K * 2.0 * L]], popDunkler(farbe, .15), 6);
+    PM.rr(g, x - K * 1.2, y - K * .7, K * 2.4, K * .46, K * .23, rand); PM.kr(g, x + K * 1.7, y - K * 2.55 * L, K * .34, bommel); });
+
+  /* Wichtel: klein, rote Zipfelmütze mit grünem Rand, grüner Kittel, gestreifte Strümpfe. Hüpft und dreht sich */
+  rolle('wichtel', { von: 'junge', h: .9, farbe: '#3a8a4a', hose: '#d8302a', schuh: '#6a3a1e',
+    text: `kleiner Wichtel (0,9 m) mit roter Zipfelmütze mit grünem Rand, grünem Kittel und rot-weiß geringelten Strümpfen`, wort: ['Wichtel', 'Weihnachtswichtel'],
+    vorn(g, M){ const m = M.m, sb = M.sb, hue = M.hue, fuss = M.fuss;
+      if(!M.sitzt) [-1, 1].forEach(s => { for(let y = hue + 40; y < fuss - 30; y += 30) PM.rr(g, m + s * sb * .2 - sb * .15, y, sb * .3, 13, 5, '#fbf8f2'); });
+      oberteil(g, M, M.jacke, 4); kittel(g, M, M.jacke, 50);
+      for(let i = 0; i < 6; i++){ const x = M.m - sb * .52 + i * sb * .208; PM.po(g, [[x, hue + 48], [x + sb * .208, hue + 48], [x + sb * .104, hue + 78]], M.jacke); }
+      guertel(g, M, '#2a1c14', hue - 30, '#f2c23a');
+      for(let i = 0; i < 6; i++){ const x = m - sb * .5 + i * sb * .2; PM.po(g, [[x, M.sch - 4], [x + sb * .2, M.sch - 4], [x + sb * .1, M.sch + 34]], '#d8302a'); } },
+    hand(gr, arm, f, M){ gr.userData.muetze = zipfel(gr, M, f, '#d8302a', '#3a8a4a', '#fbf8f2'); } },
+    (z, e, w) => { hopsen(.25, 1100, 3)(z, e, w); drehen(z, e, (w || 0) + 1000); wippen(z, e.o.userData.muetze, 2000, w, .18, 8); });
+
+  /* Drache: freundlicher grüner Drache auf zwei Beinen, gelber Bauch, Flügel und Schwanz mit Zacken, große freundliche Augen. Hüpft, schlägt mit den Flügeln */
+  const DR = '#5ab84a', DRd = '#3a8a34', DRb = '#f4d870';
+  rolle('drache', { von: 'mann', h: 2.2, haut: DR, haar: DRd, farbe: DR, hose: DR, schuh: DRd, bart: false, brille: false, frisur: 'ohne',
+    text: `freundlicher grüner Drache auf zwei Beinen (2,2 m) mit gelbem Bauch, kleinen Flügeln, Zackenschwanz und großen freundlichen Augen`, wort: ['Drache', 'Drachen'],
+    vorn(g, M){ const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, fuss = M.fuss;
+      PM.rr(g, m - sb * .3, sch + 10, sb * .6, hue - sch + 6, 20, DR); PM.el(g, m, (sch + hue) / 2 + 30, sb * .36, (hue - sch) * .56, DRb);
+      for(let i = 0; i < 6; i++) PM.bo(g, m, sch + 50 + i * 46, sb * .26, PI * .15, PI * .85, '#e0b850', 5);
+      if(!M.sitzt) [-1, 1].forEach(s => { PM.el(g, m + s * sb * .22, fuss - 12, sb * .2, 18, DRd); for(let i = -1; i <= 1; i++) PM.kr(g, m + s * sb * .22 + i * sb * .12, fuss - 4, 8, '#f6f0d8'); });
+      else [-1, 1].forEach(s => PM.el(g, m + s * sb * .24, fuss - 9, sb * .18, 14, DRd)); },
+    kopfStatt(g, M, gesicht){ const m = M.m, ky = M.ky + 4, k = M.k;
+      /* Hörnchen und Zacken */
+      [-1, 1].forEach(s => PM.po(g, [[m + s * k * .35, ky - k * .7], [m + s * k * .62, ky - k * 1.12], [m + s * k * .75, ky - k * .55]], '#f4e6b0'));
+      PM.po(g, [[m - k * .15, ky - k * .8], [m, ky - k * 1.12], [m + k * .15, ky - k * .8]], '#e0703a');
+      /* Ohren-Flossen */
+      [-1, 1].forEach(s => PM.po(g, [[m + s * k * .85, ky - k * .15], [m + s * k * 1.5, ky - k * .5], [m + s * k * 1.3, ky + k * .1], [m + s * k * 1.55, ky + k * .25], [m + s * k * .9, ky + k * .35]], DRd));
+      /* Kopf und Schnauze */
+      PM.el(g, m, ky - k * .05, k * 1.0, k * .9, DR); PM.el(g, m, ky + k * .55, k * .82, k * .5, '#7ad064');
+      [-1, 1].forEach(s => PM.el(g, m + s * k * .24, ky + k * .42, k * .08, k * .06, DRd));
+      [-1, 1].forEach(s => PM.kr(g, m + s * k * .7, ky + k * .3, k * .16, 'rgba(240,120,110,.45)'));
+      augen(g, m, ky - k * .18, k * .42, k * .27, gesicht, DRd);
+      mund(g, m, ky + k * .62, k * .32, gesicht, '#2a5a24');
+      if(gesicht !== 'traurig' && gesicht !== 'schlafen') [-1, 1].forEach(s => PM.po(g, [[m + s * k * .2, ky + k * .78], [m + s * k * .12, ky + k * .78], [m + s * k * .16, ky + k * .88]], '#ffffff')); },
+    hand(gr, arm, f, M){ const fl = amKoerper(gr, M, f, 460, 280, M.m, M.sch + 30, -.03, (g, W, H) => { [-1, 1].forEach(s => { const x = W / 2 + s * 60;
+        g.fillStyle = DRd; g.beginPath(); g.moveTo(x, 150); g.lineTo(x + s * 170, 20); g.quadraticCurveTo(x + s * 140, 80, x + s * 160, 130); g.quadraticCurveTo(x + s * 110, 140, x + s * 120, 190); g.quadraticCurveTo(x + s * 70, 180, x + s * 60, 230); g.quadraticCurveTo(x + s * 20, 200, x, 190); g.closePath(); g.fill();
+        g.fillStyle = '#8ad870'; g.beginPath(); g.moveTo(x + s * 14, 160); g.lineTo(x + s * 150, 50); g.quadraticCurveTo(x + s * 126, 100, x + s * 140, 136); g.quadraticCurveTo(x + s * 96, 144, x + s * 104, 180); g.quadraticCurveTo(x + s * 64, 172, x + s * 56, 210); g.quadraticCurveTo(x + s * 26, 190, x + s * 14, 176); g.closePath(); g.fill();
+        PM.li(g, [[x, 150], [x + s * 170, 20]], DRd, 8); }); }, 1);
+      gr.userData.fluegel = fl; gr.userData.b = Math.max(gr.userData.b, fl.userData.b);
+      const T = POP.T, sw = new T.Group(), h = (M.fuss - M.hue) * .6 * f, k = popKarte(h, 300, 200, (g) => {
+        g.fillStyle = DR; g.beginPath(); g.moveTo(0, 40); g.quadraticCurveTo(150, 50, 200, 150); g.quadraticCurveTo(230, 186, 280, 170); g.quadraticCurveTo(250, 200, 190, 188); g.quadraticCurveTo(110, 170, 0, 120); g.closePath(); g.fill();
+        for(let i = 0; i < 4; i++){ const x = 40 + i * 50, y = 44 + i * i * 9; PM.po(g, [[x, y], [x + 18, y - 32], [x + 36, y + 4]], '#e0703a'); }
+        PM.po(g, [[262, 168], [296, 140], [290, 186]], '#e0703a'); }, { mitte: true });
+      k.position.x = k.userData.b / 2; sw.add(k); sw.position.set(M.sb * .25 * f, (M.H - M.hue - 40) * f, -.035); gr.add(sw); gr.userData.schwanz = sw;
+      gr.userData.b = Math.max(gr.userData.b, (M.sb * .25 * f + k.userData.b) * 2); } },
+    (z, e, w) => { const o = e.o, fl = o.userData.fluegel, sw = o.userData.schwanz; hopsen(.2, 1600, 2)(z, e, w);
+      if(fl) popTween(z, 1600, p => { fl.scale.x = 1 - Math.abs(Math.sin(p * PI * 6)) * .4; }, () => { fl.scale.x = 1; }, w);
+      if(sw) popTween(z, 1600, p => { sw.rotation.z = Math.sin(p * PI * 8) * .25; }, () => { sw.rotation.z = 0; }, w); });
+
+  /* Vampir (lustig): schwarzer Anzug, rote Weste, Fliege, Umhang mit hohem Kragen, zwei winzige Eckzähnchen. Breitet den Umhang aus und dreht sich */
+  rolle('vampir', { von: 'mann', h: 1.82, haar: '#2a2028', frisur: 'kurz', farbe: '#2a2a34', hose: '#2a2a34', schuh: '#1a1a20', bart: false,
+    text: `lustiger Vampir mit schwarzem Anzug, roter Weste, Fliege und Umhang mit hohem Kragen; nur zwei winzige Eckzähnchen`, wort: ['Vampir', 'Graf'],
+    hinten(g, M){ const m = M.m, sb = M.sb, sch = M.sch, ky = M.ky, k = M.k;
+      umhang(g, M, '#1e1e28', '#c8202a', .86);
+      /* hoher Kragen hinter dem Kopf */
+      [-1, 1].forEach(s => { g.fillStyle = '#1e1e28'; g.beginPath(); g.moveTo(m + s * k * .3, sch + 6); g.lineTo(m + s * sb * .55, sch + 10); g.lineTo(m + s * k * 1.55, ky - k * .55); g.quadraticCurveTo(m + s * k * 1.1, ky + k * .2, m + s * k * .3, ky + k * .5); g.closePath(); g.fill();
+        g.fillStyle = '#c8202a'; g.beginPath(); g.moveTo(m + s * k * .5, sch); g.lineTo(m + s * k * 1.38, ky - k * .38); g.quadraticCurveTo(m + s * k * 1.05, ky + k * .25, m + s * k * .45, ky + k * .62); g.closePath(); g.fill(); }); },
+    vorn(g, M){ const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue;
+      PM.po(g, [[m - sb * .26, sch + 4], [m + sb * .26, sch + 4], [m + sb * .2, hue - 10], [m - sb * .2, hue - 10]], '#f4f0ea');
+      PM.po(g, [[m - sb * .24, sch + 70], [m + sb * .24, sch + 70], [m + sb * .22, hue], [m, hue + 16], [m - sb * .22, hue]], '#a8202a');
+      for(let i = 0; i < 3; i++) PM.kr(g, m, sch + 100 + i * 40, 7, '#f2c23a');
+      PM.po(g, [[m, sch + 20], [m - 36, sch + 4], [m - 36, sch + 38]], '#a8202a'); PM.po(g, [[m, sch + 20], [m + 36, sch + 4], [m + 36, sch + 38]], '#a8202a'); PM.kr(g, m, sch + 20, 9, '#7a1018');
+      PM.li(g, [[m - sb * .28, sch + 4], [m - sb * .2, sch + 80]], '#3a3a48', 10); PM.li(g, [[m + sb * .28, sch + 4], [m + sb * .2, sch + 80]], '#3a3a48', 10); },
+    kopf(g, M){ const m = M.m, ky = M.ky, k = M.k; [-1, 1].forEach(s => PM.po(g, [[m + s * k * .2, ky + k * .48], [m + s * k * .06, ky + k * .48], [m + s * k * .13, ky + k * .6]], '#ffffff')); } },
+    (z, e, w) => { armeTween(z, e, 1700, w, [-1.6, 1.6], 0); drehen(z, e, (w || 0) + 150); });
+
+  /* Kobold: klein, grüne Kleidung, spitze Ohren, kleiner Spitzhut mit Feder, Goldknöpfe. Hüpft frech hin und her */
+  rolle('kobold', { von: 'junge', h: .8, farbe: '#3a9a3a', hose: '#6a4a2a', schuh: '#3a2a1a',
+    text: `kleiner frecher Kobold (0,8 m) in grüner Kleidung mit spitzen Ohren, kleinem grünem Spitzhut mit Feder und Goldknöpfen`, wort: ['Kobold', 'Wichtelmännchen'],
+    vorn(g, M){ const m = M.m, sb = M.sb; oberteil(g, M, M.jacke, 4); kittel(g, M, M.jacke, 40); guertel(g, M, '#5a3a1e', M.hue - 30, '#f2c23a');
+      for(let i = 0; i < 2; i++) PM.kr(g, m, M.sch + 60 + i * 50, 9, '#f2c23a');
+      PM.po(g, [[m - sb * .42, M.sch - 4], [m + sb * .42, M.sch - 4], [m, M.sch + 50]], '#2a7a2a'); },
+    kopf(g, M){ const m = M.m, ky = M.ky, k = M.k;
+      [-1, 1].forEach(s => { PM.po(g, [[m + s * k * .82, ky - k * .2], [m + s * k * 1.55, ky - k * .55], [m + s * k * .9, ky + k * .3]], M.haut); PM.po(g, [[m + s * k * .92, ky - k * .08], [m + s * k * 1.35, ky - k * .4], [m + s * k * .95, ky + k * .15]], popMix(M.haut, '#e88a8a', .35)); }); },
+    hand(gr, arm, f, M){ gr.userData.hut = aufKopf(gr, M, f, 240, 240, 190, (g, x, y, K) => {
+      PM.el(g, x, y - K * .6, K * 1.25, K * .28, '#2a7a2a'); PM.po(g, [[x - K * .8, y - K * .66], [x + K * .8, y - K * .66], [x + K * .2, y - K * 2.2], [x - K * .1, y - K * 2.0]], '#3a9a3a');
+      PM.rr(g, x - K * .8, y - K * .9, K * 1.6, K * .24, 6, '#f2c23a'); PM.el(g, x + K * .7, y - K * 1.45, K * .16, K * .62, '#e8433a', .5); }); } },
+    (z, e, w) => { const o = e.o, b = popBasis(o), bx = o.userData.bx !== undefined ? o.userData.bx : (o.userData.bx = o.position.x);
+      popTween(z, 1800, p => { o.position.x = bx + Math.sin(p * PI * 2) * .25; o.position.y = b.y + Math.abs(Math.sin(p * PI * 6)) * .15; o.rotation.z = b.rz + Math.sin(p * PI * 6) * .12; },
+        () => { o.position.x = bx; o.position.y = b.y; o.rotation.z = b.rz; }, w); wippen(z, o.userData.hut, 1800, w, .12, 8); });
+
+  /* Außerirdischer: freundlich, hellgrüne Haut, großer Kopf mit riesigen Augen, Fühler mit Kugeln, lila Anzug mit Stern. Schwebt hoch, Fühler wackeln */
+  const AU = '#8ad85a';
+  rolle('ausserirdischer', { von: 'junge', h: 1.2, haut: AU, haar: '#5aa83a', frisur: 'ohne', farbe: '#8a5ad8', hose: '#8a5ad8', schuh: '#c8ccd8',
+    text: `freundlicher Außerirdischer (1,2 m) mit hellgrüner Haut, großem Kopf, riesigen Augen, zwei Fühlern und lila Anzug`, wort: ['Außerirdischer', 'Alien', 'Marsmännchen'],
+    vorn(g, M){ const m = M.m, sb = M.sb; oberteil(g, M, M.jacke, 10); guertel(g, M, '#c8ccd8', M.hue - 30, '#5ad8e0');
+      PM.kr(g, m, M.sch + 80, sb * .14, '#c8ccd8'); stern(g, m, M.sch + 80, sb * .11, '#f2c23a');
+      PM.rr(g, m - sb * .5, M.sch - 6, sb, 26, 13, '#c8ccd8'); },
+    kopfStatt(g, M, gesicht){ const m = M.m, ky = M.ky, k = M.k;
+      g.fillStyle = AU; g.beginPath(); g.ellipse(m, ky - k * .02, k * 1.08, k * 1.0, 0, PI, PI * 2); g.quadraticCurveTo(m + k * 1.0, ky + k * .75, m, ky + k * 1.0); g.quadraticCurveTo(m - k * 1.0, ky + k * .75, m - k * 1.08, ky - k * .02); g.fill();
+      PM.bo(g, m, ky, k * .85, PI * 1.15, PI * 1.45, popHeller(AU, .35), 8);
+      augen(g, m, ky + k * .02, k * .44, k * .3, gesicht);
+      [-1, 1].forEach(s => PM.kr(g, m + s * k * .72, ky + k * .45, k * .14, 'rgba(240,120,140,.5)'));
+      mund(g, m, ky + k * .58, k * .2, gesicht, '#2a5a24'); },
+    hand(gr, arm, f, M){ gr.userData.fuehler = aufKopf(gr, M, f, 240, 220, 200, (g, x, y, K) => {
+      [-1, 1].forEach(s => { g.strokeStyle = '#6ac04a'; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + s * K * .35, y - K * .8); g.quadraticCurveTo(x + s * K * .5, y - K * 1.8, x + s * K * 1.1, y - K * 2.4); g.stroke();
+        PM.kr(g, x + s * K * 1.1, y - K * 2.5, K * .3, '#f05aa8'); PM.kr(g, x + s * K * 1.02, y - K * 2.6, K * .1, '#ffd0e8'); }); }, { z: -.01 }); } },
+    (z, e, w) => { schweben(.35, 2000)(z, e, w); wippen(z, e.o.userData.fuehler, 2000, w, .2, 10); armeTween(z, e, 2000, w, [-2.4, 2.4], .1); });
+
+  /* Gespenst: Kind unter einem weißen Betttuch mit zwei Gucklöchern, die Schuhe schauen unten heraus. Schwebt hoch und wackelt mit den Armen */
+  rolle('gespenst', { von: 'junge', h: 1.25, haut: '#f8f6f0', haar: '#f8f6f0', frisur: 'ohne', farbe: '#f8f6f0', hose: '#3e5d9a', schuh: '#e8433a', rock: false,
+    text: `Gespenst: ein Kind unter einem weißen Betttuch mit zwei Gucklöchern, unten schauen die roten Schuhe heraus; lustig, nicht gruselig`, wort: ['Gespenst', 'Geist', 'Gespensterkind'],
+    kopfStatt(g, M, gesicht){ const m = M.m, ky = M.ky, k = M.k, sb = M.sb, fuss = M.fuss, w0 = '#f8f6f0', saum = M.sitzt ? fuss - 8 : fuss - 28;
+      g.fillStyle = w0; g.beginPath(); g.moveTo(m - k * 1.05, ky + k * .1); g.arc(m, ky, k * 1.05, PI, PI * 2);
+      g.quadraticCurveTo(m + sb * .62, ky + k * 2.2, m + sb * .66, saum);
+      for(let i = 0; i < 6; i++){ const x1 = m + sb * .66 - (i + .5) * sb * .22, x2 = m + sb * .66 - (i + 1) * sb * .22; g.quadraticCurveTo(x1, saum + (i % 2 ? 22 : -14), x2, saum); }
+      g.quadraticCurveTo(m - sb * .62, ky + k * 2.2, m - k * 1.05, ky + k * .1); g.fill();
+      PM.li(g, [[m - sb * .3, ky + k * 1.5], [m - sb * .42, saum - 20]], '#e2ded4', 7); PM.li(g, [[m + sb * .2, ky + k * 1.8], [m + sb * .3, saum - 30]], '#e2ded4', 7); PM.bo(g, m, ky, k * .85, PI * 1.15, PI * 1.45, '#ffffff', 8);
+      /* Gucklöcher mit Augen */
+      [-1, 1].forEach(s => PM.el(g, m + s * k * .38, ky + k * .05, k * .22, k * .27, '#3a3044'));
+      if(gesicht === 'schlafen') [-1, 1].forEach(s => PM.bo(g, m + s * k * .38, ky + k * .02, k * .1, .15 * PI, .85 * PI, '#f8f6f0', 5));
+      else [-1, 1].forEach(s => { PM.kr(g, m + s * k * .38, ky + k * .08, k * .11, '#fbe6d0'); PM.kr(g, m + s * k * .38 + 2, ky + k * .1, k * .07, '#2a1c14'); PM.kr(g, m + s * k * .38 + k * .04, ky + k * .05, k * .03, '#ffffff'); });
+      [-1, 1].forEach(s => PM.kr(g, m + s * k * .66, ky + k * .45, k * .14, 'rgba(240,140,150,.35)'));
+      if(gesicht === 'staunen' || gesicht === 'angst' || gesicht === 'rufen') PM.el(g, m, ky + k * .52, k * .12, k * .15, '#3a3044'); }, keinWinter: true },
+    (z, e, w) => { schweben(.4, 2000)(z, e, w); armeTween(z, e, 2000, w, [-2.2, 2.2], .2); });
+
+  /* Troll: freundlich und groß, moosgrüne Haut, knollige Nase, struppige Haare, Fellweste mit Flicken, Strickgürtel. Nickt und winkt */
+  const TR = '#8fae6a';
+  rolle('troll', { von: 'mann', h: 2.1, haut: TR, haar: '#6a4a2a', frisur: 'kurz', farbe: '#b8945a', hose: '#5a6a3a', schuh: '#4a3a2a', bart: false,
+    text: `freundlicher großer Troll (2,1 m) mit moosgrüner Haut, knolliger Nase, struppigen Haaren und Fellweste mit Flicken`, wort: ['Troll'],
+    vorn(g, M){ const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue;
+      oberteil(g, M, M.jacke, 10); kittel(g, M, M.jacke, 60);
+      for(let i = 0; i < 7; i++){ const x = m - sb * .52 + i * sb * .17; PM.po(g, [[x, hue + 56], [x + sb * .17, hue + 56], [x + sb * .085, hue + 82]], M.jacke); }
+      [-1, 1].forEach(s => { const p = [[m + s * sb * .12, sch + 6], [m + s * sb * .5, sch + 16], [m + s * sb * .5, hue + 10]]; for(let i = 0; i < 5; i++) p.push([m + s * sb * (.46 - i * .08), hue + (i % 2 ? 0 : 26)]); p.push([m + s * sb * .14, hue + 6]);
+        for(let i = 0; i < 6; i++) p.push([m + s * sb * (i % 2 ? .1 : .16), hue - (i + 1) * (hue - sch) / 6]); PM.po(g, p, '#6a4a2a');
+        for(let i = 0; i < 6; i++) PM.li(g, [[m + s * sb * .3, sch + 40 + i * 44], [m + s * sb * .36, sch + 60 + i * 44]], '#8a6a42', 5); });
+      PM.rr(g, m + sb * .1, hue + 10, 44, 40, 6, '#6a8ac8'); PM.li(g, [[m + sb * .1 + 8, hue + 20], [m + sb * .1 + 36, hue + 20]], '#4a6aa8', 4);
+      PM.rr(g, m - sb * .47, hue - 30, sb * .94, 16, 8, '#b84a3a'); },
+    kopf(g, M){ const m = M.m, ky = M.ky, k = M.k;
+      [-1, 1].forEach(s => { PM.el(g, m + s * k * 1.02, ky + k * .02, k * .3, k * .2, TR, s * -.4); PM.el(g, m + s * k * 1.04, ky + k * .02, k * .16, k * .09, '#c88a80', s * -.4); });
+      PM.el(g, m, ky + k * .26, k * .36, k * .3, popMix(TR, '#c8786a', .4)); PM.kr(g, m + k * .2, ky + k * .36, k * .16, popMix(TR, '#c8786a', .4)); PM.kr(g, m - k * .12, ky + k * .16, k * .09, popHeller(TR, .45));
+      for(let i = 0; i < 5; i++) PM.po(g, [[m - k * .7 + i * k * .35, ky - k * .8], [m - k * .55 + i * k * .35, ky - k * 1.25], [m - k * .4 + i * k * .35, ky - k * .78]], M.haar); } },
+    (z, e, w) => { POP_AKTION.nicken(z, e, w); POP_AKTION.winken(z, e, (w || 0) + 300); });
+
+  /* Riese: freundlich, 3 m groß, orangefarbener Kittel mit Flicken, Strickgürtel, Bart. Winkt langsam und nickt */
+  rolle('riese', { von: 'mann', h: 3.0, farbe: '#d8843a', hose: '#4a5a8a', schuh: '#5a3a1e',
+    text: `freundlicher Riese (3 m) mit orangefarbenem Kittel mit Flicken, Strickgürtel und Bart`, wort: ['Riese', 'Riesin'],
+    vorn(g, M){ const m = M.m, sb = M.sb, hue = M.hue; oberteil(g, M, M.jacke, 10); kittel(g, M, M.jacke, 70);
+      PM.rr(g, m - sb * .3, hue + 20, 50, 46, 8, '#5aa85a'); PM.li(g, [[m - sb * .3 + 10, hue + 30], [m - sb * .3 + 40, hue + 56]], '#3a8a3a', 4);
+      PM.rr(g, m + sb * .12, M.sch + 70, 44, 40, 8, '#e8c040');
+      PM.li(g, [[m - sb * .48, hue - 26], [m + sb * .48, hue - 26]], '#c8b080', 14); PM.li(g, [[m + sb * .2, hue - 26], [m + sb * .26, hue + 30]], '#c8b080', 8);
+      PM.el(g, m, M.sch + 6, sb * .3, 16, popDunkler(M.jacke, .15)); } },
+    (z, e, w) => { const a = e.o.userData.arme, r0 = e.o.userData.armRuhe; POP_AKTION.nicken(z, e, w);
+      if(a) popTween(z, 2600, p => { const h = Math.min(1, p * 4, (1 - p) * 4); a.rechts.rotation.z = r0[1] + (2.5 - r0[1]) * h + Math.sin(p * PI * 4) * .25 * h; }, () => { a.rechts.rotation.z = r0[1]; }, w); });
+
+  /* Fernrohr in der rechten Hand */
+  function fernrohr(gr, arm, f){ const L = 120 * f, k = popKarte(L, 60, 240, (g, W, H) => { PM.rr(g, 14, 10, 32, 90, 8, '#c89a3a'); PM.rr(g, 18, 90, 24, 80, 6, '#e0b850'); PM.rr(g, 21, 160, 18, 70, 5, '#c89a3a'); PM.rr(g, 10, 10, 40, 16, 6, '#8a6a2a'); PM.li(g, [[24, 30], [24, 90]], 'rgba(255,255,255,.4)', 4); });
+    k.position.set(0, -arm.userData.lang - L * .2, .015); k.rotation.z = PI * .9; arm.add(k); return k; }
+  /* Dreispitz (Karte auf dem Kopf) */
+  const dreispitz = (gr, M, f, farbe, rand) => aufKopf(gr, M, f, 320, 200, 170, (g, x, y, K) => {
+    PM.rr(g, x - K * .85, y - K * 1.45, K * 1.7, K * 1.0, K * .45, farbe);
+    g.fillStyle = farbe; g.beginPath(); g.moveTo(x - K * 2.2, y - K * 1.15); g.quadraticCurveTo(x - K * 1.2, y - K * .2, x, y - K * .5); g.quadraticCurveTo(x + K * 1.2, y - K * .2, x + K * 2.2, y - K * 1.15); g.quadraticCurveTo(x + K * 1.5, y - K * .7, x, y - K * .95); g.quadraticCurveTo(x - K * 1.5, y - K * .7, x - K * 2.2, y - K * 1.15); g.fill();
+    g.strokeStyle = rand; g.lineWidth = 8; g.beginPath(); g.moveTo(x - K * 2.2, y - K * 1.15); g.quadraticCurveTo(x - K * 1.2, y - K * .2, x, y - K * .5); g.quadraticCurveTo(x + K * 1.2, y - K * .2, x + K * 2.2, y - K * 1.15); g.stroke();
+    PM.kr(g, x, y - K * .85, K * .2, rand); PM.el(g, x - K * .5, y - K * 1.4, K * .18, K * .5, '#e8433a', -.7); });
+  /* gestreiftes Hemd */
+  const ringel = (g, M, a, b) => { const m = M.m, sb = M.sb; PM.rr(g, m - sb * .45, M.sch + 20, sb * .9, M.hue - M.sch - 10, 18, a); for(let y = M.sch + 34; y < M.hue - 10; y += 34) PM.rr(g, m - sb * .45, y, sb * .9, 15, 7, b); };
+
+  /* Pirat: Dreispitz, gestreiftes Hemd, blaue Weste, rote Schärpe, Stiefel, Fernrohr; ohne Säbel. Schaut durchs Fernrohr und winkt */
+  rolle('pirat', { von: 'mann', h: 1.82, farbe: '#24406e', hose: '#6a4a2a', schuh: '#2a1c14',
+    text: `Pirat mit schwarzem Dreispitz, rot-weiß gestreiftem Hemd, blauer Weste, roter Schärpe, Stiefeln und Fernrohr; ohne Säbel`, wort: ['Pirat', 'Seeräuber', 'Kapitän'],
+    vorn(g, M){ const m = M.m, sb = M.sb, hue = M.hue;
+      if(!M.sitzt) [-1, 1].forEach(s => PM.rr(g, m + s * sb * .2 - sb * .18, M.fuss - 90, sb * .36, 82, 12, '#2a1c14'));
+      ringel(g, M, '#f4f0e4', '#d8402a');
+      [-1, 1].forEach(s => PM.po(g, [[m + s * sb * .14, M.sch + 10], [m + s * sb * .48, M.sch + 16], [m + s * sb * .48, hue + 6], [m + s * sb * .2, hue + 6]], M.jacke));
+      [-1, 1].forEach(s => { for(let i = 0; i < 3; i++) PM.kr(g, m + s * sb * .24, M.sch + 60 + i * 44, 7, '#f2c23a'); });
+      PM.rr(g, m - sb * .5, hue - 34, sb, 30, 10, '#c8302a'); PM.po(g, [[m + sb * .2, hue - 10], [m + sb * .36, hue - 10], [m + sb * .4, hue + 60], [m + sb * .22, hue + 50]], '#a8202a'); },
+    hand(gr, arm, f, M){ gr.userData.hut = dreispitz(gr, M, f, '#2a2a32', '#f2c23a'); fernrohr(gr, arm, f); } },
+    (z, e, w) => { armeTween(z, e, 1600, w, [null, 2.0], 0); POP_AKTION.nicken(z, e, (w || 0) + 300); POP_AKTION.winken(z, e, (w || 0) + 1700); });
+
+  /* Piratin: rotes Kopftuch mit Punkten, Ohrring, gestreiftes Hemd, grüne Weste, gelbe Schärpe, Stiefel; ohne Säbel. Winkt und hüpft */
+  rolle('piratin', { von: 'frau', h: 1.72, farbe: '#2a7a5a', hose: '#3a3a5a', schuh: '#2a1c14',
+    text: `Piratin mit rotem Kopftuch mit weißen Punkten, Ohrring, blau-weiß gestreiftem Hemd, grüner Weste und gelber Schärpe; ohne Säbel`, wort: ['Piratin', 'Seeräuberin', 'Kapitänin'],
+    vorn(g, M){ const m = M.m, sb = M.sb, hue = M.hue;
+      if(!M.sitzt) [-1, 1].forEach(s => PM.rr(g, m + s * sb * .2 - sb * .18, M.fuss - 90, sb * .36, 82, 12, '#2a1c14'));
+      ringel(g, M, '#f4f0e4', '#2f5ab8');
+      [-1, 1].forEach(s => PM.po(g, [[m + s * sb * .14, M.sch + 10], [m + s * sb * .48, M.sch + 16], [m + s * sb * .48, hue + 6], [m + s * sb * .2, hue + 6]], M.jacke));
+      PM.rr(g, m - sb * .5, hue - 34, sb, 30, 10, '#f2c23a'); PM.po(g, [[m - sb * .2, hue - 10], [m - sb * .36, hue - 10], [m - sb * .4, hue + 60], [m - sb * .22, hue + 50]], '#d8a818'); },
+    kopf(g, M){ const m = M.m, ky = M.ky, k = M.k, tuch = '#d8302a'; seitenHaar(g, M, 'lang');
+      g.fillStyle = tuch; g.beginPath(); g.arc(m, ky + k * .02, k * 1.1, PI * 1.03, PI * 1.97); g.quadraticCurveTo(m, ky - k * .3, m - k * 1.1, ky - k * .1); g.fill();
+      PM.po(g, [[m + k * .9, ky - k * .4], [m + k * 1.5, ky - k * .1], [m + k * 1.3, ky + k * .3]], tuch); PM.po(g, [[m + k * .95, ky - k * .3], [m + k * 1.25, ky + k * .55], [m + k * 1.0, ky + k * .5]], '#b8202a');
+      PM.kr(g, m + k * 1.0, ky - k * .32, k * .17, '#b8202a');
+      [[-.55, -.6], [0, -.85], [.5, -.62], [-.25, -.4], [.28, -.38]].forEach(p => PM.kr(g, m + p[0] * k, ky + p[1] * k, k * .08, '#ffffff'));
+      g.strokeStyle = '#f2c23a'; g.lineWidth = 5; g.beginPath(); g.arc(m - k * .96, ky + k * .42, k * .13, 0, PI * 2); g.stroke(); } },
+    (z, e, w) => { POP_AKTION.winken(z, e, w); hopsen(.18, 1000, 2)(z, e, (w || 0) + 300); });
+
+  /* Magd: langes braunes Kleid, weiße Schürze, Mieder, weiße Haube. Macht einen Knicks und winkt */
+  rolle('magd', { von: 'frau', h: 1.7, farbe: '#8a6a4a', hose: '#8a6a4a', schuh: '#3a2a1a', rock: false,
+    text: `Magd mit langem braunem Kleid, weißer Schürze, grünem Mieder und weißer Haube`, wort: ['Magd', 'Dienstmagd', 'Bäuerin'],
+    vorn(g, M){ const m = M.m, sb = M.sb, hue = M.hue, weiss = '#fbf8f0';
+      kleid(g, M, M.jacke); PM.rr(g, m - sb * .3, M.sch + 4, sb * .6, 30, 12, weiss);
+      PM.po(g, [[m - sb * .38, M.sch + 50], [m + sb * .38, M.sch + 50], [m + sb * .34, hue - 10], [m - sb * .34, hue - 10]], '#3a7a4a');
+      for(let i = 0; i < 4; i++) PM.li(g, [[m - 16, M.sch + 70 + i * 34], [m + 16, M.sch + 86 + i * 34]], '#f4f0e4', 4);
+      PM.po(g, [[m - sb * .36, hue - 14], [m + sb * .36, hue - 14], [m + sb * .44, M.fuss - 50], [m - sb * .44, M.fuss - 50]], weiss);
+      PM.rr(g, m - sb * .48, hue - 26, sb * .96, 16, 8, weiss); PM.li(g, [[m - sb * .2, hue + 40], [m - sb * .26, M.fuss - 70]], '#e6e0d2', 5); },
+    kopf(g, M){ const m = M.m, ky = M.ky, k = M.k, weiss = '#fbf8f0'; seitenHaar(g, M, 'lang');
+      g.fillStyle = weiss; g.beginPath(); g.arc(m, ky + k * .05, k * 1.12, PI * 1.02, PI * 1.98); g.quadraticCurveTo(m, ky - k * .35, m - k * 1.12, ky + k * .02); g.fill();
+      for(let i = 0; i < 9; i++){ const a = PI * (1.06 + i * .11); PM.kr(g, m + Math.cos(a) * k * 1.12, ky + k * .05 + Math.sin(a) * k * 1.12, k * .16, weiss); }
+      PM.bo(g, m, ky + k * .05, k * .9, PI * 1.2, PI * 1.8, '#e6e0d2', 5); } },
+    (z, e, w) => { knicks(z, e, w); POP_AKTION.winken(z, e, (w || 0) + 900); });
+
+  /* Diener: schwarzer Frack mit Schößen, rote Weste, weißes Hemd, schwarze Fliege, weiße Handschuhe. Verbeugt sich tief */
+  rolle('diener', { von: 'mann', h: 1.82, farbe: '#2a2a34', hose: '#2a2a34', schuh: '#1a1a20', bart: false,
+    text: `Diener im schwarzen Frack mit roter Weste, weißem Hemd und schwarzer Fliege`, wort: ['Diener', 'Butler', 'Kammerdiener'],
+    hinten(g, M){ const m = M.m, sb = M.sb, hue = M.hue; [-1, 1].forEach(s => PM.po(g, [[m + s * sb * .02, hue - 20], [m + s * sb * .5, hue - 20], [m + s * sb * .4, hue + 150], [m + s * sb * .1, hue + 130]], '#2a2a34')); },
+    vorn(g, M){ const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue;
+      PM.po(g, [[m - sb * .26, sch + 2], [m + sb * .26, sch + 2], [m + sb * .24, hue - 10], [m - sb * .24, hue - 10]], '#f6f4ee');
+      PM.po(g, [[m - sb * .24, sch + 60], [m + sb * .24, sch + 60], [m + sb * .24, hue - 6], [m, hue + 14], [m - sb * .24, hue - 6]], '#a8202a');
+      for(let i = 0; i < 3; i++) PM.kr(g, m, sch + 90 + i * 40, 7, '#f2c23a');
+      PM.po(g, [[m, sch + 20], [m - 34, sch + 6], [m - 34, sch + 34]], '#1a1a20'); PM.po(g, [[m, sch + 20], [m + 34, sch + 6], [m + 34, sch + 34]], '#1a1a20'); PM.kr(g, m, sch + 20, 9, '#1a1a20');
+      [-1, 1].forEach(s => PM.po(g, [[m + s * sb * .26, sch + 2], [m + s * sb * .44, sch + 30], [m + s * sb * .26, sch + 130]], '#3a3a48')); } },
+    (z, e, w) => verbeugen(z, e, w, .55));
+
+  /* Hofnarr: rot-gelbes Narrenkostüm, Zackenkragen, Narrenkappe mit drei Zipfeln und Glöckchen, Schnabelschuhe. Dreht sich und jubelt, die Zipfel wackeln */
+  rolle('hofnarr', { von: 'mann', h: 1.72, farbe: '#e8433a', hose: '#f2c23a', schuh: '#3a8a4a', bart: false,
+    text: `Hofnarr im rot-gelben Narrenkostüm mit Zackenkragen, Narrenkappe mit drei Zipfeln und Glöckchen und grünen Schnabelschuhen`, wort: ['Hofnarr', 'Narr', 'Spaßmacher', 'Gaukler'],
+    vorn(g, M){ const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, fuss = M.fuss, bb = sb * .3;
+      if(!M.sitzt){ PM.rr(g, m - sb * .2 - bb / 2, hue - 14, bb, fuss - hue - 6, 12, '#e8433a');
+        [-1, 1].forEach(s => { g.fillStyle = M.schuh; g.beginPath(); g.moveTo(m + s * sb * .1, fuss - 2); g.lineTo(m + s * sb * .38, fuss - 2); g.quadraticCurveTo(m + s * sb * .56, fuss - 6, m + s * sb * .58, fuss - 34); g.quadraticCurveTo(m + s * sb * .44, fuss - 18, m + s * sb * .34, fuss - 22); g.lineTo(m + s * sb * .1, fuss - 22); g.closePath(); g.fill(); gloeckchen(g, m + s * sb * .58, fuss - 36, 9); }); }
+      oberteil(g, M, '#e8433a', 10); PM.rr(g, m, sch + 24, sb * .45, hue - sch - 10, 18, '#f2c23a'); kittel(g, M, '#e8433a', 44); PM.po(g, [[m, hue - 16], [m + sb * .47, hue - 16], [m + sb * .56, hue + 44], [m, hue + 44]], '#f2c23a');
+      for(let i = 0; i < 6; i++){ const x = m - sb * .56 + i * sb * .187; PM.po(g, [[x, hue + 40], [x + sb * .187, hue + 40], [x + sb * .093, hue + 68]], i % 2 ? '#e8433a' : '#f2c23a'); }
+      [[-.22, .4], [.22, .7], [-.22, 1.0]].forEach(p => PM.po(g, [[m + p[0] * sb, sch + p[1] * (hue - sch) - 20], [m + p[0] * sb + 16, sch + p[1] * (hue - sch)], [m + p[0] * sb, sch + p[1] * (hue - sch) + 20], [m + p[0] * sb - 16, sch + p[1] * (hue - sch)]], '#3a8a4a'));
+      for(let i = 0; i < 7; i++){ const x = m - sb * .55 + i * sb * .157; PM.po(g, [[x, sch - 6], [x + sb * .157, sch - 6], [x + sb * .078, sch + 40]], i % 2 ? '#3a8a4a' : '#8a4ad0'); if(i % 2 === 0) gloeckchen(g, x + sb * .078, sch + 42, 7); } },
+    hand(gr, arm, f, M){ gr.userData.kappe = aufKopf(gr, M, f, 400, 280, 220, (g, x, y, K) => {
+      const zp = (s, f1, tx, ty) => { g.fillStyle = f1; g.beginPath(); g.moveTo(x + s * K * .2, y - K * .6); g.quadraticCurveTo(x + s * K * .5, y - K * 1.7, x + tx * K, y - ty * K); g.quadraticCurveTo(x + s * K * 1.1, y - K * 1.2, x + s * K * 1.1, y - K * .45); g.closePath(); g.fill(); gloeckchen(g, x + tx * K, y - ty * K, K * .24); };
+      zp(-1, '#f2c23a', -2.6, 1.2); zp(1, '#e8433a', 2.6, 1.2);
+      g.fillStyle = '#3a8a4a'; g.beginPath(); g.moveTo(x - K * .6, y - K * .7); g.quadraticCurveTo(x - K * .4, y - K * 2.2, x + K * .3, y - K * 3.0); g.quadraticCurveTo(x + K * .3, y - K * 1.8, x + K * .6, y - K * .7); g.closePath(); g.fill(); gloeckchen(g, x + K * .3, y - K * 3.0, K * .24);
+      g.fillStyle = '#e8433a'; g.beginPath(); g.arc(x, y, K * 1.1, PI * 1.05, PI * 1.5); g.lineTo(x, y - K * .45); g.closePath(); g.fill();
+      g.fillStyle = '#f2c23a'; g.beginPath(); g.arc(x, y, K * 1.1, PI * 1.5, PI * 1.95); g.lineTo(x, y - K * .45); g.closePath(); g.fill();
+      PM.rr(g, x - K * 1.18, y - K * .62, K * 2.36, K * .34, K * .17, '#8a4ad0'); }); } },
+    (z, e, w) => { drehen(z, e, w); POP_AKTION.jubeln(z, e, (w || 0) + 1300); wippen(z, e.o.userData.kappe, 2400, w, .1, 12); });
 })();
 
 /* Papier-Teile: Figuren-Rollen Märchen und Fantasie (Prinzessin, Prinz, König, Königin, Räuber, Fee, Engel, Meerjungfrau, Zwergin, Zwerg, Minotaurus, Flaschengeist, Teufelchen, Hexe, Zauberer) */
