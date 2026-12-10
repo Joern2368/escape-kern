@@ -24,7 +24,10 @@ const sRichtig=()=>piep([523,659,784,1047]),sFalsch=()=>piep([247,208],.16,'tria
 
 /* ---------- Vorlesen (nur auf Klick) ---------- */
 function besteStimme(){ if(!('speechSynthesis' in window)) return null; const SPASS=['eddy','flo','grandma','grandpa','oma','opa','reed','rocko','sandy','shelley','albert','bad news','bahh','bells','boing','bubbles','cellos','good news','jester','organ','superstar','trinoids','whisper','wobble','zarvox','junior','ralph','kathy','fred']; const GUT=['petra','anna','helena','marlene','vicki','markus','yannick','viktor','martin']; let beste=null, bp=-1; speechSynthesis.getVoices().forEach(v=>{ const l=(v.lang||'').toLowerCase().split('_').join('-'); if(l.indexOf('de')!==0) return; const n=(v.name||'').toLowerCase(), u=(v.voiceURI||'').toLowerCase(); if(u.indexOf('eloquence')>=0 || u.indexOf('novelty')>=0 || SPASS.some(s=>n.indexOf(s)===0)) return; let p=0; if(u.indexOf('premium')>=0 || n.indexOf('premium')>=0) p+=100; else if(u.indexOf('enhanced')>=0 || n.indexOf('erweitert')>=0 || n.indexOf('enhanced')>=0) p+=50; const g=GUT.findIndex(x=>n.indexOf(x)===0); if(g>=0) p+=20-g; if(l==='de-de') p+=5; if(v.localService) p+=1; if(p>bp){ bp=p; beste=v; } }); return beste; }
-function vorlesen(text){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).split('·').join(''));u.lang='de-DE';u.rate=.9;const v=besteStimme();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+/* Vorlese-Bruecke der App html-klick (Version 1): liest mit der besten iPad-Stimme (z. B. Petra Premium), sonst Web Speech */
+function vorleseBruecke(){const b=window.htmlKlickSprache;return (b&&b.version>=1&&typeof b.sprechen==='function')?b:null}
+function stummAlles(){const b=vorleseBruecke();if(b){try{b.stopp()}catch(e){}}try{speechSynthesis.cancel()}catch(e){}}
+function vorlesen(text){const b=vorleseBruecke();if(b){try{try{speechSynthesis.cancel()}catch(e){}b.sprechen(String(text).split('·').join(''),{sprache:'de-DE',tempo:.9});return}catch(e){}}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).split('·').join(''));u.lang='de-DE';u.rate=.9;const v=besteStimme();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 const lautKnopf=(getText)=>{const b=el('button','rund','🔊');b.title='Vorlesen';b.style.width='40px';b.style.height='40px';b.style.fontSize='18px';b.onclick=()=>vorlesen(getText());return b};
 
 /* ---------- Rätseltypen ---------- */
@@ -604,7 +607,7 @@ function konfettiUpdate(){kx.clearRect(0,0,kcv.width,kcv.height);bunt=bunt.filte
 
 /* ---------- Dialoge ---------- */
 function karteOeffnen(){modal=true;const k=$('#karte');k.innerHTML='';k.className='karte';$('#maske').classList.add('auf');return k}
-function karteSchliessen(){modal=false;try{speechSynthesis.cancel()}catch(e){}$('#maske').classList.remove('auf')}
+function karteSchliessen(){modal=false;stummAlles();$('#maske').classList.remove('auf')}
 function kopf(k,titel,sym){const kp=el('div','kopf');if(sym)kp.appendChild(el('div','nr',sym));kp.appendChild(el('h2',null,titel));const x=el('button','x','✕');x.onclick=karteSchliessen;kp.appendChild(x);k.appendChild(kp)}
 function tafelAnsicht(k,i,zurueck,neu,beschr){const t=CONFIG.auftraege[i].tafel;k.className='karte papyrus';k.innerHTML='';
   const kp=el('div','mkopf');kp.appendChild(el('h2',null,'\uD83C\uDCCF '+t.titel));const x=el('button','x','\u00D7');x.onclick=karteSchliessen;kp.appendChild(x);k.appendChild(kp);
