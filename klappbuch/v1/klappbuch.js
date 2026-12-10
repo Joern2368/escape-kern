@@ -10339,6 +10339,161 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
     wort: ['Steinzeitmensch', 'Steinzeitmann', 'Höhlenmensch'] });
 })();
 
+/* Papier-Teile: Figuren-Rollen Berufe 2 (Baustelle, Altes Ägypten) */
+(function(){
+  /* Haut, Haare und Frisur setzt das Buch je Figur: hier nur M.haut und M.haar benutzen. */
+  /* Karte für Helm oder Kopftuch: liegt vor dem Kopf, hängt am Körper und bewegt sich mit (auch beim Sitzen und Liegen).
+     bw = Breite, oben/unten = Abstand über/unter der Kopfmitte, alles in Kopf-Radien. */
+  const kopfKarte = (gr, M, f, bw, oben, unten, zeichne) => { const k = M.k, cw = Math.round(bw * k), ch = Math.round((oben + unten) * k);
+    const c = popKarte(ch * f, cw, ch, q => zeichne(q, cw / 2, oben * k, k), { rand: 4 });
+    c.position.set(0, (M.H - M.ky - unten * k) * f, .012); gr.userData.koerper.add(c);
+    const top = (M.H - M.ky + oben * k) * f + .03; if(top > gr.userData.h) gr.userData.h = top; return c; };
+  /* Ding in der rechten Hand (Leinwand in Körper-Pixeln, Drehpunkt oben) */
+  const inHand = (arm, f, cw, ch, zeichne, dx, dy) => { const c = popKarte(ch * f, cw, ch, q => zeichne(q, cw, ch), { oben: true, rand: 3 });
+    c.position.set(dx || 0, -arm.userData.lang + (dy === undefined ? .03 : dy), .03); arm.add(c); return c; };
+  /* Ding nur in der Hand, wenn die Figur einfach steht und nichts anderes hält */
+  const handFrei = (gr, M) => !M.t.haelt && (gr.userData.haltung === 'stehen' || gr.userData.haltung === 'hueften');
+  /* Nackte Arme: hautfarbene Karte über beide Arm-Karten legen (gleiche Maße wie in popPerson), oben ein Ärmelrest, unten ein Armreif */
+  const nackteArme = (gr, f, M, aermel, reif) => { const armL = (M.hue - M.sch) * .92, aw = .14 * M.sb + 8, hc = Math.round(armL + 40), A = gr.userData.arme;
+    [A.links, A.rechts].forEach((p, i) => { const c = popKarte(hc * f, 90, hc, (q, Wc) => { const hautF = i ? M.haut : popDunkler(M.haut, .08);
+        PM.li(q, [[Wc / 2, 18], [Wc / 2, armL - 4]], hautF, aw); PM.kr(q, Wc / 2, armL + 4, aw * .5, hautF);
+        if(aermel) PM.rr(q, Wc / 2 - aw * .62, 6, aw * 1.24, 46, 14, aermel);
+        if(reif){ PM.rr(q, Wc / 2 - aw * .56, armL - 40, aw * 1.12, 16, 6, reif); PM.rr(q, Wc / 2 - aw * .56, 70, aw * 1.12, 12, 5, reif); } }, { oben: true, rand: 3 });
+      c.position.set(0, 18 * f, .004); p.add(c); }); };
+  /* Nackter Oberkörper (Rumpf in Hautfarbe nachmalen) */
+  const nackt = (g, M) => { const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue;
+    g.fillStyle = M.haut; g.beginPath(); g.moveTo(m - sb / 2, sch + 26); g.quadraticCurveTo(m - sb / 2, sch, m - sb / 2 + 26, sch); g.lineTo(m + sb / 2 - 26, sch);
+    g.quadraticCurveTo(m + sb / 2, sch, m + sb / 2, sch + 26); g.lineTo(m + sb * .47, hue + 8); g.quadraticCurveTo(m, hue + 16, m - sb * .47, hue + 8); g.closePath(); g.fill();
+    PM.bo(g, m, hue - 40, 10, Math.PI * .1, Math.PI * .9, popDunkler(M.haut, .18), 4); };
+  /* Nackte Beine (über die Hose malen) */
+  const beine = (g, M) => { const m = M.m, sb = M.sb, bb = sb * .3;
+    [-1, 1].forEach(s => PM.rr(g, m + s * sb * .2 - bb / 2, M.hue - 14, bb, M.fuss - M.hue - 4, 12, s < 0 ? popDunkler(M.haut, .06) : M.haut)); };
+  /* Sandalen: Fuß in Hautfarbe, Sohle und Riemen */
+  const sandalen = (g, M) => { const m = M.m, sb = M.sb, bb = sb * .3, y = M.fuss;
+    [-1, 1].forEach(s => { const x = m + s * sb * .24; PM.el(g, x, y - 12, bb * .66, 12, M.haut); PM.el(g, x, y - 3, bb * .78, 6, '#a8743a');
+      PM.li(g, [[x - bb * .45, y - 14], [x + bb * .45, y - 14]], '#8a5a2a', 5); PM.li(g, [[x, y - 22], [x, y - 8]], '#8a5a2a', 4); }); };
+  /* Weißer Schurz mit Falten und Gürtel */
+  const schurz = (g, M, guertel, latz) => { const m = M.m, sb = M.sb, hue = M.hue, yu = M.sitzt ? hue + 30 : hue + (M.fuss - hue) * .42, w = '#f6f2e8', d = '#dcd6c6';
+    PM.po(g, [[m - sb * .49, hue - 26], [m + sb * .49, hue - 26], [m + sb * .6, yu], [m - sb * .6, yu]], w);
+    for(let i = -3; i <= 3; i++) PM.li(g, [[m + i * sb * .13, hue - 6], [m + i * sb * .16, yu - 6]], d, 4);
+    PM.li(g, [[m - sb * .58, yu - 3], [m + sb * .58, yu - 3]], d, 5);
+    PM.rr(g, m - sb * .5, hue - 32, sb, 22, 7, guertel);
+    if(latz && !M.sitzt){ PM.po(g, [[m - sb * .16, hue - 12], [m + sb * .16, hue - 12], [m + sb * .1, yu - 8], [m - sb * .1, yu - 8]], latz);
+      for(let i = 0; i < 4; i++) PM.li(g, [[m - sb * .13 + i * 2, hue + 6 + i * 26], [m + sb * .13 - i * 2, hue + 6 + i * 26]], '#2a5aa8', 7); } };
+  /* Breiter Halskragen (Gold, Türkis, Blau) */
+  const kragen = (g, M, ringe) => { const m = M.m, sch = M.sch, sb = M.sb;
+    const farben = ringe || ['#e8b830', '#2ab0a8', '#e8b830', '#2a5aa8', '#e8b830', '#c84a3a'];
+    farben.forEach((c, i) => { const r = sb * .44 - i * sb * .055; PM.bo(g, m, sch - 30, r, Math.PI * .06, Math.PI * .94, c, sb * .07); });
+    for(let i = 0; i < 9; i++){ const w = Math.PI * (.1 + i * .1); PM.kr(g, m + Math.cos(w) * sb * .47, sch - 30 + Math.sin(w) * sb * .47, 6, '#f6d860'); } };
+  /* Pagenschnitt: hinten (in vorn, also hinter dem Kopf) und oben mit geradem Pony (im Kopf-Haken) */
+  const pageHinten = (g, M, farbe) => { const m = M.m, ky = M.ky, k = M.k; PM.rr(g, m - k * 1.2, ky - k * .9, k * 2.4, k * 2.0, k * .4, farbe); };
+  const pageOben = (g, M, farbe) => { const m = M.m, ky = M.ky, k = M.k;
+    g.fillStyle = farbe; g.beginPath(); g.arc(m, ky - k * .05, k * 1.08, Math.PI, 0); g.lineTo(m + k * 1.08, ky - k * .38); g.lineTo(m - k * 1.08, ky - k * .38); g.closePath(); g.fill();
+    [-1, 1].forEach(s => PM.rr(g, m + s * k * .98 - k * .22, ky - k * .4, k * .44, k * 1.45, k * .12, farbe));
+    PM.el(g, m - k * .35, ky - k * .78, k * .4, k * .1, 'rgba(255,255,255,.2)', -.3); };
+
+  /* ---------- Bauarbeiterin und Bauarbeiter ---------- */
+  /* Warnweste mit hellen Leuchtstreifen, Arbeitshose mit Kniepolstern, feste Schuhe mit Stahlkappe */
+  const bauVorn = (g, M) => { const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, o = '#f2782a', od = '#d8621c', st = (x, y, w) => { PM.rr(g, x, y, w, 24, 6, '#f6e870'); PM.rr(g, x, y + 6, w, 12, 4, '#eef0f4'); };
+    /* Weste mit V-Ausschnitt */
+    PM.po(g, [[m - sb * .5, sch + 18], [m - sb * .3, sch - 4], [m - sb * .1, sch - 4], [m, sch + 70], [m + sb * .1, sch - 4], [m + sb * .3, sch - 4], [m + sb * .5, sch + 18], [m + sb * .48, hue + 10], [m - sb * .48, hue + 10]], o);
+    PM.li(g, [[m, sch + 74], [m, hue + 6]], od, 5);
+    [-1, 1].forEach(s => PM.rr(g, m + s * sb * .27 - sb * .09, sch - 6, sb * .18, 40, 6, o));
+    st(m - sb * .48, sch + 112, sb * .96); st(m - sb * .48, hue - 46, sb * .96);
+    [-1, 1].forEach(s => { PM.rr(g, m + s * sb * .21 - 12, sch - 4, 24, 116, 6, '#f6e870'); PM.rr(g, m + s * sb * .21 - 6, sch - 4, 12, 116, 4, '#eef0f4'); });
+    PM.rr(g, m + sb * .12, hue - 100, sb * .22, 30, 5, od);
+    /* Werkzeuggürtel mit Zollstock */
+    PM.rr(g, m - sb * .5, hue - 8, sb, 20, 6, '#6a4a2a'); PM.rr(g, m - 14, hue - 10, 28, 24, 5, '#b8b8c0');
+    if(!M.sitzt){ PM.rr(g, m - sb * .46, hue + 4, sb * .2, 46, 6, '#8a6a3a'); PM.rr(g, m - sb * .42, hue - 14, 14, 44, 3, '#f4c430');
+      /* Kniepolster, Hosentaschen und feste Schuhe */
+      const bb = sb * .3, kn = hue + (M.fuss - hue) * .5; [-1, 1].forEach(s => { const x = m + s * sb * .2; PM.rr(g, x - bb * .5, kn - 26, bb, 52, 10, popDunkler(M.hose, .25));
+        PM.rr(g, x - bb * .5 + 4, hue + 70, bb - 8, 40, 6, popDunkler(M.hose, .12)); }); }
+    const bb = M.sb * .3; if(!M.sitzt) [-1, 1].forEach(s => { const x = m + s * sb * .24; PM.rr(g, x - bb * .62, M.fuss - 34, bb * 1.24, 30, 10, M.schuh); PM.el(g, x, M.fuss - 9, bb * .82, 13, M.schuh);
+      PM.el(g, x + s * bb * .35, M.fuss - 12, bb * .3, 9, '#9aa2ae'); PM.el(g, x, M.fuss - 2, bb * .84, 5, '#2a1c14'); PM.li(g, [[x - bb * .4, M.fuss - 30], [x + bb * .4, M.fuss - 30]], '#e8c870', 4); }); };
+  const bauHelm = (gr, M, f) => kopfKarte(gr, M, f, 3.1, 1.7, .05, (q, cx, cy, k) => { const c = '#f6d02a', d = '#d8ae1a', y0 = cy - .22 * k;
+    PM.el(q, cx + .08 * k, y0, 1.46 * k, .24 * k, d);
+    q.fillStyle = c; q.beginPath(); q.arc(cx, y0, 1.2 * k, Math.PI, 0); q.closePath(); q.fill();
+    PM.rr(q, cx - .2 * k, y0 - 1.28 * k, .4 * k, 1.1 * k, .18 * k, d);
+    [-1, 1].forEach(s => PM.li(q, [[cx + s * .55 * k, y0 - .98 * k], [cx + s * .75 * k, y0 - .2 * k]], d, Math.max(4, k * .08)));
+    PM.rr(q, cx - 1.2 * k, y0 - .2 * k, 2.4 * k, .16 * k, .06 * k, d);
+    PM.el(q, cx - .55 * k, y0 - .8 * k, .3 * k, .1 * k, 'rgba(255,255,255,.5)', -.6); });
+  popRolle('bauarbeiterin', { von: 'frau', h: 1.7, frisur: 'pferdeschwanz', farbe: '#7a8aa6', hose: '#3a5a8a', schuh: '#6a4422', vorn: bauVorn,
+    hand(gr, arm, f, M){ bauHelm(gr, M, f);
+      if(handFrei(gr, M)) inHand(arm, f, 110, 170, (q) => { /* Hammer */ PM.rr(q, 46, 10, 18, 150, 8, '#b07a3a'); PM.li(q, [[52, 20], [52, 150]], 'rgba(255,255,255,.3)', 4);
+        PM.rr(q, 18, 128, 74, 34, 8, '#6a7280'); PM.rr(q, 22, 132, 30, 10, 4, '#9aa2ae'); }, 0, .02); },
+    text: `Bauarbeiterin mit gelbem Bauhelm, oranger Warnweste mit hellen Leuchtstreifen, blauer Arbeitshose, Werkzeuggürtel und festen Schuhen`, wort: ['Bauarbeiterin', 'Handwerkerin', 'Maurerin'] });
+  popRolle('bauarbeiter', { von: 'mann', h: 1.84, farbe: '#7a8aa6', hose: '#5a5e66', schuh: '#6a4422', bart: false, vorn: bauVorn,
+    hand(gr, arm, f, M){ bauHelm(gr, M, f);
+      if(handFrei(gr, M)) inHand(arm, f, 110, 320, (q) => { /* Schaufel */ PM.rr(q, 47, 4, 16, 230, 7, '#b07a3a'); PM.rr(q, 36, 4, 38, 16, 7, '#2a2a30');
+        PM.po(q, [[30, 226], [80, 226], [86, 290], [55, 316], [24, 290]], '#8a929e'); PM.li(q, [[40, 240], [40, 290]], 'rgba(255,255,255,.4)', 5); }, 0, .02); },
+    text: `Bauarbeiter mit gelbem Bauhelm, oranger Warnweste mit hellen Leuchtstreifen, grauer Arbeitshose, Werkzeuggürtel und festen Schuhen (Bart mit bart: true)`, wort: ['Bauarbeiter', 'Handwerker', 'Maurer'] });
+
+  /* ---------- Pharao und Pharaonin ---------- */
+  /* Nemes-Kopftuch: blau-gold gestreift, Stirnband, Seitenteile bis auf die Schultern, kleine Kobra vorn */
+  const nemes = (gr, M, f) => kopfKarte(gr, M, f, 3.4, 1.45, 2.1, (q, cx, cy, k) => { const gold = '#e8b830', blau = '#2a5aa8';
+    const form = () => { q.beginPath(); q.moveTo(cx - 1.05 * k, cy - .45 * k); q.arc(cx, cy - .45 * k, 1.05 * k, Math.PI, 0);
+      q.lineTo(cx + 1.05 * k, cy - .45 * k); q.lineTo(cx + 1.62 * k, cy + 2.0 * k); q.lineTo(cx + .92 * k, cy + 2.0 * k); q.lineTo(cx + .86 * k, cy - .3 * k);
+      q.lineTo(cx - .86 * k, cy - .3 * k); q.lineTo(cx - .92 * k, cy + 2.0 * k); q.lineTo(cx - 1.62 * k, cy + 2.0 * k); q.closePath(); };
+    q.fillStyle = gold; form(); q.fill();
+    q.save(); form(); q.clip(); for(let y = cy - 1.6 * k; y < cy + 2.1 * k; y += .3 * k) PM.rr(q, cx - 2 * k, y, 4 * k, .14 * k, 2, blau); q.restore();
+    /* Stirnband und Kobra */
+    PM.rr(q, cx - 1.02 * k, cy - .56 * k, 2.04 * k, .22 * k, .08 * k, gold); PM.li(q, [[cx - .95 * k, cy - .45 * k], [cx + .95 * k, cy - .45 * k]], '#c8962a', 3);
+    PM.el(q, cx, cy - .72 * k, .13 * k, .22 * k, '#d8a020'); PM.kr(q, cx, cy - .92 * k, .1 * k, '#e8b830'); PM.kr(q, cx, cy - .62 * k, .06 * k, '#c84a3a');
+    PM.el(q, cx - .4 * k, cy - 1.15 * k, .3 * k, .1 * k, 'rgba(255,255,255,.35)', -.5); });
+  /* Geierhaube schlicht: schwarze Perücke mit geradem Pony und goldenem Stirnreif, vorn eine kleine goldene Scheibe */
+  const peruecke = (gr, M, f) => kopfKarte(gr, M, f, 2.9, 1.45, 1.6, (q, cx, cy, k) => { const s = '#1e1a24', gold = '#e8b830';
+    q.fillStyle = s; q.beginPath(); q.arc(cx, cy - .05 * k, 1.16 * k, Math.PI, 0); q.lineTo(cx + 1.16 * k, cy - .42 * k); q.lineTo(cx - 1.16 * k, cy - .42 * k); q.closePath(); q.fill();
+    [-1, 1].forEach(t => PM.rr(q, cx + t * 1.04 * k - .26 * k, cy - .45 * k, .52 * k, 2.0 * k, .14 * k, s));
+    [-1, 1].forEach(t => { for(let i = 0; i < 5; i++) PM.li(q, [[cx + t * 1.04 * k - .16 * k + i * .08 * k, cy - .3 * k], [cx + t * 1.04 * k - .16 * k + i * .08 * k, cy + 1.4 * k]], '#3a3444', 3); });
+    PM.rr(q, cx - 1.14 * k, cy - .6 * k, 2.28 * k, .18 * k, .08 * k, gold);
+    [-1, 1].forEach(t => PM.rr(q, cx + t * 1.04 * k - .27 * k, cy + 1.2 * k, .54 * k, .14 * k, .06 * k, gold));
+    PM.kr(q, cx, cy - .72 * k, .17 * k, gold); PM.kr(q, cx, cy - .72 * k, .09 * k, '#c84a3a'); [-1, 1].forEach(t => PM.el(q, cx + t * .32 * k, cy - .62 * k, .18 * k, .07 * k, '#f6d860', t * .3));
+    PM.el(q, cx - .45 * k, cy - .9 * k, .3 * k, .09 * k, 'rgba(255,255,255,.22)', -.4); });
+  popRolle('pharao', { von: 'mann', h: 1.8, haut: '#b8784a', haar: '#2a201c', frisur: 'ohne', farbe: '#f6f2e8', hose: '#f6f2e8', schuh: '#a8743a', bart: false, keinWinter: true,
+    vorn(g, M){ nackt(g, M); beine(g, M); schurz(g, M, '#e8b830', '#e8b830'); sandalen(g, M); kragen(g, M); },
+    kopf(g, M){ /* kurzer Zeremonienbart, gold-blau */ const m = M.m, ky = M.ky, k = M.k; PM.rr(g, m - k * .14, ky + k * .82, k * .28, k * .5, k * .1, '#e8b830');
+      for(let i = 0; i < 3; i++) PM.li(g, [[m - k * .11, ky + k * .92 + i * k * .14], [m + k * .11, ky + k * .92 + i * k * .14]], '#2a5aa8', 4); },
+    hand(gr, arm, f, M){ nemes(gr, M, f); nackteArme(gr, f, M, null, '#e8b830');
+      if(handFrei(gr, M)) inHand(arm, f, 110, 300, (q) => { /* Krummstab, gold-blau gestreift */ PM.bo(q, 64, 40, 28, Math.PI * .95, Math.PI * 2.05, '#e8b830', 16);
+        PM.rr(q, 84, 36, 16, 256, 7, '#e8b830'); for(let y = 60; y < 280; y += 34) PM.rr(q, 84, y, 16, 14, 4, '#2a5aa8'); }, -.02, .3); },
+    text: `Pharao im Alten Ägypten, freundlich: blau-gold gestreiftes Kopftuch, weißer Schurz, breiter goldener Halskragen, kurzer Zeremonienbart, Sandalen, im Stehen mit Krummstab`, wort: ['Pharao', 'König'] });
+  popRolle('pharaonin', { von: 'frau', h: 1.7, haut: '#c88a5a', haar: '#1e1a24', frisur: 'ohne', farbe: '#f6f2e8', hose: '#f6f2e8', schuh: '#a8743a', keinWinter: true,
+    vorn(g, M){ const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, yu = M.sitzt ? hue + 36 : M.fuss - 18, w = '#f6f2e8', d = '#dcd6c6';
+      nackt(g, M); if(M.sitzt) beine(g, M);
+      /* langes weißes Kleid mit Trägern, goldenem Gürtel und bunter Schärpe */
+      PM.po(g, [[m - sb * .46, sch + 40], [m + sb * .46, sch + 40], [m + sb * .5, hue], [m + sb * .62, yu], [m - sb * .62, yu], [m - sb * .5, hue]], w);
+      for(let i = -3; i <= 3; i++) PM.li(g, [[m + i * sb * .1, hue + 10], [m + i * sb * .17, yu - 6]], d, 4);
+      PM.rr(g, m - sb * .5, hue - 24, sb, 20, 7, '#e8b830');
+      if(!M.sitzt){ PM.rr(g, m - 12, hue - 10, 24, (yu - hue) * .6, 8, '#c84a3a'); PM.rr(g, m - 12, hue + (yu - hue) * .3, 24, 14, 4, '#2a5aa8'); }
+      sandalen(g, M);
+      kragen(g, M); pageHinten(g, M, '#1e1a24'); },
+    hand(gr, arm, f, M){ peruecke(gr, M, f); nackteArme(gr, f, M, null, '#e8b830');
+      if(handFrei(gr, M)) inHand(arm, f, 110, 170, (q) => { /* Lotusblüte */ PM.li(q, [[55, 30], [55, 160]], '#4a9a4a', 8);
+        PM.el(q, 55, 30, 14, 28, '#f2a0c0'); PM.el(q, 38, 36, 12, 24, '#f6b8d0', -.5); PM.el(q, 72, 36, 12, 24, '#f6b8d0', .5); PM.el(q, 55, 52, 22, 8, '#4a9a4a'); }, 0, .3); },
+    text: `Pharaonin im Alten Ägypten, freundlich: langes weißes Kleid, goldener Halskragen, schwarze Perücke mit goldenem Stirnreif, Sandalen, im Stehen mit Lotusblüte`, wort: ['Pharaonin', 'Königin'] });
+
+  /* ---------- Ägypterin und Ägypter (einfache Menschen) ---------- */
+  popRolle('aegypterin', { von: 'frau', h: 1.62, haut: '#c88a5a', haar: '#2a201c', frisur: 'ohne', farbe: '#f2ece0', hose: '#f2ece0', schuh: '#a8743a', keinWinter: true,
+    vorn(g, M){ const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue, yu = M.sitzt ? hue + 36 : M.fuss - 20, w = '#f2ece0', d = '#d8d0be';
+      nackt(g, M); if(M.sitzt) beine(g, M);
+      /* schlichtes Leinenkleid mit Trägern */
+      [-1, 1].forEach(s => PM.li(g, [[m + s * sb * .22, sch + 2], [m + s * sb * .26, sch + 56]], w, 16));
+      PM.po(g, [[m - sb * .47, sch + 50], [m + sb * .47, sch + 50], [m + sb * .5, hue], [m + sb * .6, yu], [m - sb * .6, yu], [m - sb * .5, hue]], w);
+      for(let i = -2; i <= 2; i++) PM.li(g, [[m + i * sb * .14, hue + 10], [m + i * sb * .2, yu - 6]], d, 4);
+      PM.rr(g, m - sb * .5, hue - 22, sb, 16, 6, '#2ab0a8');
+      sandalen(g, M);
+      /* Perlenkette */ for(let i = 0; i < 9; i++){ const w2 = Math.PI * (.12 + i * .095); PM.kr(g, m + Math.cos(w2) * sb * .24, sch - 4 + Math.sin(w2) * 40, 8, i % 2 ? '#2ab0a8' : '#e8b830'); }
+      if(!M.t.frisur) pageHinten(g, M, M.haar); },
+    kopf(g, M){ if(!M.t.frisur) pageOben(g, M, M.haar); },
+    hand(gr, arm, f, M){ nackteArme(gr, f, M, null, null); },
+    text: `Ägypterin (einfache Frau im Alten Ägypten): weißes Leinenkleid, schwarze Haare im Pagenschnitt, Perlenkette, Sandalen (passt für Bäuerin oder Arbeiterin am Nil)`, wort: ['Ägypterin', 'Frau'] });
+  popRolle('aegypter', { von: 'mann', h: 1.72, haut: '#b8784a', haar: '#2a201c', frisur: 'ohne', farbe: '#f2ece0', hose: '#f2ece0', schuh: '#a8743a', bart: false, keinWinter: true,
+    vorn(g, M){ nackt(g, M); beine(g, M); schurz(g, M, '#c8a070', null); sandalen(g, M); if(!M.t.frisur) pageHinten(g, M, M.haar); },
+    kopf(g, M){ if(!M.t.frisur) pageOben(g, M, M.haar); },
+    hand(gr, arm, f, M){ nackteArme(gr, f, M, null, null); },
+    text: `Ägypter (einfacher Mann im Alten Ägypten): weißer Schurz, nackter Oberkörper, schwarze Haare im Pagenschnitt, Sandalen (passt für Pyramidenbau-Arbeiter, Bauer oder Fischer)`, wort: ['Ägypter', 'Arbeiter', 'Mann'] });
+})();
+
 /* Papier-Teile: Figuren-Rollen Berufe (Hof, Küche, Schule, Praxis, Labor, Zoo, Verkehr, Feuerwehr, Weltall) und Jugendliche */
 (function(){
   /* Haut, Haare und Frisur setzt das Buch je Figur: hier nur M.haut und M.haar benutzen, keine haut festlegen. */
@@ -13583,7 +13738,7 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
       const stell = (k, x, zz, dreh) => { k.position.set(x, 0, zz); if(dreh) k.rotation.y = dreh; s.add(k); z.aufsteller.push(k); return k; };
       const lieg = (k, x, y, zz) => { k.position.set(x, y, zz); s.add(k); return k; };
       const P = (n, x, zz, y) => { z.plaetze[n] = { x, z: zz, y: y || 0 }; };
-      P(1, -2.4, -4.0); P(2, .8, -2.7); P(3, 2.7, -2.2); P(4, -.45, -2.45); P(5, -2.35, -.75); P(6, -.2, -3.9); P(7, -2.1, 1.6); P(8, 2.2, 1.6); P(9, .1, 1.0); P(10, 2.15, -.3);
+      P(1, -1.05, -4.45); P(2, .8, -2.7); P(3, 2.7, -2.2); P(4, -.45, -2.45); P(5, -2.35, -.75); P(6, -.2, -3.9); P(7, -2.1, 1.6); P(8, 2.2, 1.6); P(9, .1, 1.0); P(10, 2.15, -.3);
       popBoden(z, cfg); popHimmel(z, cfg); popHuegel(z, cfg);
       const schneeF = '#f6f9fc', gelb = '#f5c425', gelbD = '#c99a10', licht = '#ffd65a', lichtH = '#fff1a8';
       /* an einen Punkt einer Karte hängen */
