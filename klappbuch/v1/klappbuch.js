@@ -27828,7 +27828,9 @@ function satzZeigen(begriffe, nr){ const lt = L_.querySelector('.lesetext'), tex
 /* Lesefinger: Kind faehrt mit dem Finger (oder gedrueckter Maus) ueber den Text, das beruehrte Wort wird markiert; nach dem Loslassen verschwindet die Markierung kurz danach. Am iPad ueber Touch-Ereignisse mit eigenem Rollen: faehrt der Finger am Anfang deutlich senkrecht, rollt der Text, sonst wandert die Markierung (das iPad bricht Zeiger-Ereignisse beim kleinsten Rollen ab) */
 function lesefinger(lt){ let an=false, zuletzt=null, aus=0, x0=0, y0=0, st=0, art='';
   const setze=w=>{ if(w===zuletzt) return; if(zuletzt) zuletzt.classList.remove('finger'); zuletzt=w; if(w) w.classList.add('finger'); };
-  const unter=(cx,cy)=>{ const x=document.elementFromPoint(cx,cy); const w=x && x.closest ? x.closest('.wort') : null; return w && lt.contains(w) ? w : null; };
+  const an_=(cx,cy)=>{ const x=document.elementFromPoint(cx,cy); const w=x && x.closest ? x.closest('.wort') : null; return w && lt.contains(w) ? w : null; };
+  /* Finger auf dem Wort oder knapp darunter (Wunsch der Lehrkraft, 11.12.: Kinder legen den Finger auch unter das Wort, damit sie es sehen): gezaehlt wird die Stelle 10 px ueber dem Beruehrpunkt (so trifft auch der obere Rand des Fingers unter dem Wort noch das Wort), liegt dort eine Luecke zwischen den Zeilen, wird bis eine Zeilenhoehe weiter oben gesucht */
+  const unter=(cx,cy)=>{ const zh=parseFloat(getComputedStyle(lt).lineHeight)||45; for(let d=10; d<=zh; d+=4){ const w=an_(cx,cy-d); if(w) return w; } return an_(cx,cy); };
   const ende=()=>{ if(!an) return; an=false; clearTimeout(aus); aus=setTimeout(()=>setze(null),900); };
   lt.addEventListener('touchstart',e=>{ if(e.touches.length>1){ ende(); return; } const t=e.touches[0]; an=true; art=''; x0=t.clientX; y0=t.clientY; st=lt.scrollTop; clearTimeout(aus); setze(unter(x0,y0)); },{passive:true});
   lt.addEventListener('touchmove',e=>{ if(!an) return; const t=e.touches[0], dx=t.clientX-x0, dy=t.clientY-y0;
