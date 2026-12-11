@@ -8133,6 +8133,7 @@ function popSzene(sz, cfg){ return { cfg, bauen(){ const T = POP.T, B = POP_BUEH
       let tt = t; if(d.art === 'figur' && /sitzen/.test(String(B.plaetze[t.platz] || '')) && t.haltung !== 'sitzen') tt = Object.assign({}, t, { haltung: 'sitzen' });
       { const pt = String(B.plaetze[t.platz] || '').toLowerCase(); if(d.art === 'figur' && pt.indexOf('sitzen') >= 0 && pt.indexOf('tisch') < 0 && tt.sitz === undefined) tt = Object.assign({}, tt, { sitz: false }); } /* Bank, Sofa, Bett ...: die Bühne hat den Sitz schon, kein Stuhl dazu; nur an Tischen kommt ein Stuhl */
       if(d.art === 'figur' && /Figuren liegen/.test(String(B.plaetze[t.platz] || '')) && ['liegen', 'schlafen'].indexOf(tt.haltung) < 0) tt = Object.assign({}, tt, { haltung: 'liegen' }); /* Liegeplatz (Bett) */
+      if(t.teil === 'baby' && !t.auf && !t.neben && (cfg.teile || []).some(v => v.teil === 'kinderwagen')) tt = Object.assign({}, tt, { sitz: false }); /* Kleinkind kommt unten in den Kinderwagen: kein Stuhl */
       if(d.art === 'figur' && p.sitz === false && tt.sitz === undefined) tt = Object.assign({}, tt, { sitz: false }); /* Platz hat eigenen Sitz (Sofa, Bett, Bussitz): kein Hocker */
       if(d.art !== 'figur') tt = Object.assign({}, tt, { _ort: cfg.ort }); /* Ort der Bühne für Teile (z. B. Meerestiere schweben auf meeresgrund) */
       if(d.art !== 'figur' && tt.farbe) tt.farbe = popFarbName(tt.farbe, POP_KLEID); /* Farbwörter auch für Tiere und Dinge */
@@ -8156,13 +8157,21 @@ function popSzene(sz, cfg){ return { cfg, bauen(){ const T = POP.T, B = POP_BUEH
         /* Umarmen: der Arm zur anderen Figur hin legt sich um sie, der andere hängt */
         const arm = (o, seite) => { const A2 = o.userData.arme; if(!A2 || o.userData.haltung !== 'umarmen') return; A2.links.rotation.z = seite < 0 ? -1.3 : -.14; A2.rechts.rotation.z = seite > 0 ? 1.3 : .14; o.userData.armRuhe = [A2.links.rotation.z, A2.rechts.rotation.z]; };
         arm(e.o, -1); arm(u.o, 1); } });
+    /* Kleinkind (Wunsch der Lehrkraft, 11.12.): ohne auf/neben sitzt es im Kinderwagen, wenn einer auf der Seite steht, sonst vor der nächsten erwachsenen Figur statt allein auf dem Boden */
+    Object.values(z.teile).forEach(e => { if(e.t.teil !== 'baby' || e.t.auf || e.t.neben) return;
+      const wagen = Object.values(z.teile).find(v => v.t.teil === 'kinderwagen');
+      if(wagen){ const w = wagen.o; e.o.position.set(w.position.x + (w.userData.h || 1.1) * .17, w.position.y + (w.userData.h || 1.1) * .52, w.position.z - .03); e.t = Object.assign({}, e.t, { auf: 'kinderwagen' }); return; }
+      const gross = Object.values(z.teile).filter(v => v.d.art === 'figur' && POP_ART[v.t.teil] && !POP_ART[v.t.teil].kind), p = e.o.position;
+      if(!gross.length) return; gross.sort((a, b) => a.o.position.distanceTo(p) - b.o.position.distanceTo(p)); const u = gross[0];
+      const ab = ((u.o.userData.b || .5) + (e.o.userData.b || .5)) * .45, seite = u.o.position.x > 0 ? -1 : 1;
+      e.o.position.set(u.o.position.x + seite * ab, u.o.position.y, u.o.position.z + .05); e.t = Object.assign({}, e.t, { neben: u.t.name || u.t.teil }); });
     popAusweichen(z, B);
     return z; } }; }
 /* Kein Teil soll ein anderes fast ganz verdecken (Wunsch der Lehrkraft, 11.12.): von der Kamera der Gesamtansicht aus messen, wie viel eines hinteren Teils ein vorderes zudeckt;
    dann das hintere zur Seite schieben, das vordere zur anderen Seite oder vorn und hinten tauschen (das kleinere nach vorn), je nachdem, was am meisten freilegt */
 function popAusweichen(z, B){ const T = POP.T, alle = Object.values(z.teile); if(alle.length < 2) return;
   const xs = Object.values(z.plaetze).map(p => p.x), xMin = Math.min.apply(null, xs) - .6, xMax = Math.max.apply(null, xs) + .6;
-  const reiter = e => alle.filter(v => v !== e && v.t.auf && popTeilWorte(e.t).indexOf(String(v.t.auf).toLowerCase()) >= 0);
+  const reiter = e => alle.filter(v => v !== e && ((v.t.auf && popTeilWorte(e.t).indexOf(String(v.t.auf).toLowerCase()) >= 0) || (v.t.neben && popTeilWorte(e.t).indexOf(String(v.t.neben).toLowerCase()) >= 0))); /* wer auf oder neben einem Teil steht, wandert mit */
   const fest = e => { const pt = String(B.plaetze[e.t.platz] || '').toLowerCase(); return !!(e.t.auf || e.t.neben || pt.indexOf('sitzen') >= 0 || pt.indexOf('liegen') >= 0); };
   alle.forEach(e => { e.x0 = e.o.position.x; });
   const rechteck = (e, k) => { const ha = e.o.userData.haltung, b = (e.o.userData.b || .6) / 2, h = (e.o.userData.h || 1) * (['sitzen', 'schreiben'].indexOf(ha) >= 0 ? .7 : ['liegen', 'schlafen'].indexOf(ha) >= 0 ? .4 : 1), p = e.o.position; let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
@@ -8172,7 +8181,7 @@ function popAusweichen(z, B){ const T = POP.T, alle = Object.values(z.teile); if
   const schiebe = (e, dx) => { e.o.position.x += dx; reiter(e).forEach(r => { r.o.position.x += dx; }); };
   const setzeZ = (e, zz) => { const d = zz - e.o.position.z; e.o.position.z = zz; reiter(e).forEach(r => { r.o.position.z += d; }); };
   for(let runde = 0; runde < 12; runde++){ popUebersicht(z, .75); const k = z.kamera; let schlimm = null;
-    alle.forEach(v => alle.forEach(h => { if(v === h || v.t.auf === h.t.teil) return; const w = zu(v, h, k); if(w > .55 && (!schlimm || w > schlimm.w)) schlimm = { v, h, w }; }));
+    alle.forEach(v => alle.forEach(h => { if(v === h || v.t.auf === h.t.teil || h.t.auf === v.t.teil) return; const w = zu(v, h, k); if(w > .55 && (!schlimm || w > schlimm.w)) schlimm = { v, h, w }; }));
     if(!schlimm) return;
     const { v, h } = schlimm, wege = [], seite = h.o.position.x <= v.o.position.x ? -1 : 1;
     const bv = (v.o.userData.b || .6), bh = (h.o.userData.b || .6), noetig = (bv + bh) / 2 * .8 - Math.abs(h.o.position.x - v.o.position.x);
