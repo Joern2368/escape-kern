@@ -8154,7 +8154,39 @@ function popSzene(sz, cfg){ return { cfg, bauen(){ const T = POP.T, B = POP_BUEH
         /* Umarmen: der Arm zur anderen Figur hin legt sich um sie, der andere hängt */
         const arm = (o, seite) => { const A2 = o.userData.arme; if(!A2 || o.userData.haltung !== 'umarmen') return; A2.links.rotation.z = seite < 0 ? -1.3 : -.14; A2.rechts.rotation.z = seite > 0 ? 1.3 : .14; o.userData.armRuhe = [A2.links.rotation.z, A2.rechts.rotation.z]; };
         arm(e.o, -1); arm(u.o, 1); } });
+    popAusweichen(z, B);
     return z; } }; }
+/* Kein Teil soll ein anderes fast ganz verdecken (Wunsch der Lehrkraft, 11.12.): von der Kamera der Gesamtansicht aus messen, wie viel eines hinteren Teils ein vorderes zudeckt;
+   dann das hintere zur Seite schieben, das vordere zur anderen Seite oder vorn und hinten tauschen (das kleinere nach vorn), je nachdem, was am meisten freilegt */
+function popAusweichen(z, B){ const T = POP.T, alle = Object.values(z.teile); if(alle.length < 2) return;
+  const xs = Object.values(z.plaetze).map(p => p.x), xMin = Math.min.apply(null, xs) - .6, xMax = Math.max.apply(null, xs) + .6;
+  const reiter = e => alle.filter(v => v !== e && v.t.auf && popTeilWorte(e.t).indexOf(String(v.t.auf).toLowerCase()) >= 0);
+  const fest = e => { const pt = String(B.plaetze[e.t.platz] || '').toLowerCase(); return !!(e.t.auf || e.t.neben || pt.indexOf('sitzen') >= 0 || pt.indexOf('liegen') >= 0); };
+  alle.forEach(e => { e.x0 = e.o.position.x; });
+  const rechteck = (e, k) => { const ha = e.o.userData.haltung, b = (e.o.userData.b || .6) / 2, h = (e.o.userData.h || 1) * (['sitzen', 'schreiben'].indexOf(ha) >= 0 ? .7 : ['liegen', 'schlafen'].indexOf(ha) >= 0 ? .4 : 1), p = e.o.position; let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    [-b, b].forEach(dx => [0, h].forEach(dy => { const q = new T.Vector3(p.x + dx, p.y + dy, p.z).project(k); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); })); return { x0, x1, y0, y1 }; };
+  const zu = (v, h, k) => { if(v.o.position.z < h.o.position.z + .3) return 0; const a = rechteck(v, k), c = rechteck(h, k);
+    const ux = Math.max(0, Math.min(a.x1, c.x1) - Math.max(a.x0, c.x0)), uy = Math.max(0, Math.min(a.y1, c.y1) - Math.max(a.y0, c.y0)); return ux * uy / Math.max(1e-6, (c.x1 - c.x0) * (c.y1 - c.y0)); };
+  const schiebe = (e, dx) => { e.o.position.x += dx; reiter(e).forEach(r => { r.o.position.x += dx; }); };
+  const setzeZ = (e, zz) => { const d = zz - e.o.position.z; e.o.position.z = zz; reiter(e).forEach(r => { r.o.position.z += d; }); };
+  for(let runde = 0; runde < 12; runde++){ popUebersicht(z, .75); const k = z.kamera; let schlimm = null;
+    alle.forEach(v => alle.forEach(h => { if(v === h || v.t.auf === h.t.teil) return; const w = zu(v, h, k); if(w > .55 && (!schlimm || w > schlimm.w)) schlimm = { v, h, w }; }));
+    if(!schlimm) return;
+    const { v, h } = schlimm, wege = [], seite = h.o.position.x <= v.o.position.x ? -1 : 1;
+    const bv = (v.o.userData.b || .6), bh = (h.o.userData.b || .6), noetig = (bv + bh) / 2 * .8 - Math.abs(h.o.position.x - v.o.position.x);
+    const frei = (e, dx) => { const x = e.o.position.x + dx; return Math.max(xMin, Math.min(xMax, x)) - e.o.position.x; };
+    const grenze = (e, dx) => { const r = e.x0 + Math.max(-1.8, Math.min(1.8, e.o.position.x + dx - e.x0)); return r - e.o.position.x; };
+    const probe = (tun, zurueck) => { tun(); const w = Math.max(zu(v, h, k), zu(h, v, k)); zurueck(); return w; };
+    if(!fest(h)){ const dx = grenze(h, frei(h, seite * noetig)); wege.push({ dx, tun: () => schiebe(h, dx), zur: () => schiebe(h, -dx) }); }
+    if(!fest(v)){ const dx = grenze(v, frei(v, -seite * noetig)); wege.push({ dx, tun: () => schiebe(v, dx), zur: () => schiebe(v, -dx) }); }
+    if(!fest(h) && !fest(v)){ const a = grenze(h, frei(h, seite * noetig / 2)), c = grenze(v, frei(v, -seite * noetig / 2)); wege.push({ dx: 0, tun: () => { schiebe(h, a); schiebe(v, c); }, zur: () => { schiebe(h, -a); schiebe(v, -c); } }); }
+    if(!fest(h) && !fest(v) && (h.o.userData.h || 1) < (v.o.userData.h || 1)){ const zv = v.o.position.z, zh = h.o.position.z; wege.push({ dx: 0, tun: () => { setzeZ(v, zh); setzeZ(h, zv); }, zur: () => { setzeZ(v, zv); setzeZ(h, zh); } });
+      [.5, 1].forEach(f => { const a2 = grenze(h, frei(h, seite * noetig * f / 2)), c2 = grenze(v, frei(v, -seite * noetig * f / 2)); wege.push({ dx: 0, tun: () => { setzeZ(v, zh); setzeZ(h, zv); schiebe(h, a2); schiebe(v, c2); }, zur: () => { schiebe(h, -a2); schiebe(v, -c2); setzeZ(v, zv); setzeZ(h, zh); } }); }); }
+    /* Bewertung: so wenig verdeckt wie möglich, aber das Bild soll nicht viel breiter werden (sonst wird alles klein) */
+    const breite = () => { let x0 = 99, x1 = -99; alle.forEach(e => { if(e.sichtbar === false) return; const b = (e.o.userData.b || .6) / 2; x0 = Math.min(x0, e.o.position.x - b); x1 = Math.max(x1, e.o.position.x + b); }); return x1 - x0; }, b0 = breite();
+    let best = null; wege.forEach(g => { g.tun(); const mehr = Math.max(0, breite() - b0); g.zur(); const w = Math.max(0, probe(g.tun, g.zur) - .45) + mehr * .07 + Math.abs(g.dx) * .02; if(!best || w < best.w) best = { g, w }; });
+    if(!best || best.w >= schlimm.w - .45 - .05) return;
+    best.g.tun(); } }
 function popFunde(cfg){ return (cfg.teile || []).filter(t => t.sagt && POP_TEILE[t.teil]).length + 3; } /* dazu Himmel, Bäume, See */
 
 /* ---------- Kamera ---------- */
