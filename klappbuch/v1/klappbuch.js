@@ -12,13 +12,32 @@ let silben = !!C.silbenschrift;
 /* Schriftgröße des Lesetexts: 3 Stufen, gemerkt für alle Bücher auf diesem Gerät */
 const SCHRIFT=[27,32,38]; let schrift=0; try{ schrift=(+(localStorage.getItem('klappbuch-schrift')||0)||0)%3; }catch(e){}
 
+/* ---------- Sprachen (seit 11.12.2026): Deutsch ist Standard, CONFIG.sprachen nennt höchstens 2 weitere (tr, ar, uk, ru).
+   Die Übersetzung steht im CONFIG: Buch C.tr = { titel, untertitel }, Seite a.tr = { text, fragen }, Teil sagt_tr.
+   Das Kind wählt auf dem Deckel; die Wahl wird gemerkt und das Buch neu geladen. Auf der Leseseite zeigt der Knopf DE den deutschen Text. ---------- */
+const SPR = {
+  de:{ name:'Deutsch', kurz:'DE', code:'de-DE', t:{ oeffnen:'Buch öffnen', tippe:'Tippe ins Bild. Was passiert da?', vorlesen:'Vorlesen', ok:'OK', seite:n=>'Seite '+n, fragenZu:n=>'Fragen zu Seite '+n, richtig:'richtig', falsch:'falsch', pruefen:'Prüfen', weiterSeite:n=>'Weiter zu Seite '+n, weiterEnde:'Weiter zum Ende', allesRichtig:'Alles richtig! Super gelesen.', zuerst:'Beantworte zuerst alle Fragen.', einiges:'Einiges stimmt schon. ', nochNicht:'Das stimmt noch nicht.', blau:'Lies die Seite noch einmal. Die wichtigen Stellen sind blau markiert.', nochmalLesen:'Seite noch einmal lesen', superGelesen:'Super gelesen!', bisEnde:t=>'Du hast das Buch <b>'+t+'</b> bis zum Ende gelesen.', alleFragen:'Du hast alle Fragen richtig beantwortet.', laden:'Das Bild wird geladen ...' } },
+  tr:{ name:'Türkçe', kurz:'TR', code:'tr-TR', t:{ oeffnen:'Kitabı aç', tippe:'Resme dokun. Ne oluyor?', vorlesen:'Dinle', ok:'Tamam', seite:n=>'Sayfa '+n, fragenZu:n=>'Sayfa '+n+' için sorular', richtig:'doğru', falsch:'yanlış', pruefen:'Kontrol et', weiterSeite:n=>'Devam: Sayfa '+n, weiterEnde:'Sona git', allesRichtig:'Hepsi doğru! Çok güzel okudun.', zuerst:'Önce bütün soruları cevapla.', einiges:'Bazıları doğru. ', nochNicht:'Bu henüz doğru değil.', blau:'Sayfayı bir daha oku. Önemli yerler mavi ile işaretli.', nochmalLesen:'Sayfayı tekrar oku', superGelesen:'Çok güzel okudun!', bisEnde:t=>'<b>'+t+'</b> kitabını sonuna kadar okudun.', alleFragen:'Bütün soruları doğru cevapladın.', laden:'Resim yükleniyor ...' } },
+  ar:{ name:'العربية', kurz:'عربي', code:'ar-SA', rtl:true, t:{ oeffnen:'افتح الكتاب', tippe:'المس الصورة. ماذا يحدث؟', vorlesen:'استمع', ok:'حسنًا', seite:n=>'صفحة '+n, fragenZu:n=>'أسئلة عن الصفحة '+n, richtig:'صحيح', falsch:'خطأ', pruefen:'تحقّق', weiterSeite:n=>'إلى الصفحة '+n, weiterEnde:'إلى النهاية', allesRichtig:'كل الإجابات صحيحة! قراءة رائعة.', zuerst:'أجب عن كل الأسئلة أولًا.', einiges:'بعض الإجابات صحيحة. ', nochNicht:'هذا ليس صحيحًا بعد.', blau:'اقرأ الصفحة مرة أخرى. الأماكن المهمة ملوّنة بالأزرق.', nochmalLesen:'اقرأ الصفحة مرة أخرى', superGelesen:'قراءة رائعة!', bisEnde:t=>'لقد قرأت كتاب <b>'+t+'</b> حتى النهاية.', alleFragen:'أجبت عن كل الأسئلة بشكل صحيح.', laden:'جارٍ تحميل الصورة ...' } },
+  uk:{ name:'Українська', kurz:'УКР', code:'uk-UA', t:{ oeffnen:'Відкрити книжку', tippe:'Торкнися малюнка. Що там відбувається?', vorlesen:'Слухати', ok:'Добре', seite:n=>'Сторінка '+n, fragenZu:n=>'Питання до сторінки '+n, richtig:'правильно', falsch:'неправильно', pruefen:'Перевірити', weiterSeite:n=>'Далі: сторінка '+n, weiterEnde:'Далі до кінця', allesRichtig:'Усе правильно! Чудово прочитано.', zuerst:'Спочатку дай відповідь на всі питання.', einiges:'Дещо вже правильно. ', nochNicht:'Це ще не правильно.', blau:'Прочитай сторінку ще раз. Важливі місця позначені синім.', nochmalLesen:'Прочитати сторінку ще раз', superGelesen:'Чудово прочитано!', bisEnde:t=>'Книжку <b>'+t+'</b> прочитано до кінця.', alleFragen:'Усі відповіді правильні.', laden:'Малюнок завантажується ...' } },
+  ru:{ name:'Русский', kurz:'РУС', code:'ru-RU', t:{ oeffnen:'Открыть книгу', tippe:'Нажми на картинку. Что там происходит?', vorlesen:'Слушать', ok:'Хорошо', seite:n=>'Страница '+n, fragenZu:n=>'Вопросы к странице '+n, richtig:'верно', falsch:'неверно', pruefen:'Проверить', weiterSeite:n=>'Дальше: страница '+n, weiterEnde:'Дальше к концу', allesRichtig:'Всё правильно! Отлично прочитано.', zuerst:'Сначала ответь на все вопросы.', einiges:'Кое-что уже правильно. ', nochNicht:'Это ещё не правильно.', blau:'Прочитай страницу ещё раз. Важные места отмечены синим.', nochmalLesen:'Прочитать страницу ещё раз', superGelesen:'Отлично прочитано!', bisEnde:t=>'Книга <b>'+t+'</b> прочитана до конца.', alleFragen:'Все ответы правильные.', laden:'Картинка загружается ...' } } };
+const SPRACHEN = (C.sprachen||[]).filter(k=>SPR[k] && k!=='de').slice(0,2);
+const SPRKEY = 'klappbuch-sprache:'+C.titel;
+let sprache='de'; try{ const h=String(location.hash||'').split('sprache=')[1]; const g=h||localStorage.getItem(SPRKEY)||'de'; if(SPRACHEN.indexOf(g)>=0) sprache=g; }catch(e){}
+const TX = SPR[sprache].t, RTL = !!SPR[sprache].rtl;
+let zeigDe = false; /* Knopf DE auf der Leseseite: kurz den deutschen Text zeigen */
+let TITEL = C.titel, UNTERTITEL = C.untertitel;
+if(sprache!=='de'){ const b=C[sprache]||{}; if(b.titel) TITEL=b.titel; if(b.untertitel) UNTERTITEL=b.untertitel;
+  C.ablauf.forEach(a=>{ a._de=a.text; const u=a[sprache]; if(u){ if(u.text) a.text=u.text; if(u.fragen && u.fragen.length) a.fragen=u.fragen; } ((a.buehne&&a.buehne.teile)||[]).forEach(t=>{ const x=t['sagt_'+sprache]; if(x) t.sagt=x; }); }); }
+function sprachWahl(k){ try{ localStorage.setItem(SPRKEY,k); }catch(e){} location.hash='sprache='+k; location.reload(); }
+
 /* ---------- Ablauf: Deckel, Doppelseiten, Ende ---------- */
 const SP = [{typ:'deckel'}];
 /* Wörter-Laschen: [Wort] im Lesetext wird zu einem leuchtenden Wort (Klammern verschwinden) */
 function laschenText(t){ const w=[]; let out=''; String(t||'').split('[').forEach((teil,i)=>{ if(i===0){ out+=teil; return; } const zu=teil.indexOf(']'); if(zu<0){ out+=teil; return; } const wort=teil.slice(0,zu); w.push({wort, a:out.length, e:out.length+wort.length}); out+=wort+teil.slice(zu+1); }); return {text:out, w}; }
 C.ablauf.forEach((a,i)=>{ if(a.siegel){ SP.push({typ:'siegel', aufgaben:a.siegel, nr:SP.filter(x=>x.typ==='siegel').length+1}); return; }
   const lt=laschenText(a.text), bue=a.buehne ? Object.assign({}, a.buehne, {_woerter:lt.w, _wcfg:a.woerter||{}}) : a.buehne;
-  const l={typ:'lesen', seite:a.seite||(SP.filter(x=>x.typ==='lesen').length+1), szene:a.buehne ? 'buehne'+i : a.szene, buehne:bue, text:lt.text, woerter:lt.w}; SP.push(l);
+  const l={typ:'lesen', seite:a.seite||(SP.filter(x=>x.typ==='lesen').length+1), szene:a.buehne ? 'buehne'+i : a.szene, buehne:bue, text:lt.text, textDe:a._de ? laschenText(a._de).text : '', woerter:lt.w}; SP.push(l);
   if(a.fragen && a.fragen.length) SP.push({typ:'siegel', aufgaben:a.fragen, nr:SP.filter(x=>x.typ==='siegel').length+1, lesen:l, szene:l.szene, buehne:l.buehne}); });
 { const lb=SP.filter(x=>x.buehne).pop(); SP.push(lb?{typ:'ende', szene:lb.szene, buehne:lb.buehne}:{typ:'ende'}); }
 const SIEGELZAHL = SP.filter(x=>x.typ==='siegel').length;
@@ -27,9 +46,9 @@ const funde = {};
 const GESCHAFFT = {}, STELLEN = {}, WGEF = {};
 let BILDTIPP = null, STERNHINWEIS = false;
 /* Papier-Look: Hinweis beim Start in der Mitte, mit Vorlesen und OK */
-function startHinweis(){ if(document.querySelector('.starthinweis') || String(location.search).indexOf('seite=') >= 0) return; /* Prüffotos (?seite=N) ohne Hinweisfenster */ const text='Tippe ins Bild. Was passiert da?';
+function startHinweis(){ if(document.querySelector('.starthinweis') || String(location.search).indexOf('seite=') >= 0) return; /* Prüffotos (?seite=N) ohne Hinweisfenster */ const text=TX.tippe;
   const d=document.createElement('div'); d.className='starthinweis';
-  d.innerHTML='<div class="shbox"><div class="shstern">👆</div><p>'+text+'</p><div class="shknoepfe"><button class="knopf shvor" aria-label="Vorlesen">🔊 Vorlesen</button><button class="knopf shok">OK</button></div></div>';
+  d.innerHTML='<div class="shbox"><div class="shstern">👆</div><p>'+text+'</p><div class="shknoepfe"><button class="knopf shvor" aria-label="Vorlesen">🔊 '+TX.vorlesen+'</button><button class="knopf shok">'+TX.ok+'</button></div></div>';
   document.body.appendChild(d);
   d.querySelector('.shvor').onclick=e=>{ e.stopPropagation(); sprich(text); };
   d.querySelector('.shok').onclick=e=>{ e.stopPropagation(); stumm(); d.remove(); }; }
@@ -77,12 +96,13 @@ function besteStimme(){ if(!('speechSynthesis' in window)) return null; const SP
 if('speechSynthesis' in window){ speechSynthesis.onvoiceschanged=()=>{ stimme=deutscheStimme(); }; stimme=deutscheStimme(); }
 /* Vorlese-Bruecke der App html-klick (Version 1): liest mit der besten iPad-Stimme (z. B. Petra Premium), sonst Web Speech */
 function vorleseBruecke(){ const b=window.htmlKlickSprache; return (b && b.version>=1 && typeof b.sprechen==='function') ? b : null; }
+function stimmeFuer(code){ if(!('speechSynthesis' in window)) return null; const k=code.slice(0,2); let beste=null, bp=-1; speechSynthesis.getVoices().forEach(v=>{ const l=(v.lang||'').toLowerCase().split('_').join('-'); if(l.indexOf(k)!==0) return; const u=(v.voiceURI||'').toLowerCase(), n=(v.name||'').toLowerCase(); if(u.indexOf('eloquence')>=0 || u.indexOf('novelty')>=0) return; let p=0; if(u.indexOf('premium')>=0 || n.indexOf('premium')>=0) p+=100; else if(u.indexOf('enhanced')>=0) p+=50; if(l===code.toLowerCase()) p+=5; if(p>bp){ bp=p; beste=v; } }); return beste; }
 function sprich(text, beiWort, ende){
-  const b=vorleseBruecke();
-  if(b){ try{ if('speechSynthesis' in window) speechSynthesis.cancel(); b.sprechen(text, { sprache:'de-DE', tempo:0.85, beiWort: beiWort ? function(start){ beiWort(start); } : null, ende: function(){ if(ende) ende(); } }); return; }catch(e){} }
+  const b=vorleseBruecke(), SC=SPR[zeigDe?'de':sprache].code;
+  if(b){ try{ if('speechSynthesis' in window) speechSynthesis.cancel(); b.sprechen(text, { sprache:SC, tempo:0.85, beiWort: beiWort ? function(start){ beiWort(start); } : null, ende: function(){ if(ende) ende(); } }); return; }catch(e){} }
   if(!('speechSynthesis' in window)) return;
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text); u.lang='de-DE'; u.rate=0.85; stimme=besteStimme()||stimme; if(stimme) u.voice=stimme;
+  const u=new SpeechSynthesisUtterance(text); u.lang=SC; u.rate=0.85; if(SC==='de-DE'){ stimme=besteStimme()||stimme; if(stimme) u.voice=stimme; } else { const sv=stimmeFuer(SC); if(sv) u.voice=sv; }
   if(beiWort) u.onboundary=e=>{ if(!e.name || e.name==='word') beiWort(e.charIndex); };
   u.onend=()=>{ if(ende) ende(); }; u.onerror=u.onend;
   speechSynthesis.speak(u);
@@ -27788,7 +27808,8 @@ function konfetti(bild){ const farben=['#e8433a','#f39a2a','#f7d33a','#5cb85c','
 function zaehlerText(sz){ const n=SZENEN[sz].funde, f=(funde[sz]||new Set()).size; return `★ ${f} von ${n}`; }
 function bauRechts(el, sp){
   el.innerHTML=''; el.className='seite rechts';
-  if(sp.typ==='deckel'){ const erste=SP.find(s=>s.buehne); el.innerHTML=`<div class="deckel"><h1>${esc(C.titel)}</h1><div class="unter">${esc(C.untertitel)}</div><div class="rahmen">${erste?'':DECKELBILD}</div><div class="quelle">${esc(C.quelle||'')}</div></div>`; el.classList.add('statisch');
+  if(sp.typ==='deckel'){ const erste=SP.find(s=>s.buehne); el.innerHTML=`<div class="deckel${SPRACHEN.length?' mitsprachen':''}"${RTL?' dir="rtl"':''}><h1>${esc(TITEL)}</h1><div class="unter">${esc(UNTERTITEL||'')}</div><div class="rahmen">${erste?'':DECKELBILD}</div>${SPRACHEN.length?`<div class="sprachwahl" dir="ltr">${['de'].concat(SPRACHEN).map(k=>`<button class="knopf spr${k===sprache?' an':''}" data-s="${k}" lang="${k}">${SPR[k].name}</button>`).join('')}</div>`:''}<div class="quelle">${esc(C.quelle||'')}</div></div>`; el.classList.add('statisch');
+    el.querySelectorAll('.sprachwahl .spr').forEach(b=>b.onclick=e=>{ e.stopPropagation(); if(b.dataset.s!==sprache) sprachWahl(b.dataset.s); });
     if(erste && typeof deckelDrei!=='undefined'){ if(!SZENEN[erste.szene]){ SZENEN[erste.szene]={ funde:buehneFunde(erste.buehne), ebenen(){ return []; }, vorn(){ return buehneVorn(erste.buehne); } }; DREI[erste.szene]=buehneSzene(erste.szene, erste.buehne); } deckelDrei(el.querySelector('.rahmen'), erste.szene, erste.buehne); }
     return; }
   if(sp.typ==='lesen' || sp.typ==='ende'){
@@ -27798,7 +27819,7 @@ function bauRechts(el, sp){
     const S=SZENEN[sz], Z=[0,70,150,230,310], PER=1100;
     const eb=S.ebenen().map((inhalt,i)=>`<div class="ebene${i?'':' wand'}" style="--z:${Z[i]}px;--k:${((PER-Z[i])/PER).toFixed(4)};--d:${(i*.09).toFixed(2)}s"><div class="klapp"><svg viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">${inhalt}</svg></div></div>`).join('');
     const D3 = (C.stil===`3d`||C.stil===`trick`||sp.buehne) && typeof DREI!=='undefined' && DREI[sz];
-    if(D3) el.innerHTML=`<div class="bild"><div class="drei">${SCHNAPP[sz]?`<img class="schnapp" alt="" src="${SCHNAPP[sz]}">`:`<div class="laden">Das Bild wird geladen ...</div>`}</div><svg class="vorn" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">${S.vorn()}<g class="oben"></g></svg>${S.funde&&sp.typ!=='ende'&&C.stil!==`popup`?`<div class="zaehler">${zaehlerText(sz)}</div>`:''}${S.funde&&sp.typ==='lesen'&&!STERNHINWEIS&&el===R_?(STERNHINWEIS=true,C.stil===`popup`?(setTimeout(startHinweis,500),''):'<div class="tippbanner sternhinweis">Tippe auf Figuren und Dinge. So sammelst du Sterne!</div>'):''}</div>`;
+    if(D3) el.innerHTML=`<div class="bild"><div class="drei">${SCHNAPP[sz]?`<img class="schnapp" alt="" src="${SCHNAPP[sz]}">`:`<div class="laden">${TX.laden}</div>`}</div><svg class="vorn" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">${S.vorn()}<g class="oben"></g></svg>${S.funde&&sp.typ!=='ende'&&C.stil!==`popup`?`<div class="zaehler">${zaehlerText(sz)}</div>`:''}${S.funde&&sp.typ==='lesen'&&!STERNHINWEIS&&el===R_?(STERNHINWEIS=true,C.stil===`popup`?(setTimeout(startHinweis,500),''):'<div class="tippbanner sternhinweis">Tippe auf Figuren und Dinge. So sammelst du Sterne!</div>'):''}</div>`;
     else el.innerHTML=`<div class="bild"><div class="kipp"><div class="welt">${eb}</div></div>${(C.stil===`papier`||C.stil===`gemalt`)&&sz===`waldrand`?`<div class="koernung ${C.stil}" style="background-image:url(${kornBild(C.stil)})"></div>`:``}<svg class="vorn" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice">${S.vorn()}<g class="oben"></g></svg>${S.funde?`<div class="zaehler">${zaehlerText(sz)}</div>`:''}</div>`;
     const bild=el.querySelector('.bild'); if(el===R_) BILD=bild;
     const api={ gefunden:id=>(funde[sz]||new Set()).has(id), q:s=>bild.querySelector(s), qa:s=>bild.querySelectorAll(s), blase:(x,y,t,d,k)=>zeigeBlase(bild.querySelector('.vorn'),x,y,t,d,k),
@@ -27816,7 +27837,7 @@ function bauRechts(el, sp){
   if(sp.typ==='siegel' && sp.lesen && !sp.buehne){ el.innerHTML=`<div class="fragenbild">${offen[SP.indexOf(sp)]?'<div class="gross">🌟</div><div>Alles richtig!</div>':'<div class="gross">📖</div><div>Beantworte links die Fragen zur Seite.</div>'}</div>`; return; }
   if(sp.typ==='siegel' && (tippOffen || sp.lesen) && sp.buehne && typeof buehneSzene!=='undefined'){
     const sz=sp.szene; if(!SZENEN[sz]){ SZENEN[sz]={ funde:buehneFunde(sp.buehne), ebenen(){ return []; }, vorn(){ return buehneVorn(sp.buehne); } }; DREI[sz]=buehneSzene(sz, sp.buehne); }
-    el.innerHTML=`<div class="bild"><div class="drei">${SCHNAPP[sz]?`<img class="schnapp" alt="" src="${SCHNAPP[sz]}">`:`<div class="laden">Das Bild wird geladen ...</div>`}</div><svg class="vorn" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice"><g class="oben"></g></svg>${tippOffen?'<div class="tippbanner">Tippe hier im Bild.</div>':''}</div>`;
+    el.innerHTML=`<div class="bild"><div class="drei">${SCHNAPP[sz]?`<img class="schnapp" alt="" src="${SCHNAPP[sz]}">`:`<div class="laden">${TX.laden}</div>`}</div><svg class="vorn" viewBox="0 0 600 800" preserveAspectRatio="xMidYMid slice"><g class="oben"></g></svg>${tippOffen?'<div class="tippbanner">Tippe hier im Bild.</div>':''}</div>`;
     const bild=el.querySelector('.bild'); if(el===R_){ BILD=bild; dreiSeite(bild, sz, { q:s=>bild.querySelector(s), qa:s=>bild.querySelectorAll(s), blase:(x,y,t,d,k)=>zeigeBlase(bild.querySelector('.vorn'),x,y,t,d,k), nacht(){}, fund(){} }); }
     return; }
   if(sp.typ==='siegel'){
@@ -27879,29 +27900,32 @@ function bauLinks(el, sp){
   el.innerHTML=''; el.className='seite links';
   if(sp.typ==='deckel'){ el.classList.add('leer'); return; }
   if(sp.typ==='lesen'){
-    el.innerHTML=`<div class="text"><div class="kopf"><div class="titel">${esc(C.titel)}</div>${C.vorlesen!==false?'<button class="knopf vor" aria-label="Vorlesen">🔊</button>':''}<button class="knopf silb${silben?' an':''}">Silben</button><button class="knopf groesse${schrift?' an':''}" aria-label="Schriftgröße"><small>A</small>a${schrift===2?'+':''}</button></div>
-      <div class="lesetext" style="font-size:${SCHRIFT[schrift]}px">${wortHtml(sp.text)}</div><div class="fuss">Seite ${sp.seite}</div></div>`;
-    const lt=el.querySelector('.lesetext'); lt.kbText=sp.text;
+    const deu=zeigDe && sp.textDe, txt=deu ? sp.textDe : sp.text, deutsch=sprache==='de' || !!deu, alt=silben; if(!deutsch) silben=false;
+    el.innerHTML=`<div class="text"${RTL && !deu?' dir="rtl"':''}><div class="kopf"><div class="titel">${esc(TITEL)}</div>${C.vorlesen!==false?'<button class="knopf vor" aria-label="Vorlesen">🔊</button>':''}${sprache!=='de' && sp.textDe?`<button class="knopf dewahl${deu?' an':''}" aria-label="Deutsch">${deu?SPR[sprache].kurz:'DE'}</button>`:''}${deutsch?`<button class="knopf silb${silben?' an':''}">Silben</button>`:''}<button class="knopf groesse${schrift?' an':''}" aria-label="Schriftgröße"><small>A</small>a${schrift===2?'+':''}</button></div>
+      <div class="lesetext" style="font-size:${SCHRIFT[schrift]}px"${deu?' lang="de"':''}>${wortHtml(txt)}</div><div class="fuss">${TX.seite(sp.seite)}</div></div>`;
+    silben=alt;
+    const lt=el.querySelector('.lesetext'); lt.kbText=txt;
     const markiere=i=>{ lt.querySelectorAll('.wort').forEach(w=>w.classList.toggle('jetzt', i>=+w.dataset.a && i<+w.dataset.e)); };
     const vb=el.querySelector('.vor'), spi=SP.indexOf(sp), wg=WGEF[spi]||(WGEF[spi]=new Set());
     const wl=C.stil===`popup`?[]:(sp.woerter||[]); wl.forEach((r,k)=>lt.querySelectorAll('.wort').forEach(w=>{ if(+w.dataset.a<r.e && +w.dataset.e>r.a){ w.classList.add('wl'); w.dataset.wl=k; if(wg.has(k)) w.classList.add('gef'); } }));
     const wortTipp=(k,leise)=>{ wg.add(k); lt.querySelectorAll('.wort[data-wl="'+k+'"]').forEach(w=>{ w.classList.add('gef'); nochmal(w,'wlan'); }); if(typeof wortLasche==='function') wortLasche(sp,k); if(!leise) sprich(wl[k].wort,null,()=>markiere(-1)); };
     let ausgeloest=new Set();
     const beimLesen=i=>{ markiere(i); const k=wl.findIndex(r=>i>=r.a && i<r.e); if(k>=0 && !ausgeloest.has(k)){ ausgeloest.add(k); wortTipp(k,true); } };
-    if(vb) vb.onclick=()=>{ if(vb.classList.contains('an')){ stumm(); vb.classList.remove('an'); markiere(-1); return; } vb.classList.add('an'); ausgeloest=new Set(); sprich(sp.text, beimLesen, ()=>{ vb.classList.remove('an'); markiere(-1); }); };
+    if(vb) vb.onclick=()=>{ if(vb.classList.contains('an')){ stumm(); vb.classList.remove('an'); markiere(-1); return; } vb.classList.add('an'); ausgeloest=new Set(); sprich(txt, beimLesen, ()=>{ vb.classList.remove('an'); markiere(-1); }); };
     lt.querySelectorAll('.wort').forEach(w=>w.onclick=()=>{ if(w.dataset.wl!==undefined){ markiere(wl[+w.dataset.wl].a); wortTipp(+w.dataset.wl); return; } const t=w.textContent; let s=t; while(s && '.,!?;:'.includes(s.slice(-1))) s=s.slice(0,-1); markiere(+w.dataset.a); sprich(s,null,()=>markiere(-1)); });
     lesefinger(lt);
-    el.querySelector('.silb').onclick=()=>{ silben=!silben; bauLinks(el,sp); };
+    const sb=el.querySelector('.silb'); if(sb) sb.onclick=()=>{ silben=!silben; bauLinks(el,sp); };
+    const dw=el.querySelector('.dewahl'); if(dw) dw.onclick=()=>{ stumm(); zeigDe=!zeigDe; bauLinks(el,sp); };
     el.querySelector('.groesse').onclick=()=>{ const anteil=lt.scrollHeight>lt.clientHeight ? lt.scrollTop/(lt.scrollHeight-lt.clientHeight) : 0; schrift=(schrift+1)%3; try{ localStorage.setItem('klappbuch-schrift',''+schrift); }catch(e){} bauLinks(el,sp); const n=el.querySelector('.lesetext'); if(n) n.scrollTop=anteil*(n.scrollHeight-n.clientHeight); };
     const st=STELLEN[SP.indexOf(sp)]; let erste=null;
-    (st||[]).forEach(t=>{ const a=sp.text.indexOf(t); if(a<0) return; lt.querySelectorAll('.wort').forEach(w=>{ if(+w.dataset.a<a+t.length && +w.dataset.e>a){ w.classList.add('stelle'); if(!erste) erste=w; } }); });
+    (st||[]).forEach(t=>{ const a=txt.indexOf(t); if(a<0) return; lt.querySelectorAll('.wort').forEach(w=>{ if(+w.dataset.a<a+t.length && +w.dataset.e>a){ w.classList.add('stelle'); if(!erste) erste=w; } }); });
     if(erste) setTimeout(()=>{ lt.scrollTop=Math.max(0, erste.offsetTop-lt.clientHeight/3); },60);
     return;
   }
   if(sp.typ==='siegel') return bauSiegel(el, sp);
   if(sp.typ==='ende'){
     let f=0, n=0; const imBuch=new Set(SP.map(s=>s.szene).filter(Boolean)); imBuch.forEach(k=>{ if(!SZENEN[k]) return; n+=SZENEN[k].funde; f+=(funde[k]||new Set()).size; });
-    el.innerHTML=`<div class="urkunde"><div class="gross">📖</div><h2>Super gelesen!</h2><p>Du hast das Buch <b>${esc(C.titel)}</b> bis zum Ende gelesen.</p><p>${SP.some(s=>s.lesen)?'Du hast alle Fragen richtig beantwortet.':`Du hast alle ${SIEGELZAHL} Siegel geöffnet.`}</p><p>Im Buch hast du ${f} von ${n} Sternen entdeckt.</p>${f<n?'<p style="font-size:19px">Blättere zurück und suche die anderen Sterne!</p>':''}</div>`;
+    el.innerHTML=`<div class="urkunde"${RTL?' dir="rtl"':''}><div class="gross">📖</div><h2>${TX.superGelesen}</h2><p>${TX.bisEnde(esc(TITEL))}</p><p>${SP.some(s=>s.lesen)?TX.alleFragen:`Du hast alle ${SIEGELZAHL} Siegel geöffnet.`}</p>${C.stil===`popup`?'':`<p>Im Buch hast du ${f} von ${n} Sternen entdeckt.</p>${f<n?'<p style="font-size:19px">Blättere zurück und suche die anderen Sterne!</p>':''}`}</div>`;
   }
 }
 
@@ -27915,8 +27939,8 @@ function teilName(t){ return t.name || (TEILE[t.teil] ? TEILE[t.teil].text : t.t
 function bauSiegel(el, sp){
   const idx=SP.indexOf(sp), geloest=offen[idx], fertig=GESCHAFFT[idx]||(GESCHAFFT[idx]=new Set());
   BILDTIPP=null;
-  const titel=sp.lesen ? `Fragen zu Seite ${sp.lesen.seite}` : `Siegel ${sp.nr} von ${SIEGELZAHL}`;
-  let h=`<div class="text"><div class="kopf"><div class="titel">${titel}</div>${C.vorlesen!==false?'<button class="knopf vor" aria-label="Vorlesen">🔊</button>':''}</div><div class="fragen">`;
+  const titel=sp.lesen ? TX.fragenZu(sp.lesen.seite) : `Siegel ${sp.nr} von ${SIEGELZAHL}`;
+  let h=`<div class="text"${RTL?' dir="rtl"':''}><div class="kopf"><div class="titel">${titel}</div>${C.vorlesen!==false?'<button class="knopf vor" aria-label="Vorlesen">🔊</button>':''}</div><div class="fragen">`;
   const zustand=[];
   const chips=l=>`<div class="vorrat">${mischen(l).map(b=>`<span class="chip">${esc(b)}</span>`).join('')}</div>`;
   sp.aufgaben.forEach((a,ai)=>{
@@ -27924,7 +27948,7 @@ function bauSiegel(el, sp){
     h+=`<div class="aufgabe${ok?' geschafft':''}" data-ai="${ai}"><h3>${esc(a.frage)}</h3><div class="inhalt">`;
     zustand.push(null);
     if(a.typ==='wahrfalsch'){ zustand[ai]=a.aussagen.map(()=>null);
-      a.aussagen.forEach((s,si)=>{ h+=`<div class="zeile"><span class="satz">${esc(s.satz)}</span><button class="wahl" data-si="${si}" data-w="1">richtig</button><button class="wahl" data-si="${si}" data-w="0">falsch</button></div>`; }); }
+      a.aussagen.forEach((s,si)=>{ h+=`<div class="zeile"><span class="satz">${esc(s.satz)}</span><button class="wahl" data-si="${si}" data-w="1">${TX.richtig}</button><button class="wahl" data-si="${si}" data-w="0">${TX.falsch}</button></div>`; }); }
     if(a.typ==='auswahl'){ mischen(a.optionen.map((o,i)=>i)).forEach(i=>{ h+=`<button class="option" data-i="${i}">${esc(a.optionen[i])}</button>`; }); }
     if(a.typ==='gruppen'){ const alle=[]; a.gruppen.forEach(g=>g.begriffe.forEach(b=>alle.push(b)));
       h+=chips(alle)+`<div class="koerbe">${a.gruppen.map((g,gi)=>`<div class="korb ablage" data-gi="${gi}"><div class="name">${esc(g.name)}</div></div>`).join('')}</div>`; }
@@ -27936,7 +27960,7 @@ function bauSiegel(el, sp){
     h+='</div></div>';
   });
   const weiterText = sp.lesen ? weiterZu(idx) : 'Siegel ist offen';
-  h+=`</div><div class="meldung">${geloest&&sp.lesen?'<b>Alles richtig! Super gelesen.</b>':''}</div><button class="knopf pruefen${geloest&&sp.lesen?' weiter':''}">${geloest?weiterText:(sp.lesen?'Prüfen':'Siegel öffnen')}</button></div>`;
+  h+=`</div><div class="meldung">${geloest&&sp.lesen?'<b>'+TX.allesRichtig+'</b>':''}</div><button class="knopf pruefen${geloest&&sp.lesen?' weiter':''}">${geloest?weiterText:(sp.lesen?TX.pruefen:'Siegel öffnen')}</button></div>`;
   el.innerHTML=h;
   const vb=el.querySelector('.vor'); if(vb) vb.onclick=()=>{ sprich(sp.aufgaben.filter((a,ai)=>!fertig.has(ai)).map(a=>a.frage+' '+(a.aussagen?a.aussagen.map(s=>s.satz).join(' '):'')+(a.optionen?a.optionen.join(' '):'')).join(' ')); };
   let aktiv=null;
@@ -27951,7 +27975,7 @@ function bauSiegel(el, sp){
     const bw=el.querySelector(`.aufgabe[data-ai="${aktiv}"] .bildwahl`); if(bw) bw.textContent='Du hast getippt: '+teilName(t); };
   el.querySelector('.pruefen').onclick=()=>{ if(offen[idx]){ if(sp.lesen) blaettern(1); return; } pruefen(el, sp, zustand); };
 }
-function weiterZu(idx){ const n=SP.slice(idx+1).find(s=>s.typ==='lesen'); return n ? `Weiter zu Seite ${n.seite}` : 'Weiter zum Ende'; }
+function weiterZu(idx){ const n=SP.slice(idx+1).find(s=>s.typ==='lesen'); return n ? TX.weiterSeite(n.seite) : TX.weiterEnde; }
 function sortieren(box){
   let gewaehlt=null;
   const waehle=c=>{ box.querySelectorAll('.chip').forEach(x=>x.classList.toggle('an',x===c)); gewaehlt=c; };
@@ -28003,19 +28027,19 @@ function pruefen(el, sp, zustand){
   });
   const m=el.querySelector('.meldung'), k=el.querySelector('.pruefen');
   const wackel=()=>{ k.classList.remove('wackeln'); void k.offsetWidth; k.classList.add('wackeln'); };
-  if(fehlt){ m.innerHTML='Beantworte zuerst alle Fragen.'; wackel(); return; }
+  if(fehlt){ m.innerHTML=TX.zuerst; wackel(); return; }
   neu.forEach(ai=>{ fertig.add(ai); const b=el.querySelector(`.aufgabe[data-ai="${ai}"]`); if(b) b.classList.add('geschafft'); });
   if(falsch.length){ TON.falsch();
-    m.innerHTML='<b>'+(neu.length?'Einiges stimmt schon. ':'')+'Das stimmt noch nicht.</b>'+tipps.map(t=>`<div class="tipp">${esc(t)}</div>`).join('');
+    m.innerHTML='<b>'+(neu.length?TX.einiges:'')+TX.nochNicht+'</b>'+tipps.map(t=>`<div class="tipp">${esc(t)}</div>`).join('');
     if(sp.lesen){ const li=SP.indexOf(sp.lesen); STELLEN[li]=stellen;
-      m.innerHTML+='<div>Lies die Seite noch einmal. Die wichtigen Stellen sind blau markiert.</div><button class="knopf nochmal">Seite noch einmal lesen</button>';
+      m.innerHTML+='<div>'+TX.blau+'</div><button class="knopf nochmal">'+TX.nochmalLesen+'</button>';
       k.style.display='none'; m.querySelector('.nochmal').onclick=()=>{ const r=li-pos; if(r<0) blaettern(r); };
       setTimeout(()=>{ const f=el.querySelector('.fragen'); if(f) f.scrollTop=f.scrollHeight; },30); }
     else wackel();
     return; }
   offen[idx]=true; if(sp.lesen) STELLEN[SP.indexOf(sp.lesen)]=null; BILDTIPP=null;
   TON.richtig();
-  if(sp.lesen){ const tb=R_.querySelector('.tippbanner'); if(tb) tb.remove(); m.innerHTML='<b>Alles richtig! Super gelesen.</b>'; k.textContent=weiterZu(idx); k.classList.add('weiter'); k.classList.remove('wackeln'); void k.offsetWidth; k.classList.add('wackeln'); navZeigen(); if(!sp.buehne) bauRechts(R_, sp); return; }
+  if(sp.lesen){ const tb=R_.querySelector('.tippbanner'); if(tb) tb.remove(); m.innerHTML='<b>'+TX.allesRichtig+'</b>'; k.textContent=weiterZu(idx); k.classList.add('weiter'); k.classList.remove('wackeln'); void k.offsetWidth; k.classList.add('wackeln'); navZeigen(); if(!sp.buehne) bauRechts(R_, sp); return; }
   m.innerHTML='<b>Richtig! Das Siegel bricht auf.</b>'; k.textContent='Siegel ist offen';
   setTimeout(()=>{ TON.siegel(); siegelBrechen(R_); }, 500);
   setTimeout(()=>{ navZeigen(); blaettern(1); }, 1900);
@@ -28030,7 +28054,7 @@ function navZeigen(){
 }
 function blaettern(r){
   const neu=pos+r; if(dreht || neu<0 || neu>=SP.length) return;
-  stumm(); BILDTIPP=null; dreht=true; navZeigen(); TON.blaettern();
+  stumm(); zeigDe=false; BILDTIPP=null; dreht=true; navZeigen(); TON.blaettern();
   const blatt=document.createElement('div'); blatt.className='blatt'+(r<0?' rueck':'');
   const vorne=document.createElement('div'), hinten=document.createElement('div');
   if(r>0){
@@ -28054,7 +28078,7 @@ function blaettern(r){
 $('#weiter').onclick=()=>blaettern(1);
 $('#zurueck').onclick=()=>blaettern(-1);
 $('#oeffnen').onclick=()=>{ ac(); blaettern(1); };
-document.title=C.titel;
+document.title=C.titel; $('#oeffnen').textContent=TX.oeffnen; if(RTL) document.documentElement.lang=sprache;
 bauLinks(L_, SP[0]); bauRechts(R_, SP[0]); navZeigen();
 window.__klappbuch={ SP, gehe(n){ pos=n; bauLinks(L_,SP[n]); bauRechts(R_,SP[n]); R_.classList.add('auf'); navZeigen(); }, offen };
 /* Prüfhilfe: Datei.html?seite=3 schlägt gleich die 3. Lese-Seite auf (für Bildschirmfotos beim Bauen neuer Bühnen) */
