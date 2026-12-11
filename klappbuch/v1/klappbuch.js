@@ -9,6 +9,8 @@ const mischen = a => { const b=[...a]; for(let i=b.length-1;i>0;i--){ const j=Ma
 const klemm = (v,a,b) => Math.max(a,Math.min(b,v));
 const mix = (a,b,t) => { const h=(c,i)=>parseInt(c.slice(1+i*2,3+i*2),16); let s='#'; for(let i=0;i<3;i++){ s+=Math.round(h(a,i)+(h(b,i)-h(a,i))*t).toString(16).padStart(2,'0'); } return s; };
 let silben = !!C.silbenschrift;
+/* Schriftgröße des Lesetexts: 3 Stufen, gemerkt für alle Bücher auf diesem Gerät */
+const SCHRIFT=[27,32,38]; let schrift=0; try{ schrift=(+(localStorage.getItem('klappbuch-schrift')||0)||0)%3; }catch(e){}
 
 /* ---------- Ablauf: Deckel, Doppelseiten, Ende ---------- */
 const SP = [{typ:'deckel'}];
@@ -27846,8 +27848,8 @@ function bauLinks(el, sp){
   el.innerHTML=''; el.className='seite links';
   if(sp.typ==='deckel'){ el.classList.add('leer'); return; }
   if(sp.typ==='lesen'){
-    el.innerHTML=`<div class="text"><div class="kopf"><div class="titel">${esc(C.titel)}</div>${C.vorlesen!==false?'<button class="knopf vor" aria-label="Vorlesen">🔊</button>':''}<button class="knopf silb${silben?' an':''}">Silben</button></div>
-      <div class="lesetext">${wortHtml(sp.text)}</div><div class="fuss">Seite ${sp.seite}</div></div>`;
+    el.innerHTML=`<div class="text"><div class="kopf"><div class="titel">${esc(C.titel)}</div>${C.vorlesen!==false?'<button class="knopf vor" aria-label="Vorlesen">🔊</button>':''}<button class="knopf silb${silben?' an':''}">Silben</button><button class="knopf groesse${schrift?' an':''}" aria-label="Schriftgröße"><small>A</small>a${schrift===2?'+':''}</button></div>
+      <div class="lesetext" style="font-size:${SCHRIFT[schrift]}px">${wortHtml(sp.text)}</div><div class="fuss">Seite ${sp.seite}</div></div>`;
     const lt=el.querySelector('.lesetext'); lt.kbText=sp.text;
     const markiere=i=>{ lt.querySelectorAll('.wort').forEach(w=>w.classList.toggle('jetzt', i>=+w.dataset.a && i<+w.dataset.e)); };
     const vb=el.querySelector('.vor'), spi=SP.indexOf(sp), wg=WGEF[spi]||(WGEF[spi]=new Set());
@@ -27859,6 +27861,7 @@ function bauLinks(el, sp){
     lt.querySelectorAll('.wort').forEach(w=>w.onclick=()=>{ if(w.dataset.wl!==undefined){ markiere(wl[+w.dataset.wl].a); wortTipp(+w.dataset.wl); return; } const t=w.textContent; let s=t; while(s && '.,!?;:'.includes(s.slice(-1))) s=s.slice(0,-1); markiere(+w.dataset.a); sprich(s,null,()=>markiere(-1)); });
     lesefinger(lt);
     el.querySelector('.silb').onclick=()=>{ silben=!silben; bauLinks(el,sp); };
+    el.querySelector('.groesse').onclick=()=>{ const anteil=lt.scrollHeight>lt.clientHeight ? lt.scrollTop/(lt.scrollHeight-lt.clientHeight) : 0; schrift=(schrift+1)%3; try{ localStorage.setItem('klappbuch-schrift',''+schrift); }catch(e){} bauLinks(el,sp); const n=el.querySelector('.lesetext'); if(n) n.scrollTop=anteil*(n.scrollHeight-n.clientHeight); };
     const st=STELLEN[SP.indexOf(sp)]; let erste=null;
     (st||[]).forEach(t=>{ const a=sp.text.indexOf(t); if(a<0) return; lt.querySelectorAll('.wort').forEach(w=>{ if(+w.dataset.a<a+t.length && +w.dataset.e>a){ w.classList.add('stelle'); if(!erste) erste=w; } }); });
     if(erste) setTimeout(()=>{ lt.scrollTop=Math.max(0, erste.offsetTop-lt.clientHeight/3); },60);
