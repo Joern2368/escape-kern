@@ -771,6 +771,23 @@ function staendeHtml(){
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) speichere(); });
 window.addEventListener('pagehide',speichere);
 
+/* Vorschaubild für die App HTML-Klick (feste Absprache, Name nicht ändern, 11.12.2026): window.htmlKlickVorschau() zeichnet den ersten Raum
+   (Mitte der Welt, etwas über dem Boden, damit die Tür oben ganz drauf ist, mit Tür und Gegenständen, ohne Figur und ohne Glitzern) mit einem Band und dem Spielnamen, als { bild (JPEG 1000 x 600), titel, art, kategorie } */
+window.htmlKlickVorschau = () => new Promise(fertig => { try{
+  const def=raumDef(0), rl=liste(0), w=welt(), cam={ x:Math.max(0,(w.w-1000)/2), y:Math.max(0,(w.h-600)*.45) }, bel=belegung(0); let wand='', tief=[];
+  bel.alle.forEach(o=>{ const u=objUrsprung(o), tr=`translate(${o.x} ${u.y})${u.s!==1?` scale(${u.s.toFixed(3)})`:''}`, h=`<g transform="${tr}">${o.zeichne()}</g>`; if(o.wand || o.boden===undefined) wand+=h; else tief.push({ z:o.boden, h }); });
+  tief.sort((a,b)=>a.z-b.z);
+  const defs=[...document.querySelectorAll('symbol,linearGradient,radialGradient,filter,pattern,clipPath,mask,marker')].filter(e=>!e.closest('.szene')).map(e=>e.outerHTML).join('');
+  const L=def.licht, ton=L&&L.ton?`<rect width="1000" height="600" fill="${L.ton}" opacity="${L.a||.15}"/>`:'';
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="600" viewBox="0 0 1000 600"><defs>${defs}</defs><rect width="1000" height="600" fill="#000"/><g transform="translate(${-cam.x} ${-cam.y})">${def.hintergrund()}<g>${SZ.ambiente?SZ.ambiente(0):''}</g>${SZ.tuer(rl.length,false,def)}${wand}${tief.map(t=>t.h).join('')}</g>${ton}<g transform="translate(${(-cam.x*1.3).toFixed(1)} 0)">${SZ.vordergrund?SZ.vordergrund(0):''}</g>${SZ.vignette||''}</svg>`;
+  const bild=new Image(); bild.onload=()=>{ try{ const c=document.createElement('canvas'); c.width=1000; c.height=600; const g=c.getContext('2d'); g.drawImage(bild,0,0,1000,600);
+      const t=String(C.spielname||SZNAME||''); let px=52; const f=p=>`700 ${p}px Andika,'Trebuchet MS',Arial,sans-serif`; g.font=f(px); while(px>24 && g.measureText(t).width>920){ px-=2; g.font=f(px); }
+      const bh=px*1.9; g.fillStyle='rgba(20,30,50,.66)'; g.fillRect(0,600-bh,1000,bh); g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,500,600-bh/2+2);
+      fertig({ bild:c.toDataURL('image/jpeg',.86), titel:t, art:'escape', kategorie:'lernspiel' }); }catch(e){ fertig(null); } };
+  bild.onerror=()=>fertig(null);
+  bild.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}catch(e){ fertig(null); } });
+
 /* ===================================================================
    3D-RAUMANSICHT für den Escape Room.
    Wird beim Bauen ans Ende der Escape-Engine gesetzt (im selben Block).
@@ -1232,6 +1249,23 @@ function tuerAuf(){
 }
 /* Prüfhilfe: ?pruefung an die Adresse hängen */
 if(location.search.indexOf('pruefung')>=0) window.__d3={ D3, st, urkunde, ende, finale3d, zeigeRaum, sprung:n=>{ schliesse(); st.raum=n; st.geloest=new Set(); D3.raum=-1; zeigeRaum(false); }, tuerAuf, schliesse, kameraSetzen, steinNehmen, tippObjekt, zurTuer, frei, suchePfad, liste, belegung };
+
+/* Vorschaubild für die App HTML-Klick (feste Absprache, Name nicht ändern, 11.12.2026): ersetzt die 2D-Fassung aus der Engine.
+   Baut den ersten Raum, stellt die Figur an den Start und fotografiert ihn mit der Spielkamera (etwas weiter weg), dazu ein Band mit dem Spielnamen.
+   Wird nur von HTML-Klick beim unsichtbaren Laden aufgerufen; beim Spielen baut zeigeRaum den Raum ohnehin selbst. */
+function vorschau3d(){ return new Promise(fertig => { try{
+  if(!starte3d()){ fertig(null); return; }
+  const W=1000, H=600, r=D3.renderer, pr=r.getPixelRatio();
+  baueRaum(st.raum||0); D3.blickZ=null; D3.figur.position.set(D3.start[0],0,D3.start[1]); D3.figur.rotation.y=Math.PI;
+  D3.zoom=1.3; D3.camera.aspect=W/H; D3.camera.fov=50; D3.camera.updateProjectionMatrix(); kameraSetzen(1); kameraSetzen(1);
+  r.setPixelRatio(1); r.setSize(W,H,false); r.render(D3.scene,D3.camera);
+  const c=document.createElement('canvas'); c.width=W; c.height=H; const g=c.getContext('2d'); g.drawImage(r.domElement,0,0,W,H);
+  r.setPixelRatio(pr); D3.gross=''; D3.zoom=1;
+  const t=String(C.spielname||SZNAME||''); let px=52; const f=p=>'700 '+p+'px Andika,Trebuchet MS,Arial,sans-serif'; g.font=f(px); while(px>24 && g.measureText(t).width>920){ px-=2; g.font=f(px); }
+  const bh=px*1.9; g.fillStyle='rgba(20,30,50,.66)'; g.fillRect(0,H-bh,W,bh); g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,W/2,H-bh/2+2);
+  fertig({ bild:c.toDataURL('image/jpeg',.86), titel:t, art:'escape3d', kategorie:'lernspiel' });
+}catch(e){ fertig(null); } }); }
+window.htmlKlickVorschau = vorschau3d;
 
 /* ===================================================================
    RÄTSEL ZUM ANFASSEN (Nahansicht am 3D-Rätseltisch).

@@ -703,5 +703,19 @@ return`<div class="namelabel">Gespeicherte Spiele:</div><div class="staende">${n
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)speichere();});
 window.addEventListener('pagehide',speichere);
+window.htmlKlickVorschau=()=>new Promise(fertig=>{try{
+const def=raumDef(0),rl=liste(0),w=welt(),cam={x:Math.max(0,(w.w-1000)/2),y:Math.max(0,(w.h-600)*.45)},bel=belegung(0);let wand='',tief=[];
+bel.alle.forEach(o=>{const u=objUrsprung(o),tr=`translate(${o.x} ${u.y})${u.s!==1?` scale(${u.s.toFixed(3)})`:''}`,h=`<g transform="${tr}">${o.zeichne()}</g>`;if(o.wand||o.boden===undefined)wand+=h;else tief.push({z:o.boden,h});});
+tief.sort((a,b)=>a.z-b.z);
+const defs=[...document.querySelectorAll('symbol,linearGradient,radialGradient,filter,pattern,clipPath,mask,marker')].filter(e=>!e.closest('.szene')).map(e=>e.outerHTML).join('');
+const L=def.licht,ton=L&&L.ton?`<rect width="1000" height="600" fill="${L.ton}" opacity="${L.a||.15}"/>`:'';
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="600" viewBox="0 0 1000 600"><defs>${defs}</defs><rect width="1000" height="600" fill="#000"/><g transform="translate(${-cam.x} ${-cam.y})">${def.hintergrund()}<g>${SZ.ambiente?SZ.ambiente(0):''}</g>${SZ.tuer(rl.length,false,def)}${wand}${tief.map(t=>t.h).join('')}</g>${ton}<g transform="translate(${(-cam.x*1.3).toFixed(1)} 0)">${SZ.vordergrund?SZ.vordergrund(0):''}</g>${SZ.vignette||''}</svg>`;
+const bild=new Image();bild.onload=()=>{try{const c=document.createElement('canvas');c.width=1000;c.height=600;const g=c.getContext('2d');g.drawImage(bild,0,0,1000,600);
+const t=String(C.spielname||SZNAME||'');let px=52;const f=p=>`700 ${p}px Andika,'Trebuchet MS',Arial,sans-serif`;g.font=f(px);while(px>24&&g.measureText(t).width>920){px-=2;g.font=f(px);}
+const bh=px*1.9;g.fillStyle='rgba(20,30,50,.66)';g.fillRect(0,600-bh,1000,bh);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,500,600-bh/2+2);
+fertig({bild:c.toDataURL('image/jpeg',.86),titel:t,art:'escape',kategorie:'lernspiel'});}catch(e){fertig(null);}};
+bild.onerror=()=>fertig(null);
+bild.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}catch(e){fertig(null);}});
 start();
 })();
