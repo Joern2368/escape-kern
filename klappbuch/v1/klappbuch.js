@@ -8382,8 +8382,30 @@ function popDeckel(rahmen, sz, cfg){ popStart().then(() => { if(!rahmen.isConnec
   r.setSize(640, 640, false); r.render(z.szene, z.kamera); const bild = r.domElement.toDataURL('image/jpeg', .85); if(alt.x > 2) r.setSize(alt.x, alt.y, false);
   rahmen.innerHTML = '<img alt="" src="' + bild + '" style="width:100%;height:100%;object-fit:cover;display:block">'; }); }
 
+/* Vorschaubild für die App HTML-Klick (feste Absprache, Name nicht ändern, 11.12.): window.htmlKlickVorschau() liefert ein Buchcover im Hochformat 600 x 800
+   (grüner Deckel, Titel, rundes Bild der ersten Seite) als { bild, titel, art, kategorie }. Die App ruft das beim Import in einer unsichtbaren Ansicht auf. */
+function popVorschau(){ if(POP.vorschau) return POP.vorschau;
+  POP.vorschau = (async () => { await popStart(); try{ if(document.fonts && document.fonts.ready) await document.fonts.ready; }catch(e){}
+    const W = 600, H = 800, c = popLein(W, H), g = c.getContext('2d'), schrift = "'Grundschrift','Andika','Trebuchet MS',Arial,sans-serif";
+    const v = g.createLinearGradient(0, 0, W, 0); v.addColorStop(0, '#1d4a28'); v.addColorStop(.06, '#2f6b3a'); v.addColorStop(1, '#2a6034'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, 14, H);
+    const zeilen = (t, px, breite, max) => { g.font = '700 ' + px + 'px ' + schrift; const w = String(t || '').split(' '), z = []; let l = '';
+      w.forEach(x => { const n = l ? l + ' ' + x : x; if(g.measureText(n).width > breite && l){ z.push(l); l = x; } else l = n; }); if(l) z.push(l); return z.length > max ? null : z; };
+    let px = 64, z = null; while(px > 30 && !(z = zeilen(C.titel, px, W - 90, 3))) px -= 4; if(!z) z = zeilen(C.titel, 30, W - 90, 9) || [String(C.titel || '')];
+    g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = '#ffe9a8'; g.font = '700 ' + px + 'px ' + schrift; let y = 46; z.forEach(l => { g.fillText(l, W / 2, y); y += px * 1.15; });
+    if(C.untertitel){ g.font = '400 26px ' + schrift; g.fillStyle = '#f4e3b0'; g.fillText(String(C.untertitel).slice(0, 44), W / 2, y + 6); y += 40; }
+    const rest = H - y - 40, d = Math.min(W - 110, rest), mx = W / 2, my = y + 20 + rest / 2;
+    const erste = SP.find(s => s.buehne);
+    if(erste){ const sz = erste.szene; let s = POP.szenen[sz]; if(!s){ if(!DREI[sz]) DREI[sz] = popSzene(sz, erste.buehne); s = DREI[sz].bauen(); POP.szenen[sz] = s; }
+      const U = popUebersicht(s, 1), r = POP.R, alt = r.getSize(new POP.T.Vector2()), kp = s.kamera.position.clone(), ka = s.kamera.aspect; s.kamera.aspect = 1; s.kamera.updateProjectionMatrix(); s.kamera.position.copy(U.pos); s.kamera.lookAt(U.ziel); if(s.tag) s.tag(1);
+      r.setSize(640, 640, false); r.render(s.szene, s.kamera); g.save(); g.beginPath(); g.arc(mx, my, d / 2, 0, Math.PI * 2); g.clip(); g.drawImage(r.domElement, mx - d / 2, my - d / 2, d, d); g.restore();
+      if(alt.x > 2) r.setSize(alt.x, alt.y, false); s.kamera.aspect = ka; s.kamera.updateProjectionMatrix(); s.kamera.position.copy(kp); }
+    g.lineWidth = 12; g.strokeStyle = '#e8c766'; g.beginPath(); g.arc(mx, my, d / 2, 0, Math.PI * 2); g.stroke(); g.lineWidth = 5; g.strokeStyle = '#1d4a28'; g.beginPath(); g.arc(mx, my, d / 2 - 8, 0, Math.PI * 2); g.stroke();
+    return { bild: c.toDataURL('image/jpeg', .86), titel: String(C.titel || ''), art: 'klappbuch', kategorie: 'buch' }; })();
+  POP.vorschau.catch(() => { POP.vorschau = null; });
+  return POP.vorschau; }
 /* Pop-up ersetzt die 3D-Bilder, alles andere (Text, Fragen, Sterne) bleibt */
-if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; buehneFunde = popFunde; buehneVorn = () => ''; dreiSeite = popSeite; deckelDrei = popDeckel; }
+if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; buehneFunde = popFunde; buehneVorn = () => ''; dreiSeite = popSeite; deckelDrei = popDeckel; window.htmlKlickVorschau = popVorschau; }
 
 /* Papier-Teile: Alltag 6 (Fahrzeuge der Stadt, Mülltonnen, Bad und Arzt, Musik, Schule, Spiel; Rollen Zahnarzt, Sanitäter, Hausmeister, Post, Bademeister) */
 (function(){
