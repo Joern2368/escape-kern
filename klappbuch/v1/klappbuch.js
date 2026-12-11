@@ -27825,14 +27825,20 @@ function satzZeigen(begriffe, nr){ const lt = L_.querySelector('.lesetext'), tex
   if(erste && (erste.offsetTop < lt.scrollTop || erste.offsetTop > lt.scrollTop + lt.clientHeight - 40)) lt.scrollTop = Math.max(0, erste.offsetTop - lt.clientHeight / 3);
   clearTimeout(satzZeigen.uhr); satzZeigen.uhr = setTimeout(() => lt.querySelectorAll('.wort.antipp').forEach(w => w.classList.remove('antipp')), 4000);
   return true; }
-/* Lesefinger: Kind fährt mit dem Finger (oder gedrückter Maus) über den Text, das berührte Wort wird markiert; nach dem Loslassen verschwindet die Markierung kurz danach */
-function lesefinger(lt){ let an=false, zuletzt=null, aus=0;
+/* Lesefinger: Kind faehrt mit dem Finger (oder gedrueckter Maus) ueber den Text, das beruehrte Wort wird markiert; nach dem Loslassen verschwindet die Markierung kurz danach. Am iPad ueber Touch-Ereignisse mit eigenem Rollen: faehrt der Finger am Anfang deutlich senkrecht, rollt der Text, sonst wandert die Markierung (das iPad bricht Zeiger-Ereignisse beim kleinsten Rollen ab) */
+function lesefinger(lt){ let an=false, zuletzt=null, aus=0, x0=0, y0=0, st=0, art='';
   const setze=w=>{ if(w===zuletzt) return; if(zuletzt) zuletzt.classList.remove('finger'); zuletzt=w; if(w) w.classList.add('finger'); };
-  const unter=e=>{ const x=document.elementFromPoint(e.clientX,e.clientY); const w=x && x.closest ? x.closest('.wort') : null; return w && lt.contains(w) ? w : null; };
-  lt.addEventListener('pointerdown',e=>{ an=true; clearTimeout(aus); setze(unter(e)); });
-  lt.addEventListener('pointermove',e=>{ if(!an) return; const w=unter(e); if(w) setze(w); });
+  const unter=(cx,cy)=>{ const x=document.elementFromPoint(cx,cy); const w=x && x.closest ? x.closest('.wort') : null; return w && lt.contains(w) ? w : null; };
   const ende=()=>{ if(!an) return; an=false; clearTimeout(aus); aus=setTimeout(()=>setze(null),900); };
-  ['pointerup','pointercancel','pointerleave'].forEach(n=>lt.addEventListener(n,ende)); }
+  lt.addEventListener('touchstart',e=>{ if(e.touches.length>1){ ende(); return; } const t=e.touches[0]; an=true; art=''; x0=t.clientX; y0=t.clientY; st=lt.scrollTop; clearTimeout(aus); setze(unter(x0,y0)); },{passive:true});
+  lt.addEventListener('touchmove',e=>{ if(!an) return; const t=e.touches[0], dx=t.clientX-x0, dy=t.clientY-y0;
+    if(e.cancelable) e.preventDefault();
+    if(!art){ if(Math.abs(dx)+Math.abs(dy)<10) return; art=(Math.abs(dy)>Math.abs(dx)*2 && lt.scrollHeight>lt.clientHeight+2) ? 'rollen' : 'finger'; if(art==='rollen') setze(null); }
+    if(art==='rollen') lt.scrollTop=st-dy; else { const w=unter(t.clientX,t.clientY); if(w) setze(w); } },{passive:false});
+  lt.addEventListener('touchend',ende); lt.addEventListener('touchcancel',ende);
+  lt.addEventListener('pointerdown',e=>{ if(e.pointerType==='touch') return; an=true; clearTimeout(aus); setze(unter(e.clientX,e.clientY)); });
+  lt.addEventListener('pointermove',e=>{ if(!an || e.pointerType==='touch') return; const w=unter(e.clientX,e.clientY); if(w) setze(w); });
+  ['pointerup','pointercancel','pointerleave'].forEach(n=>lt.addEventListener(n,e=>{ if(e.pointerType!=='touch') ende(); })); }
 function wortHtml(text){ let out='', i=0; text.split(' ').forEach((w,k)=>{ if(k) { out+=' '; i++; } out+=`<span class="wort" data-a="${i}" data-e="${i+w.length}">${silben?silbenHtml(w):esc(w)}</span>`; i+=w.length; }); return out; }
 function bauLinks(el, sp){
   el.innerHTML=''; el.className='seite links';
