@@ -736,4 +736,17 @@ function start(){document.title=CONFIG.spielname;$('#titel').textContent=CONFIG.
     alle.forEach(s=>{const bt=el('button','chip','▶ '+s.name+' ('+zaehle(s.karten||{})+' Karten, '+zaehle(s.geloest||{})+' von '+N+' Rätseln'+(SAMMELN?', '+steinZahl(s)+' von '+STEINE.length+' Edelsteinen':'')+')');bt.onclick=()=>losGehts(s.name,AVATARE[s.jacke]?s.jacke:0,s);ls.appendChild(bt)});k.appendChild(ls)}
   l.appendChild(b);k.appendChild(l);$('#maske').onclick=null}
 addEventListener('resize',()=>{gkLayout();if(gkAuf)gkPassen();renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();kgroesse()});
+/* Vorschaubild fuer die App HTML-Klick (feste Absprache, Name nicht aendern, 11.12.2026): window.htmlKlickVorschau() liefert einen Blick schraeg von oben ueber die ganze Welt, vom Eingang her,
+   mit einem Band und dem Spielnamen unten, als { bild (JPEG, 800 x 600), titel, art, kategorie }. Eigene Kamera, Nebel kurz weiter weg; danach ist alles wie vorher. */
+window.htmlKlickVorschau=function(){return new Promise(fertig=>{const W=800,H=600,cx0=(GRENZE.x0+GRENZE.x1)/2,cz0=(GRENZE.z0+GRENZE.z1)/2,L=Math.max(GRENZE.x1-GRENZE.x0,GRENZE.z1-GRENZE.z0);
+  let dx=cx0-START.x,dz=cz0-START.z;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;if(dl<5){dx=0;dz=-1}
+  const kam=new THREE.PerspectiveCamera(45,W/H,1,3000);kam.position.set(START.x-dx*L*.06,L*.2,START.z-dz*L*.06);kam.lookAt(START.x+dx*L*.32,0,START.z+dz*L*.32);
+  const nb=scene.fog?[scene.fog.near,scene.fog.far]:null,pr=renderer.getPixelRatio();
+  requestAnimationFrame(()=>{let bild=null;try{if(nb){scene.fog.near=L*.7;scene.fog.far=L*2.2}renderer.setPixelRatio(1);renderer.setSize(W,H,false);renderer.render(scene,kam);
+    const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(renderer.domElement,0,0,W,H);
+    const t=String(CONFIG.spielname||'');let px=44;g.font='700 '+px+'px Andika,Trebuchet MS,Arial,sans-serif';while(px>22&&g.measureText(t).width>W-60){px-=2;g.font='700 '+px+'px Andika,Trebuchet MS,Arial,sans-serif'}
+    const bh=px*1.9;g.fillStyle='rgba(20,40,60,.62)';g.fillRect(0,H-bh,W,bh);g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,W/2,H-bh/2+2);
+    bild=c.toDataURL('image/jpeg',.86)}catch(e){}
+    if(nb){scene.fog.near=nb[0];scene.fog.far=nb[1]}renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);
+    fertig(bild?{bild:bild,titel:String(CONFIG.spielname||''),art:'welt3d',kategorie:'lernspiel'}:null)})})};
 kgroesse();hud();camera.position.set(START.x,9,START.z+14);start();schleife();
