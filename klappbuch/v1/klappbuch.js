@@ -13049,6 +13049,363 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
         () => { R.position.y = y0; L.visible = false; B.visible = false; B.scale.setScalar(1); }, w); } };
 })();
 
+/* Papier-Teile: Sachunterricht
+   Entwicklung: samen, keimling, jungpflanze, kokon (Schmetterlingspuppe), jungfrosch
+   Pflanzen: tulpe, loewenzahn (mit Pusteblume), erdbeerpflanze, kartoffelpflanze, bohnenpflanze, eichel
+   Sachdinge: batterie, gluehbirne, schalter, magnet, regenmesser, wetterhahn
+   Jedes Teil ist eine Gruppe aus wenigen Karten (Grundkarte plus bewegliche Teile mit Drehpunkt).
+   Alle Teile werden in den Koordinaten der ganzen Leinwand gemalt (Pixel). */
+(function(){
+  const PI = Math.PI, ZF = '#2a1c14';
+  /* ---------- Malhilfen ---------- */
+  const AUGE = (g, x, y, r) => { PM.kr(g, x, y, r, '#ffffff'); PM.kr(g, x + r * .22, y + r * .08, r * .62, ZF); PM.kr(g, x + r * .4, y - r * .16, r * .24, '#ffffff'); };
+  const berg = p => Math.sin(p * PI);
+  const glatt = q => q * q * (3 - 2 * q);
+  /* auf - halten - zu: 0..1..0 */
+  const aufZu = (p, a, b) => p < a ? glatt(p / a) : p > b ? glatt((1 - p) / (1 - b)) : 1;
+  const IN = (g, form, mal) => { g.save(); g.beginPath(); form(); g.clip(); mal(); g.restore(); };
+  function leuchten(k){ k.traverse(m => { if(m.material && m.material.map){ m.material.emissive = new POP.T.Color(0xffffff); m.material.emissiveMap = m.material.map; m.material.emissiveIntensity = .9; } }); return k; }
+  /* Erdhügel: halbe Ellipse mit Krümeln */
+  function huegel(g, x, y, rx, ry, f){ const F = f || '#8a5a32';
+    g.fillStyle = F; g.beginPath(); g.ellipse(x, y, rx, ry, 0, PI, PI * 2); g.closePath(); g.fill();
+    IN(g, () => g.ellipse(x, y, rx, ry, 0, PI, PI * 2), () => { PM.el(g, x - rx * .3, y - ry * .7, rx * .45, ry * .25, popHeller(F, .18), -.15); PM.el(g, x + rx * .5, y - ry * .1, rx * .4, ry * .6, popDunkler(F, .2));
+      for(let i = 0; i < 14; i++) PM.kr(g, x - rx * .8 + (i * 37) % (rx * 1.6), y - ry * .15 - (i * 23) % (ry * .7), 3 + i % 3, i % 2 ? popDunkler(F, .3) : popHeller(F, .25)); }); }
+  function blatt(g, x, y, l, w, f){ PM.el(g, x + Math.cos(w) * l * .5, y + Math.sin(w) * l * .5, l * .55, l * .26, f || '#4f9a3e', w); PM.li(g, [[x + Math.cos(w) * l * .12, y + Math.sin(w) * l * .12], [x + Math.cos(w) * l * .9, y + Math.sin(w) * l * .9]], 'rgba(30,70,20,.45)', 3); }
+  function halme(g, x, y, n, f){ for(let i = 0; i < n; i++){ const d = (i - (n - 1) / 2) * 7; PM.li(g, [[x + d, y], [x + d * 1.8, y - 18 - (i % 2) * 8]], f || '#5aa850', 5); } }
+
+  /* ---------- Baukasten: Gruppe aus Karten mit Drehpunkten ----------
+     A = { h: Höhe in m, W, H: Leinwand des ganzen Teils, heben: m, teile: [{ name, box: [x, y, b, h], dreh: [x, y], z, an, versteckt, licht, rand, mal(g, t) }] } */
+  function bau(t, A){ const T = POP.T, f = t.groesse || 1, W = A.W, H = A.H, s = A.h * f / H, heb = (A.heben || 0) * f;
+    const grp = new T.Group(); grp.rotation.order = 'YXZ';
+    const innen = new T.Group(); innen.position.y = heb; grp.add(innen);
+    const welt = (x, y) => [(x - W / 2) * s, (H - y) * s], K = {};
+    A.teile.forEach((p, i) => { const b = p.box || [0, 0, W, H], d = p.dreh || [b[0] + b[2] / 2, b[1] + b[3]];
+      const o = { mitte: true }; if(p.rand !== undefined) o.rand = p.rand; if(p.licht) o.ohneSchatten = true;
+      let k = popKarte(b[3] * s, b[2], b[3], g => { g.save(); g.translate(-b[0], -b[1]); p.mal(g, t); g.restore(); }, o);
+      if(p.licht) k = leuchten(k);
+      k.position.set((b[0] + b[2] / 2 - d[0]) * s, (d[1] - b[1] - b[3] / 2) * s, 0);
+      const piv = new T.Group(), pw = welt(d[0], d[1]), el = p.an ? K[p.an] : null; piv.add(k);
+      piv.userData.w = pw; piv.userData.zz = p.z || 0;
+      piv.position.set(pw[0] - (el ? el.userData.w[0] : 0), pw[1] - (el ? el.userData.w[1] : 0), (p.z || 0) - (el ? el.userData.zz : 0));
+      piv.userData.p0 = piv.position.clone(); if(p.versteckt) piv.visible = false;
+      (el || innen).add(piv); K[p.name || ('k' + i)] = piv; });
+    grp.userData.h = A.h * f + heb; grp.userData.b = W * s; grp.userData.k = K; grp.userData.innen = innen; grp.userData.heb = heb; grp.userData.s = s;
+    if(A.start) A.start(K);
+    return grp; }
+  /* Bewegung: fn(p, K, innen, heb, s) setzt alles absolut; fn(0) ist die Ruhelage */
+  const lauf = (z, e, w, dauer, fn) => { const o = e.o, K = o.userData.k || {}, I = o.userData.innen, hb = o.userData.heb || 0, s = o.userData.s || .01; if(!I) return POP_AKTION.ding(z, e, w);
+    const j = performance.now(); if((o.userData.bis || 0) > j) return; o.userData.bis = j + (w || 0) + dauer;
+    const f = p => fn(p, K, I, hb, s); popTween(z, dauer, f, () => f(0), w); };
+  /* Teil um Pixel verschieben (relativ zur Ruhelage) */
+  const rueck = (k, dx, dy, s) => { k.position.x = k.userData.p0.x + dx * s; k.position.y = k.userData.p0.y - dy * s; };
+  const DING = (bauen, extra) => Object.assign({ art: 'ding', bauen }, extra);
+
+  /* =================== ENTWICKLUNGSSTUFEN =================== */
+
+  /* Samenkorn: große Bohne und kleine Samen auf einem Erdhäufchen */
+  POP_TEILE.samen = DING(t => bau(t, { h: .3, W: 300, H: 170, teile: [
+      { name: 'erde', mal: g => { PM.el(g, 150, 162, 140, 8, 'rgba(70,45,20,.35)'); huegel(g, 150, 162, 132, 62);
+        [[66, 132, .3], [96, 120, -.4], [214, 128, .5], [240, 140, -.2], [120, 146, .1]].forEach(a => { PM.el(g, a[0], a[1], 11, 6, '#3a3634', a[2]); PM.li(g, [[a[0] - 6 * Math.cos(a[2]), a[1] - 6 * Math.sin(a[2])], [a[0] + 6 * Math.cos(a[2]), a[1] + 6 * Math.sin(a[2])]], '#e8e4dc', 3); });
+        [[190, 146], [84, 150], [256, 156]].forEach(a => PM.el(g, a[0], a[1], 7, 5, '#e8c870')); } },
+      { name: 'bohne', dreh: [160, 118], box: [96, 58, 128, 66], z: .008, mal: g => {
+        g.fillStyle = '#ecd6a4'; g.beginPath(); g.moveTo(110, 90); g.bezierCurveTo(110, 56, 210, 56, 210, 90); g.bezierCurveTo(210, 120, 176, 116, 160, 106); g.bezierCurveTo(144, 116, 110, 120, 110, 90); g.fill();
+        IN(g, () => g.rect(96, 58, 128, 66), () => { PM.el(g, 186, 98, 26, 14, '#c8a874'); });
+        PM.el(g, 160, 100, 12, 5, '#8a6a42'); PM.el(g, 136, 76, 16, 7, 'rgba(255,255,255,.75)', -.2); } },
+      { name: 'keim', dreh: [178, 70], box: [160, 22, 54, 52], z: .012, versteckt: true, mal: g => {
+        PM.li(g, [[178, 70], [180, 52], [190, 40]], '#8ac850', 7); PM.el(g, 196, 34, 12, 7, '#6ab84a', -.5); PM.el(g, 184, 32, 10, 6, '#8ad060', .6); } } ] }),
+    { wort: ['Samen', 'Samenkorn', 'Samenkörner', 'Bohnenkorn', 'Saatgut', 'Korn'],
+      text: `Samenkorn: große weiße Bohne und kleine Samen auf einem Erdhäufchen (klein, gut sichtbar groß) (beim Antippen: die Bohne wackelt und ein kleiner grüner Keim schaut heraus)`,
+      tu: (z, e, w) => lauf(z, e, w, 2600, (p, K, I, hb, s) => { const q = aufZu(p, .35, .8);
+        K.bohne.rotation.z = Math.sin(p * PI * 10) * .08 * (1 - p); K.keim.visible = p > .25 && p < .95; K.keim.scale.setScalar(Math.max(.01, q)); }) });
+
+  /* Keimling mit zwei Keimblättern */
+  POP_TEILE.keimling = DING(t => bau(t, { h: .4, W: 240, H: 260, teile: [
+      { name: 'spross', dreh: [120, 222], box: [30, 30, 180, 200], mal: g => {
+        PM.li(g, [[120, 224], [114, 170], [122, 120], [120, 98]], '#a8d470', 12); PM.li(g, [[124, 220], [118, 160]], 'rgba(255,255,255,.35)', 4);
+        PM.el(g, 82, 88, 42, 22, '#5aa84a', -.3); PM.el(g, 158, 88, 42, 22, '#5aa84a', .3); PM.el(g, 78, 82, 26, 10, '#7cc85a', -.3); PM.el(g, 162, 82, 26, 10, '#7cc85a', .3);
+        PM.li(g, [[112, 96], [56, 80]], 'rgba(30,70,20,.4)', 3); PM.li(g, [[128, 96], [184, 80]], 'rgba(30,70,20,.4)', 3);
+        PM.el(g, 120, 82, 8, 15, '#9ad868'); PM.el(g, 62, 110, 16, 9, '#f2e6c4', .5); PM.el(g, 58, 106, 7, 3, 'rgba(255,255,255,.7)', .5); } },
+      { name: 'vorn', box: [0, 190, 240, 70], z: .012, mal: g => { huegel(g, 120, 256, 116, 50); halme(g, 26, 256, 3); halme(g, 214, 256, 3); } } ] }),
+    { wort: ['Keimling', 'Keim', 'Sprössling', 'Pflänzchen', 'Keimblätter'],
+      text: `Keimling: kleiner Spross mit zwei runden Keimblättern, der aus einem Erdhügel schaut (gut sichtbar groß) (beim Antippen: der Keimling reckt sich nach oben)`,
+      tu: (z, e, w) => lauf(z, e, w, 2200, (p, K) => { const q = aufZu(p, .35, .7); K.spross.scale.set(1 + .08 * q, 1 + .35 * q, 1); K.spross.rotation.z = Math.sin(p * PI * 6) * .06 * q; }) });
+
+  /* Jungpflanze mit ein paar Blättern */
+  POP_TEILE.jungpflanze = DING(t => bau(t, { h: .6, W: 300, H: 380, teile: [
+      { name: 'pflanze', dreh: [150, 340], box: [10, 10, 280, 336], mal: g => {
+        PM.li(g, [[150, 342], [146, 240], [152, 140], [150, 64]], '#5a9a3a', 12);
+        [[150, 290, 74, -2.7, '#4f9a3e'], [150, 270, 76, -.45, '#5aa848'], [148, 210, 66, -2.5, '#5aa848'], [150, 190, 66, -.6, '#4f9a3e'], [151, 136, 54, -2.4, '#4f9a3e'], [151, 120, 54, -.75, '#5aa848'], [150, 78, 38, -2.1, '#6ab84e'], [150, 74, 38, -1.05, '#6ab84e']]
+          .forEach(b => blatt(g, b[0], b[1], b[2], b[3], b[4]));
+        PM.el(g, 150, 54, 8, 14, '#8ad060'); } },
+      { name: 'vorn', box: [0, 300, 300, 80], z: .012, mal: g => { huegel(g, 150, 376, 140, 56); halme(g, 30, 376, 3); halme(g, 272, 376, 3); } } ] }),
+    { wort: ['Jungpflanze', 'Pflanze', 'Pflänzchen', 'Setzling'],
+      text: `Jungpflanze: kleine grüne Pflanze mit ein paar Blättern in einem Erdhügel (beim Antippen: die Pflanze wiegt sich und wächst ein Stück)`,
+      tu: (z, e, w) => lauf(z, e, w, 2400, (p, K) => { const q = aufZu(p, .35, .7); K.pflanze.scale.setScalar(1 + .15 * q); K.pflanze.rotation.z = Math.sin(p * PI * 4) * .08 * berg(p); }) });
+
+  /* Schmetterlingspuppe am Zweig */
+  POP_TEILE.kokon = DING(t => bau(t, { h: .5, W: 260, H: 400, teile: [
+      { name: 'zweig', mal: g => {
+        PM.el(g, 96, 394, 60, 8, 'rgba(70,45,20,.35)'); halme(g, 80, 396, 4); halme(g, 116, 396, 3);
+        PM.li(g, [[96, 396], [92, 260], [102, 140], [98, 60]], '#7a5230', 12); PM.li(g, [[100, 132], [160, 112], [236, 98]], '#7a5230', 10); PM.li(g, [[95, 250], [40, 210]], '#7a5230', 8);
+        PM.li(g, [[92, 380], [90, 270]], 'rgba(255,230,190,.35)', 4);
+        blatt(g, 236, 98, 44, -.6, '#5aa848'); blatt(g, 160, 112, 40, -1.9, '#4f9a3e'); blatt(g, 98, 62, 44, -1.9, '#5aa848'); blatt(g, 98, 66, 40, -.9, '#4f9a3e'); blatt(g, 40, 210, 40, -2.4, '#5aa848'); blatt(g, 92, 200, 36, -.5, '#4f9a3e');
+        PM.li(g, [[196, 104], [196, 124]], '#e8e0cc', 4); } },
+      { name: 'puppe', dreh: [196, 120], box: [156, 112, 80, 176], z: .008, mal: g => {
+        g.fillStyle = '#8cc060'; g.beginPath(); g.moveTo(196, 120); g.bezierCurveTo(234, 140, 236, 200, 220, 236); g.quadraticCurveTo(206, 270, 196, 284); g.quadraticCurveTo(186, 270, 172, 236); g.bezierCurveTo(156, 200, 158, 140, 196, 120); g.fill();
+        IN(g, () => { g.moveTo(196, 120); g.bezierCurveTo(234, 140, 236, 200, 220, 236); g.quadraticCurveTo(206, 270, 196, 284); g.quadraticCurveTo(186, 270, 172, 236); g.bezierCurveTo(156, 200, 158, 140, 196, 120); }, () => {
+          PM.el(g, 216, 200, 20, 80, '#6aa048'); PM.el(g, 180, 170, 8, 34, 'rgba(255,255,255,.35)');
+          [200, 222, 244, 262].forEach((y, i) => PM.bo(g, 196, y - 40, 40 - i * 6, PI * .2, PI * .8, '#5a8a3a', 4));
+          PM.li(g, [[164, 160], [228, 160]], '#3a3430', 5); [170, 186, 202, 218].forEach(x => PM.kr(g, x, 160, 3.5, '#f2c230')); });
+        [[178, 196], [214, 196], [196, 232]].forEach(a => PM.kr(g, a[0], a[1], 4, '#f2c230')); } } ] }),
+    { wort: ['Puppe', 'Schmetterlingspuppe', 'Kokon', 'Raupenpuppe'],
+      text: `Schmetterlingspuppe (Kokon): grüne Puppe mit goldenen Pünktchen, hängt an einem Zweig, 0,5 m (gut sichtbar groß; die Spielzeug-Puppe heißt puppe) (beim Antippen: die Puppe schaukelt und zappelt)`,
+      tu: (z, e, w) => lauf(z, e, w, 2400, (p, K) => { K.puppe.rotation.z = Math.sin(p * PI * 4) * .22 * (1 - p) + (p > .55 && p < .85 ? Math.sin(p * PI * 40) * .05 : 0); }) });
+
+  /* Junger Frosch, der noch einen Schwanz hat */
+  POP_TEILE.jungfrosch = { art: 'tier', wort: ['Jungfrosch', 'junger Frosch', 'Fröschlein', 'Frosch'], laut: 'Quak!',
+    text: `junger Frosch mit kleinem Schwanz (zwischen Kaulquappe und Frosch, gut sichtbar groß) (beim Antippen: der Frosch hüpft und wackelt mit dem Schwanz)`,
+    bauen: t => { const G = t.farbe || '#7aaa48', D = popDunkler(G, .25), Bl = '#dcecaa';
+      return bau(t, { h: .28, W: 280, H: 200, teile: [
+        { name: 'schwanz', dreh: [96, 150], box: [0, 110, 110, 60], mal: g => { g.fillStyle = D; g.beginPath(); g.moveTo(104, 128); g.quadraticCurveTo(40, 112, 4, 140); g.quadraticCurveTo(44, 160, 104, 170); g.closePath(); g.fill(); g.fillStyle = '#b8d890'; g.beginPath(); g.moveTo(100, 136); g.quadraticCurveTo(46, 124, 18, 141); g.quadraticCurveTo(48, 152, 100, 162); g.closePath(); g.fill(); } },
+        { name: 'koerper', z: .006, mal: g => {
+          PM.el(g, 104, 160, 46, 30, D, -.2); PM.el(g, 86, 190, 30, 9, D); PM.el(g, 148, 140, 70, 44, G, -.15); PM.el(g, 166, 158, 42, 24, Bl, -.1);
+          PM.li(g, [[196, 156], [212, 188]], G, 14); PM.el(g, 218, 190, 16, 7, G); PM.kr(g, 176, 94, 23, G); PM.kr(g, 214, 100, 21, G);
+          AUGE(g, 176, 92, 14); AUGE(g, 214, 98, 13);
+          PM.bo(g, 202, 116, 30, PI * .15, PI * .75, '#2a5a22', 4); PM.kr(g, 224, 126, 8, 'rgba(240,110,110,.5)');
+          for(let i = 0; i < 3; i++) PM.kr(g, 118 + i * 24, 124 - (i % 2) * 8, 5, D); } } ] }); },
+    tu: (z, e, w) => lauf(z, e, w, 1600, (p, K, I, hb) => { I.position.y = hb + Math.abs(Math.sin(p * PI * 2)) * .14 * (1 - p * .3); K.schwanz.rotation.z = Math.sin(p * PI * 10) * .3 * berg(p); }) };
+
+  /* =================== PFLANZEN =================== */
+
+  /* Tulpen: zwei rote Tulpen, die sich beim Antippen öffnen */
+  function tulpeZu(g, cx, cy, F){ const D = popDunkler(F, .22); g.save(); g.translate(cx, cy); g.scale(1.4, 1.4); cx = 0; cy = 0;
+    g.fillStyle = F; g.beginPath(); g.moveTo(cx - 30, cy - 30); g.quadraticCurveTo(cx - 36, cy + 28, cx, cy + 32); g.quadraticCurveTo(cx + 36, cy + 28, cx + 30, cy - 30); g.lineTo(cx + 15, cy - 14); g.lineTo(cx, cy - 38); g.lineTo(cx - 15, cy - 14); g.closePath(); g.fill();
+    PM.po(g, [[cx - 14, cy - 12], [cx, cy - 36], [cx + 14, cy - 12], [cx, cy + 20]], D); PM.el(g, cx - 18, cy - 2, 6, 16, 'rgba(255,255,255,.35)', .1); g.restore(); }
+  function tulpeAuf(g, cx, cy, F){ const D = popDunkler(F, .22); g.save(); g.translate(cx, cy); g.scale(1.4, 1.4); cx = 0; cy = 0;
+    PM.el(g, cx - 30, cy - 10, 17, 34, F, -.7); PM.el(g, cx + 30, cy - 10, 17, 34, F, .7); PM.el(g, cx, cy - 18, 18, 34, D);
+    PM.el(g, cx, cy + 8, 32, 22, F); PM.kr(g, cx, cy - 6, 12, '#3a2a2a'); [-1, 0, 1].forEach(d => { PM.li(g, [[cx + d * 6, cy - 6], [cx + d * 12, cy - 24]], '#3a2a2a', 3); PM.kr(g, cx + d * 12, cy - 26, 4, '#f2c230'); }); PM.el(g, cx - 34, cy - 20, 5, 14, 'rgba(255,255,255,.35)', -.7); g.restore(); }
+  POP_TEILE.tulpe = DING(t => { const F = t.farbe || '#e2302e', K2 = [[70, 110], [160, 78]];
+    return bau(t, { h: .55, W: 230, H: 400, teile: [
+      { name: 'stiele', mal: g => {
+        PM.li(g, [[86, 396], [76, 260], [70, 150]], '#4f8a34', 11); PM.li(g, [[140, 396], [156, 240], [160, 118]], '#4f8a34', 11);
+        const lang = (x, y, l, w, b, f) => { g.fillStyle = f; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(w - .3) * l * .6 - b, y + Math.sin(w - .3) * l * .6, x + Math.cos(w) * l, y + Math.sin(w) * l); g.quadraticCurveTo(x + Math.cos(w + .3) * l * .6 + b, y + Math.sin(w + .3) * l * .6, x, y); g.fill(); };
+        lang(80, 396, 190, -1.95, 16, '#5aa848'); lang(146, 396, 170, -1.2, 16, '#4f9a3e'); lang(110, 396, 130, -1.6, 14, '#6ab84e');
+        PM.el(g, 114, 394, 76, 7, '#4f8a34'); } },
+      ...K2.map((c, i) => ({ name: 'zu' + i, dreh: [c[0], c[1] + 46], box: [c[0] - 60, c[1] - 62, 120, 112], z: .006 + i * .004, mal: g => tulpeZu(g, c[0], c[1], F) })),
+      ...K2.map((c, i) => ({ name: 'auf' + i, dreh: [c[0], c[1] + 46], box: [c[0] - 78, c[1] - 74, 156, 124], z: .007 + i * .004, versteckt: true, mal: g => tulpeAuf(g, c[0], c[1], F) })) ] }); },
+    { wort: ['Tulpe', 'Tulpen', 'Blume', 'Blumen'],
+      text: `zwei rote Tulpen mit langen Blättern (farbe für andere Blütenfarbe) (beim Antippen: die Blüten öffnen sich und gehen wieder zu)`,
+      tu: (z, e, w) => lauf(z, e, w, 2800, (p, K) => { const q = aufZu(p, .2, .75), offen = q > .5; [0, 1].forEach(i => { const a = Math.sin(p * PI * 4 + i) * .06 * berg(p);
+        K['zu' + i].visible = !offen; K['auf' + i].visible = offen; K['zu' + i].rotation.z = a; K['auf' + i].rotation.z = a; K['auf' + i].scale.setScalar(.85 + .15 * q); }); }) });
+
+  /* Löwenzahn mit Pusteblume */
+  function zahnBlatt(g, x, y, l, w, f){ const c = Math.cos(w), s = Math.sin(w), nx = -s, ny = c, P = [];
+    for(let i = 0; i <= 8; i++){ const a = i / 8, b = (i % 2 ? 9 : 18) * Math.sin(a * PI) + 4 * (1 - a); P.push([x + c * l * a + nx * b, y + s * l * a + ny * b]); }
+    for(let i = 8; i >= 0; i--){ const a = i / 8, b = (i % 2 ? 9 : 18) * Math.sin(a * PI) + 4 * (1 - a); P.push([x + c * l * a - nx * b, y + s * l * a - ny * b]); }
+    PM.po(g, P, f); PM.li(g, [[x, y], [x + c * l * .9, y + s * l * .9]], 'rgba(220,240,200,.6)', 3); }
+  POP_TEILE.loewenzahn = DING(t => { const flug = [[218, 70], [292, 66], [300, 128], [212, 140]];
+    return bau(t, { h: .5, W: 360, H: 400, teile: [
+      { name: 'pflanze', mal: g => {
+        PM.li(g, [[130, 392], [122, 300], [112, 214]], '#6aa84a', 8); PM.li(g, [[250, 392], [258, 260], [256, 112]], '#7ab05a', 7);
+        [[180, 394, 130, -2.75, '#4f9a3e'], [180, 394, 130, -.4, '#4f9a3e'], [180, 394, 110, -2.3, '#5aa848'], [180, 394, 110, -.85, '#5aa848'], [180, 394, 90, -1.6, '#6ab84e']].forEach(b => zahnBlatt(g, b[0], b[1], b[2], b[3], b[4]));
+        PM.po(g, [[96, 214], [112, 240], [128, 214]], '#5a9a3a');
+        for(let i = 0; i < 22; i++){ const a = i / 22 * PI * 2; PM.el(g, 112 + Math.cos(a) * 32, 192 + Math.sin(a) * 26, 14, 6, i % 2 ? '#ffd21e' : '#ffc400', a); }
+        for(let i = 0; i < 16; i++){ const a = i / 16 * PI * 2 + .2; PM.el(g, 112 + Math.cos(a) * 18, 190 + Math.sin(a) * 15, 10, 5, '#ffdc3c', a); }
+        PM.kr(g, 112, 190, 12, '#f2b400'); PM.el(g, 104, 184, 5, 3, 'rgba(255,255,255,.6)');
+        PM.kr(g, 256, 110, 10, '#b8a070'); } },
+      { name: 'kopf', dreh: [256, 110], box: [190, 40, 136, 136], z: .006, mal: g => {
+        PM.kr(g, 256, 108, 64, '#e8ece4'); PM.kr(g, 256, 108, 52, '#f6f8f2');
+        for(let i = 0; i < 24; i++){ const a = i / 24 * PI * 2; PM.li(g, [[256 + Math.cos(a) * 12, 108 + Math.sin(a) * 12], [256 + Math.cos(a) * 54, 108 + Math.sin(a) * 54]], '#d4d8cc', 3); PM.kr(g, 256 + Math.cos(a) * 58, 108 + Math.sin(a) * 58, 6, '#ffffff'); }
+        PM.kr(g, 256, 108, 11, '#b09a70'); } },
+      ...flug.map((a, i) => ({ name: 'f' + i, dreh: a, box: [a[0] - 22, a[1] - 30, 44, 60], z: .01 + i * .002, versteckt: true, rand: 3, mal: g => {
+        PM.li(g, [[a[0], a[1] + 4], [a[0], a[1] + 22]], '#c8c0a8', 3); PM.el(g, a[0], a[1] + 24, 3.5, 6, '#8a6a42');
+        for(let j = 0; j < 7; j++){ const w = PI + j / 6 * PI; PM.li(g, [[a[0], a[1] + 4], [a[0] + Math.cos(w) * 18, a[1] + 4 + Math.sin(w) * 18]], '#f4f4ee', 3); } } })) ] }); },
+    { wort: ['Löwenzahn', 'Pusteblume', 'Pusteblumen', 'Blume'],
+      text: `Löwenzahn mit gelber Blüte und gezackten Blättern, daneben eine weiße Pusteblume (beim Antippen: die Schirmchen der Pusteblume fliegen davon)`,
+      tu: (z, e, w) => lauf(z, e, w, 3600, (p, K, I, hb, s) => { const ab = p > .15 && p < .9;
+        K.kopf.rotation.z = p < .15 ? Math.sin(p * PI * 26) * .1 : 0; K.kopf.scale.setScalar(ab ? Math.max(.25, 1 - (p - .15) * 4) : 1);
+        [0, 1, 2, 3].forEach(i => { const k = K['f' + i], r = Math.max(0, (p - .15 - i * .05) / .7); k.visible = ab && r > 0;
+          rueck(k, 60 + r * (220 + i * 40), -r * (160 + i * 50) + Math.sin(r * PI * 3 + i) * 20, s); k.rotation.z = Math.sin(r * PI * 4 + i) * .4; k.scale.setScalar(r > .85 ? Math.max(.01, (1 - r) / .15) : 1); }); }) });
+
+  /* Erdbeerpflanze mit Blüten und roten Erdbeeren */
+  function erdbeere(g, x, y, r, f){ PM.el(g, x, y, r, r * .85, f); PM.po(g, [[x - r * .95, y + r * .1], [x + r * .95, y + r * .1], [x + r * .3, y + r * 1.5], [x - r * .3, y + r * 1.5]], f); PM.kr(g, x, y + r * 1.35, r * .35, f);
+    for(let i = 0; i < 7; i++) PM.el(g, x - r * .5 + (i % 3) * r * .5, y + r * .1 + Math.floor(i / 3) * r * .45, 2.5, 3.5, '#ffe28a');
+    for(let i = 0; i < 5; i++){ const a = -PI / 2 + (i - 2) * .55; PM.el(g, x + Math.cos(a) * r * .45, y - r * .7 + Math.sin(a) * 4 + 6, r * .38, r * .14, '#3f8a34', a); } PM.el(g, x - r * .4, y - r * .1, r * .18, r * .1, 'rgba(255,255,255,.55)', -.5); }
+  POP_TEILE.erdbeerpflanze = DING(t => bau(t, { h: .45, W: 360, H: 280, teile: [
+      { name: 'pflanze', mal: g => {
+        PM.el(g, 180, 268, 172, 12, '#e8c870'); for(let i = 0; i < 18; i++) PM.li(g, [[20 + i * 18, 270 - (i % 3) * 4], [36 + i * 18, 262 + (i % 2) * 6]], '#c8a040', 3);
+        const klee = (x, y, r, w) => { [-.7, 0, .7].forEach((d, i) => { const a = w + d; PM.el(g, x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8, r * .62, r * .46, i === 1 ? '#4f9a3e' : '#3f8a34', a); PM.li(g, [[x, y], [x + Math.cos(a) * r * 1.3, y + Math.sin(a) * r * 1.3]], 'rgba(220,240,200,.45)', 3); }); };
+        [[70, 120, -2.4], [130, 80, -1.9], [200, 70, -1.3], [270, 110, -.7], [110, 160, -2.7], [250, 160, -.35], [180, 120, -1.6]].forEach(a => { PM.li(g, [[180, 262], [a[0], a[1]]], '#5a9a3a', 6); klee(a[0], a[1], 40, a[2]); });
+        [[150, 46], [236, 40], [56, 76]].forEach(b => { PM.li(g, [[180, 250], [b[0], b[1]]], '#6aa84a', 4); for(let i = 0; i < 5; i++){ const a = i / 5 * PI * 2; PM.kr(g, b[0] + Math.cos(a) * 11, b[1] + Math.sin(a) * 11, 10, '#ffffff'); } PM.kr(g, b[0], b[1], 7, '#f2c230'); }); } },
+      { name: 'beeren', an: 'pflanze', dreh: [180, 168], box: [50, 150, 260, 120], z: .008, mal: g => {
+        [[84, 196, '#e8303a'], [150, 212, '#d82830'], [222, 204, '#e8303a'], [284, 192, '#c8e09a']].forEach(b => { PM.li(g, [[180, 168], [b[0], b[1] - 20]], '#5a9a3a', 5); erdbeere(g, b[0], b[1], 25, b[2]); }); } } ] }),
+    { wort: ['Erdbeerpflanze', 'Erdbeeren', 'Erdbeere', 'Erdbeerstaude'],
+      text: `Erdbeerpflanze mit dreiteiligen Blättern, weißen Blüten und roten Erdbeeren auf Stroh (beim Antippen: die Pflanze wackelt, die Erdbeeren schaukeln)`,
+      tu: (z, e, w) => lauf(z, e, w, 2000, (p, K) => { K.pflanze.rotation.z = Math.sin(p * PI * 6) * .05 * (1 - p); K.beeren.rotation.z = Math.sin(p * PI * 5) * .12 * (1 - p); }) });
+
+  /* Kartoffelpflanze: unten im aufgeschnittenen Erdhügel sieht man die Knollen */
+  function knolle(g, x, y, rx, ry, w){ PM.el(g, x, y, rx, ry, '#d8b070', w); PM.el(g, x + rx * .25, y + ry * .3, rx * .7, ry * .55, '#c09a5a', w);
+    PM.el(g, x - rx * .35, y - ry * .35, rx * .3, ry * .2, 'rgba(255,245,210,.6)', w); [[-.3, .1], [.3, -.2], [.1, .4]].forEach(a => PM.kr(g, x + a[0] * rx, y + a[1] * ry, 3, '#8a6a3a')); }
+  POP_TEILE.kartoffelpflanze = DING(t => bau(t, { h: .85, W: 340, H: 480, teile: [
+      { name: 'erde', box: [0, 270, 340, 210], mal: g => {
+        g.fillStyle = '#9a6a3a'; g.beginPath(); g.ellipse(170, 476, 164, 176, 0, PI, PI * 2); g.closePath(); g.fill();
+        g.fillStyle = '#6e4426'; g.beginPath(); g.ellipse(170, 476, 150, 160, 0, PI, PI * 2); g.closePath(); g.fill();
+        IN(g, () => g.ellipse(170, 476, 150, 160, 0, PI, PI * 2), () => { for(let i = 0; i < 40; i++) PM.kr(g, 30 + (i * 53) % 280, 330 + (i * 29) % 150, 3 + i % 3, i % 2 ? '#5a3418' : '#84552e');
+          PM.el(g, 140, 340, 60, 14, '#7e5030'); PM.el(g, 240, 420, 50, 12, '#5e381c'); });
+        [[170, 318, 100, 370], [170, 318, 160, 420], [170, 318, 236, 396], [170, 318, 250, 446], [170, 318, 96, 444]].forEach(a => PM.li(g, [[a[0], a[1]], [(a[0] + a[2]) / 2 + 12, (a[1] + a[3]) / 2], [a[2], a[3]]], '#e0cc9a', 3));
+        PM.li(g, [[170, 300], [170, 330]], '#5a9a3a', 10); halme(g, 20, 478, 3); halme(g, 322, 478, 3); } },
+      { name: 'kraut', dreh: [170, 306], box: [10, 0, 320, 312], z: .004, mal: g => {
+        [[170, 306, 90, 120], [170, 306, 250, 110], [170, 306, 170, 50], [170, 306, 60, 200], [170, 306, 280, 200]].forEach(a => PM.li(g, [[a[0], a[1]], [a[2], a[3]]], '#4f8a34', 9));
+        [[90, 120, 54], [250, 110, 54], [170, 60, 60], [60, 200, 44], [280, 200, 44], [170, 160, 64], [120, 240, 40], [226, 236, 40]].forEach((c, i) => { PM.kr(g, c[0], c[1], c[2], '#3d7a32'); PM.kr(g, c[0] - 6, c[1] - 6, c[2] * .8, i % 2 ? '#4f9a3e' : '#5aa848');
+          for(let j = 0; j < 4; j++){ const a = j * 1.6 + i; PM.el(g, c[0] + Math.cos(a) * c[2] * .5, c[1] + Math.sin(a) * c[2] * .5, 14, 8, '#6ab84e', a); } });
+        [[120, 40], [196, 22], [244, 64], [96, 96]].forEach(b => { for(let i = 0; i < 5; i++){ const a = i / 5 * PI * 2; PM.kr(g, b[0] + Math.cos(a) * 9, b[1] + Math.sin(a) * 9, 8, '#ece4fa'); } PM.kr(g, b[0], b[1], 6, '#f2c230'); }); } },
+      { name: 'knollen', dreh: [170, 470], box: [40, 340, 260, 136], z: .008, mal: g => {
+        knolle(g, 100, 378, 30, 22, .3); knolle(g, 164, 426, 36, 26, -.1); knolle(g, 238, 398, 30, 23, -.4); knolle(g, 252, 448, 26, 18, .2); knolle(g, 94, 448, 28, 20, .1); } } ] }),
+    { wort: ['Kartoffelpflanze', 'Kartoffeln', 'Kartoffel', 'Knollen', 'Kartoffelstaude'],
+      text: `Kartoffelpflanze mit Blättern und kleinen weißen Blüten; unten im aufgeschnittenen Erdhügel sieht man die gelben Kartoffelknollen (beim Antippen: die Pflanze wiegt sich, die Knollen hüpfen in der Erde)`,
+      tu: (z, e, w) => lauf(z, e, w, 2200, (p, K, I, hb, s) => { K.kraut.rotation.z = Math.sin(p * PI * 4) * .06 * berg(p); rueck(K.knollen, 0, -Math.abs(Math.sin(p * PI * 3)) * 16 * (1 - p * .5), s); }) });
+
+  /* Bohnenpflanze an der Stange */
+  function herzBlatt(g, x, y, r, w, f){ g.save(); g.translate(x, y); g.rotate(w); g.fillStyle = f; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-r * 1.1, -r * .2, -r * .7, -r * 1.3, 0, -r * 1.6); g.bezierCurveTo(r * .7, -r * 1.3, r * 1.1, -r * .2, 0, 0); g.fill();
+    PM.li(g, [[0, -r * .1], [0, -r * 1.4]], 'rgba(30,70,20,.4)', 3); g.restore(); }
+  POP_TEILE.bohnenpflanze = DING(t => bau(t, { h: 1.7, W: 240, H: 512, teile: [
+      { name: 'stange', mal: g => { PM.rr(g, 112, 16, 16, 470, 7, '#b08a5a'); PM.li(g, [[116, 30], [116, 470]], 'rgba(255,240,210,.4)', 4); huegel(g, 120, 510, 92, 30); halme(g, 40, 510, 3); halme(g, 200, 510, 3); } },
+      { name: 'ranke', dreh: [120, 496], box: [10, 20, 220, 480], z: .006, mal: g => {
+        const P = []; for(let y = 496; y >= 40; y -= 8) P.push([120 + Math.sin(y * .045) * 22, y]); PM.li(g, P, '#5a9a3a', 7);
+        PM.bo(g, 132, 40, 12, PI, PI * 2.6, '#6ab84e', 4);
+        for(let i = 0; i < 13; i++){ const y = 470 - i * 34, x = 120 + Math.sin(y * .045) * 22, d = i % 2 ? 1 : -1; herzBlatt(g, x, y, 30 - i * .9, d * (1.2 + (i % 3) * .2), i % 3 ? '#4f9a3e' : '#6ab84e'); }
+        [[150, 120], [90, 230], [150, 330]].forEach(b => { [[0, 0], [10, -8], [-8, -10], [2, -18]].forEach(d => PM.el(g, b[0] + d[0], b[1] + d[1], 8, 6, '#e8433a')); }); } },
+      { name: 'bohnen', an: 'ranke', dreh: [120, 496], box: [30, 130, 180, 320], z: .01, mal: g => {
+        [[100, 160, -1], [146, 240, 1], [96, 300, -1], [142, 380, 1], [104, 410, -1]].forEach(b => { const x = 120 + Math.sin(b[1] * .045) * 22;
+          PM.li(g, [[x, b[1]], [b[0] + b[2] * 10, b[1] + 6]], '#5a9a3a', 4);
+          PM.li(g, [[b[0] + b[2] * 10, b[1] + 6], [b[0] + b[2] * 18, b[1] + 40], [b[0] + b[2] * 14, b[1] + 74], [b[0] + b[2] * 2, b[1] + 92]], '#7ac050', 13);
+          [24, 46, 68].forEach(dy => PM.kr(g, b[0] + b[2] * (16 - dy * .1), b[1] + dy, 6, '#8ad060')); }); } } ] }),
+    { wort: ['Bohnenpflanze', 'Bohnen', 'Bohnenranke', 'Stangenbohne', 'Ranke'],
+      text: `Bohnenpflanze, die sich an einer Holzstange hochrankt, mit herzförmigen Blättern, roten Blüten und grünen Bohnen, 1,7 m (beim Antippen: die Ranke wächst neu an der Stange hoch, die Bohnen schaukeln)`,
+      tu: (z, e, w) => lauf(z, e, w, 3400, (p, K) => { const q = p < .15 ? glatt(p / .15) : p < .25 ? 1 : 1 - glatt((p - .25) / .75);
+        K.ranke.scale.set(1, Math.max(.08, 1 - .9 * q), 1); K.ranke.rotation.z = Math.sin(p * PI * 6) * .015 * q; K.bohnen.rotation.z = p > .7 ? Math.sin(p * PI * 12) * .03 * (1 - p) * 3 : 0; }) });
+
+  /* Eicheln (Kastanien gibt es schon als kastanien) */
+  function eichel(g, x, y, r, w, ohneHut){ g.save(); g.translate(x, y); g.rotate(w);
+    PM.el(g, 0, r * .25, r * .78, r * 1.05, '#c8963e'); PM.el(g, r * .25, r * .4, r * .4, r * .75, '#a87a2e'); PM.el(g, -r * .3, r * .1, r * .18, r * .45, 'rgba(255,240,200,.55)'); PM.kr(g, 0, r * 1.25, r * .12, '#6a4a22');
+    if(!ohneHut){ PM.el(g, 0, -r * .4, r * .9, r * .55, '#8a6a3a'); for(let i = 0; i < 6; i++) PM.kr(g, -r * .55 + i * r * .22, -r * .45 + (i % 2) * r * .2, r * .1, '#6a4a22'); PM.li(g, [[0, -r * .9], [r * .2, -r * 1.25]], '#6a4a22', 4); }
+    g.restore(); }
+  POP_TEILE.eichel = DING(t => bau(t, { h: .3, W: 300, H: 160, teile: [
+      { name: 'haufen', mal: g => {
+        PM.el(g, 150, 152, 136, 8, 'rgba(70,45,20,.3)');
+        g.save(); g.translate(170, 120); g.rotate(-.25); [[-70, 0, 20], [-44, -16, 22], [-44, 16, 22], [-14, -22, 24], [-14, 22, 24], [18, -20, 22], [18, 20, 22], [46, -12, 18], [46, 12, 18], [70, 0, 18]].forEach(a => PM.kr(g, a[0], a[1], a[2], '#6a9a3a')); PM.li(g, [[-96, 0], [86, 0]], '#4a7a2a', 4); g.restore();
+        eichel(g, 70, 112, 30, -.5); eichel(g, 232, 116, 28, .6); eichel(g, 112, 128, 26, 1.4); eichel(g, 192, 128, 26, -1.3); eichel(g, 150, 84, 30, .15, true); } },
+      { name: 'hut', dreh: [148, 74], box: [110, 40, 80, 46], z: .008, mal: g => { g.save(); g.translate(150, 84); g.rotate(.15); const r = 30;
+        PM.el(g, 0, -r * .4, r * .9, r * .55, '#8a6a3a'); for(let i = 0; i < 6; i++) PM.kr(g, -r * .55 + i * r * .22, -r * .45 + (i % 2) * r * .2, r * .1, '#6a4a22'); PM.li(g, [[0, -r * .9], [r * .2, -r * 1.25]], '#6a4a22', 4); g.restore(); } } ] }),
+    { wort: ['Eichel', 'Eicheln', 'Eichenblatt'],
+      text: `Häufchen Eicheln mit Hütchen auf einem Eichenblatt (klein, gut sichtbar groß; Kastanien gibt es als kastanien) (beim Antippen: eine Eichel lüftet ihr Hütchen)`,
+      tu: (z, e, w) => lauf(z, e, w, 1800, (p, K, I, hb, s) => { const q = aufZu(p, .3, .7); rueck(K.hut, 6 * q, -26 * q, s); K.hut.rotation.z = q * .35 + Math.sin(p * PI * 6) * .06 * q; }) });
+
+  /* =================== SACHDINGE =================== */
+
+  /* Batterie mit Plus und Minus */
+  POP_TEILE.batterie = DING(t => bau(t, { h: .5, W: 170, H: 340, teile: [
+      { name: 'koerper', mal: g => {
+        PM.el(g, 85, 332, 70, 8, 'rgba(40,30,20,.35)');
+        PM.rr(g, 25, 54, 120, 276, 16, '#2e2e38'); PM.rr(g, 25, 54, 120, 124, 16, '#f08a2a'); PM.rr(g, 25, 150, 120, 28, 0, '#f08a2a');
+        PM.rr(g, 112, 56, 30, 272, 12, 'rgba(0,0,0,.18)'); PM.rr(g, 36, 64, 14, 256, 7, 'rgba(255,255,255,.25)');
+        PM.el(g, 85, 56, 60, 10, '#d0d0d8'); PM.rr(g, 66, 24, 38, 34, 8, '#c0c0c8'); PM.el(g, 85, 26, 19, 6, '#e8e8f0'); PM.el(g, 85, 328, 58, 7, '#a0a0aa');
+        PM.rr(g, 62, 104, 46, 14, 5, '#ffffff'); PM.rr(g, 78, 88, 14, 46, 5, '#ffffff'); PM.rr(g, 62, 262, 46, 14, 5, '#ffffff'); } },
+      { name: 'blitz', dreh: [85, 10], box: [40, -84, 90, 96], z: .01, versteckt: true, licht: true, mal: g => {
+        PM.po(g, [[98, -80], [58, -26], [82, -26], [68, 8], [114, -42], [88, -42], [106, -80]], '#ffe03a'); } } ] }),
+    { wort: ['Batterie', 'Batterien', 'Akku'],
+      text: `Batterie (groß, orange und schwarz, mit Plus und Minus als Zeichen, gut sichtbar groß, kann gehalten werden) (beim Antippen: die Batterie hüpft und ein gelber Blitz leuchtet auf)`,
+      tu: (z, e, w) => lauf(z, e, w, 1800, (p, K, I, hb) => { I.position.y = hb + Math.abs(Math.sin(p * PI * 2)) * .08 * (1 - p); const b = p > .2 && p < .85; K.blitz.visible = b; K.blitz.scale.setScalar(b ? 1.3 + .4 * Math.abs(Math.sin(p * PI * 6)) : 1); }) });
+
+  /* Glühbirne auf einem Brettchen */
+  function birne(g, f){ g.fillStyle = f; g.beginPath(); g.arc(100, 128, 70, PI * .78, PI * 2.22); g.quadraticCurveTo(136, 200, 128, 236); g.lineTo(72, 236); g.quadraticCurveTo(64, 200, 46, 172); g.closePath(); g.fill(); }
+  POP_TEILE.gluehbirne = DING(t => bau(t, { h: .55, W: 200, H: 360, teile: [
+      { name: 'sockel', mal: g => {
+        PM.li(g, [[36, 330], [12, 318], [4, 350]], '#e2403a', 8); PM.li(g, [[164, 330], [188, 318], [196, 350]], '#33333a', 8);
+        PM.rr(g, 26, 300, 148, 40, 8, '#d8a060'); PM.rr(g, 26, 330, 148, 24, 6, '#b07a3a'); PM.li(g, [[40, 312], [160, 312]], 'rgba(255,240,210,.4)', 3);
+        birne(g, '#e6f2f6'); IN(g, () => { g.arc(100, 128, 70, PI * .78, PI * 2.22); g.quadraticCurveTo(136, 200, 128, 236); g.lineTo(72, 236); g.quadraticCurveTo(64, 200, 46, 172); }, () => { PM.el(g, 70, 96, 16, 34, 'rgba(255,255,255,.85)', .5); PM.el(g, 140, 150, 26, 50, 'rgba(150,180,200,.25)'); });
+        PM.li(g, [[88, 236], [82, 140]], '#8a7a6a', 4); PM.li(g, [[112, 236], [118, 140]], '#8a7a6a', 4);
+        PM.li(g, [[82, 140], [88, 128], [94, 140], [100, 128], [106, 140], [112, 128], [118, 140]], '#5a4a3a', 4);
+        PM.rr(g, 68, 232, 64, 66, 6, '#9a9aa4'); [246, 262, 278].forEach(y => PM.li(g, [[70, y], [130, y + 6]], '#c8c8d0', 5)); PM.rr(g, 84, 292, 32, 12, 4, '#5a5a64'); } },
+      { name: 'licht', dreh: [100, 236], box: [0, 26, 200, 214], z: .008, versteckt: true, licht: true, rand: 3, mal: g => {
+        for(let i = 0; i < 9; i++){ const a = PI * (.85 + i * .1625); PM.li(g, [[100 + Math.cos(a) * 80, 128 + Math.sin(a) * 80], [100 + Math.cos(a) * 98, 128 + Math.sin(a) * 98]], '#ffd23c', 8); }
+        birne(g, '#ffe45a'); PM.kr(g, 100, 128, 46, '#fff3a8'); PM.li(g, [[82, 140], [88, 128], [94, 140], [100, 128], [106, 140], [112, 128], [118, 140]], '#ff9a1a', 5); PM.el(g, 70, 96, 14, 30, '#ffffff', .5); } } ] }),
+    { wort: ['Glühbirne', 'Glühlampe', 'Lampe', 'Birne', 'Licht'],
+      text: `Glühbirne in einer Fassung auf einem Holzbrettchen mit rotem und schwarzem Kabel (gut sichtbar groß) (beim Antippen: die Birne leuchtet gelb auf)`,
+      tu: (z, e, w) => lauf(z, e, w, 2600, (p, K) => { const an = p > .08 && p < .9; K.licht.visible = an; K.licht.scale.setScalar(an ? 1 + .05 * Math.sin(p * PI * 10) : 1); }) });
+
+  /* Schalter auf einem Brettchen mit Kabeln */
+  POP_TEILE.schalter = DING(t => bau(t, { h: .36, W: 380, H: 230, start: K => { K.hebel.rotation.z = -.7; }, teile: [
+      { name: 'brett', mal: g => {
+        PM.po(g, [[50, 120], [330, 120], [364, 178], [16, 178]], '#e0b070'); PM.rr(g, 16, 176, 348, 30, 4, '#b08040');
+        [140, 150, 164].forEach((y, i) => PM.li(g, [[40 + i * 6, y], [340 - i * 6, y]], 'rgba(150,100,40,.35)', 3));
+        PM.li(g, [[130, 140], [100, 110], [40, 120], [14, 96]], '#e2403a', 10); PM.rr(g, 4, 88, 16, 10, 3, '#d8903a');
+        PM.li(g, [[250, 140], [290, 110], [346, 118], [370, 92]], '#33333a', 10); PM.rr(g, 362, 84, 16, 10, 3, '#d8903a');
+        [130, 250].forEach(x => { PM.el(g, x, 146, 22, 9, '#8a8a94'); PM.rr(g, x - 12, 116, 24, 32, 6, '#b0b0ba'); PM.el(g, x, 118, 13, 6, '#d8d8e0'); }); } },
+      { name: 'hebel', dreh: [250, 118], box: [112, 96, 150, 40], z: .008, mal: g => {
+        PM.rr(g, 136, 110, 124, 16, 7, '#c0c0ca'); PM.li(g, [[140, 113], [250, 113]], 'rgba(255,255,255,.6)', 3); PM.kr(g, 250, 118, 10, '#6a6a74'); PM.kr(g, 130, 118, 16, '#e2403a'); PM.kr(g, 125, 113, 5, 'rgba(255,255,255,.6)'); } },
+      { name: 'funke', dreh: [134, 112], box: [88, 66, 92, 92], z: .012, versteckt: true, licht: true, rand: 2, mal: g => {
+        const P = []; for(let i = 0; i < 16; i++){ const a = i / 16 * PI * 2, r = i % 2 ? 14 : 44; P.push([134 + Math.cos(a) * r, 112 + Math.sin(a) * r]); } PM.po(g, P, '#ffe03a'); PM.kr(g, 134, 112, 11, '#fffbe0'); } } ] }),
+    { wort: ['Schalter', 'Lichtschalter', 'Stromkreis', 'Hebel'],
+      text: `Schalter auf einem Holzbrettchen mit rotem und schwarzem Kabel (Hebelschalter für den Stromkreis) (beim Antippen: der Hebel klappt herunter, ein Funke blitzt, dann klappt er wieder auf)`,
+      tu: (z, e, w) => lauf(z, e, w, 2600, (p, K) => { const q = aufZu(p, .2, .75); K.hebel.rotation.z = -.7 * (1 - q); const f = q > .97; K.funke.visible = f; K.funke.scale.setScalar(f ? .8 + .4 * Math.abs(Math.sin(p * PI * 8)) : 1); }) });
+
+  /* Hufeisenmagnet mit Büroklammern und Nagel */
+  function klammer(g, x, y, l, f){ const h = l * .3; g.strokeStyle = f; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath();
+    g.moveTo(x - l * .25, y + h * .5); g.lineTo(x + l * .5 - h * .5, y + h * .5); g.arc(x + l * .5 - h * .5, y, h * .5, PI / 2, -PI / 2, true); g.lineTo(x - l * .5 + h * .5, y - h * .5); g.arc(x - l * .5 + h * .5, y, h * .5, -PI / 2, PI / 2, true);
+    g.lineTo(x + l * .3, y + h * .5); g.stroke(); }
+  POP_TEILE.magnet = DING(t => { const ziel = [[-27, -206, 0], [-99, -36, 0], [-62, -166, 0]];
+    return bau(t, { h: .45, W: 460, H: 300, teile: [
+      { name: 'magnet', mal: g => {
+        PM.el(g, 200, 294, 190, 8, 'rgba(40,30,20,.3)');
+        g.strokeStyle = '#d8302a'; g.lineWidth = 64; g.lineCap = 'butt'; g.beginPath(); g.moveTo(240, 80); g.lineTo(140, 80); g.arc(140, 170, 90, -PI / 2, PI / 2, true); g.lineTo(240, 260); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 10; g.beginPath(); g.moveTo(230, 62); g.lineTo(140, 62); g.arc(140, 170, 108, -PI / 2, -PI * .85, true); g.stroke();
+        g.strokeStyle = 'rgba(100,10,10,.25)'; g.lineWidth = 12; g.beginPath(); g.arc(140, 170, 64, PI * .6, PI * 1.35); g.stroke();
+        PM.rr(g, 240, 48, 58, 64, 6, '#c8c8d2'); PM.rr(g, 240, 228, 58, 64, 6, '#c8c8d2'); PM.rr(g, 244, 52, 50, 12, 5, '#eeeef4'); PM.rr(g, 244, 232, 50, 12, 5, '#eeeef4'); } },
+      { name: 'k0', dreh: [360, 280], box: [314, 260, 92, 40], z: .006, mal: g => klammer(g, 360, 280, 76, '#3a7fd0') },
+      { name: 'k1', dreh: [432, 280], box: [386, 260, 92, 40], z: .008, mal: g => klammer(g, 432, 280, 76, '#3aa35a') },
+      { name: 'k2', dreh: [400, 262], box: [350, 248, 104, 30], z: .01, mal: g => { PM.li(g, [[360, 262], [440, 262]], '#8a8a94', 8); PM.li(g, [[364, 259], [430, 259]], 'rgba(255,255,255,.5)', 3); PM.rr(g, 352, 250, 10, 24, 4, '#6a6a74'); PM.po(g, [[440, 256], [452, 262], [440, 268]], '#8a8a94'); } } ],
+      start: K => { [0, 1, 2].forEach(i => K['k' + i].userData.ziel = ziel[i]); } }); },
+    { wort: ['Magnet', 'Hufeisenmagnet', 'Magnete'],
+      text: `Hufeisenmagnet rot mit silbernen Enden, daneben Büroklammern und ein Nagel (gut sichtbar groß, kann gehalten werden) (beim Antippen: die Büroklammern und der Nagel springen zum Magneten)`,
+      tu: (z, e, w) => lauf(z, e, w, 2800, (p, K, I, hb, s) => { [0, 1, 2].forEach(i => { const k = K['k' + i], zz = k.userData.ziel, q = aufZu(Math.max(0, Math.min(1, (p - i * .05) / (1 - i * .05))), .25, .75);
+        rueck(k, zz[0] * q, zz[1] * q - Math.sin(q * PI) * 30, s); k.rotation.z = zz[2] * q; }); }) });
+
+  /* Regenmesser auf einem Stab */
+  POP_TEILE.regenmesser = DING(t => { const tr = [[72, -30], [94, -60], [112, -20]];
+    return bau(t, { h: 1.1, W: 180, H: 460, start: K => { K.wasser.scale.y = .3; }, teile: [
+      { name: 'pfahl', mal: g => {
+        halme(g, 74, 458, 3); halme(g, 108, 458, 3); PM.rr(g, 78, 236, 26, 224, 6, '#a8703c'); PM.li(g, [[84, 250], [84, 450]], 'rgba(255,230,180,.35)', 4);
+        PM.rr(g, 62, 236, 56, 14, 4, '#7a7a84');
+        PM.rr(g, 50, 44, 80, 200, 14, '#e2f0f6'); PM.rr(g, 112, 50, 14, 186, 7, 'rgba(120,160,190,.25)');
+        PM.po(g, [[24, 22], [156, 22], [126, 56], [54, 56]], '#cfe6f0'); PM.rr(g, 20, 14, 140, 14, 7, '#9ab8c8'); PM.rr(g, 48, 230, 84, 16, 6, '#8a9aa4'); } },
+      { name: 'wasser', dreh: [90, 228], box: [56, 62, 68, 166], z: .005, mal: g => { PM.rr(g, 56, 62, 68, 166, 10, '#4aa0e0'); PM.rr(g, 56, 62, 68, 12, 6, '#8ad0f4'); PM.rr(g, 64, 80, 10, 140, 5, 'rgba(255,255,255,.3)'); } },
+      { name: 'skala', box: [48, 40, 84, 200], z: .01, rand: 2, mal: g => { for(let y = 70; y <= 220; y += 15){ const lang = (y - 70) % 30 === 0; PM.li(g, [[54, y], [54 + (lang ? 26 : 14), y]], '#2a4a6a', 4); } PM.rr(g, 110, 56, 8, 160, 4, '#ffffff'); } },
+      ...tr.map((a, i) => ({ name: 't' + i, dreh: [a[0], a[1]], box: [a[0] - 12, a[1] - 18, 24, 34], z: .012 + i * .002, versteckt: true, rand: 2, mal: g => { g.fillStyle = '#4aa0e0'; g.beginPath(); g.moveTo(a[0], a[1] - 16); g.quadraticCurveTo(a[0] + 12, a[1] + 2, a[0], a[1] + 13); g.quadraticCurveTo(a[0] - 12, a[1] + 2, a[0], a[1] - 16); g.fill(); PM.kr(g, a[0] - 3, a[1] + 2, 3, 'rgba(255,255,255,.7)'); } })) ] }); },
+    { wort: ['Regenmesser', 'Regenmesserglas', 'Niederschlagsmesser'],
+      text: `Regenmesser: Messglas mit Strichen und Trichter auf einem Holzstab, 1,1 m (beim Antippen: Regentropfen fallen hinein und das Wasser steigt)`,
+      tu: (z, e, w) => lauf(z, e, w, 3600, (p, K, I, hb, s) => { const q = aufZu(p, .65, .85); K.wasser.scale.y = .3 + .6 * q;
+        [0, 1, 2].forEach(i => { const k = K['t' + i], r = (p * 3 + i * .33) % 1; k.visible = p > 0 && p < .65; rueck(k, 0, r * 90, s); }); }) });
+
+  /* Wetterhahn auf einer Stange */
+  POP_TEILE.wetterhahn = DING(t => bau(t, { h: 1.7, W: 300, H: 512, teile: [
+      { name: 'stange', mal: g => {
+        halme(g, 130, 510, 3); halme(g, 170, 510, 3); PM.rr(g, 143, 150, 14, 362, 6, '#4a4a54'); PM.li(g, [[147, 170], [147, 500]], 'rgba(255,255,255,.25)', 3);
+        PM.rr(g, 60, 254, 180, 10, 5, '#4a4a54'); PM.li(g, [[112, 286], [188, 232]], '#4a4a54', 9);
+        [[60, 259], [240, 259], [112, 286], [188, 232]].forEach(a => PM.kr(g, a[0], a[1], 12, '#e8b830')); PM.kr(g, 150, 152, 13, '#e8b830'); PM.kr(g, 146, 148, 4, 'rgba(255,255,255,.6)'); } },
+      { name: 'hahn', dreh: [150, 150], box: [6, 0, 288, 152], z: .006, mal: g => {
+        PM.li(g, [[24, 140], [270, 140]], '#3a3a44', 8); PM.po(g, [[262, 126], [292, 140], [262, 154]], '#3a3a44'); PM.po(g, [[12, 124], [40, 134], [40, 146], [12, 156], [24, 140]], '#3a3a44');
+        PM.li(g, [[142, 116], [138, 140]], '#d8902a', 6); PM.li(g, [[166, 116], [170, 140]], '#d8902a', 6);
+        [[96, 56, 52, 22, -1.1, '#2a7a6a'], [86, 74, 56, 22, -.7, '#3a9a7a'], [82, 94, 54, 20, -.3, '#2a6a8a'], [92, 110, 44, 16, .1, '#3a8aa8']].forEach(f => PM.el(g, f[0], f[1], f[2], f[3], f[5], f[4])); PM.el(g, 112, 92, 30, 26, '#2a7a6a');
+        PM.el(g, 152, 94, 60, 36, '#f2a830'); PM.el(g, 140, 104, 30, 16, '#e0902a', -.2); PM.el(g, 132, 92, 22, 10, 'rgba(255,255,255,.3)', -.2);
+        PM.li(g, [[188, 90], [198, 62]], '#f2a830', 22); PM.kr(g, 202, 50, 20, '#f2a830');
+        PM.kr(g, 192, 30, 8, '#e2403a'); PM.kr(g, 202, 26, 9, '#e2403a'); PM.kr(g, 212, 30, 8, '#e2403a'); PM.el(g, 216, 68, 6, 10, '#e2403a');
+        PM.po(g, [[218, 46], [238, 52], [218, 58]], '#ffd23c'); AUGE(g, 208, 46, 6); } } ] }),
+    { wort: ['Wetterhahn', 'Windfahne', 'Wetterfahne'],
+      text: `Wetterhahn: bunter Blechhahn mit Pfeil auf einer hohen Stange mit Himmelsrichtungs-Kreuz, 1,7 m (beim Antippen: der Hahn dreht sich im Wind)`,
+      tu: (z, e, w) => lauf(z, e, w, 3000, (p, K) => { K.hahn.rotation.y = glatt(Math.min(1, p / .9)) * PI * 4; K.hahn.rotation.z = Math.sin(p * PI * 6) * .04 * berg(p); }) });
+})();
+
 /* Papier-Teile: Tiere von Hof, Haus, Wald und Wasser
    hund, katze, pferd, pony, kuh, schwein, huhn, schaf, ziege, kaninchen, wellensittich, vogel,
    igel, fuchs, reh, wildschwein, eichhoernchen, frosch, schnecke, eule, maulwurf, karpfen, storch.
@@ -19890,6 +20247,162 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
     } };
 })();
 
+/* Papier-Bühne: Unser Körper (heller Sachunterrichtsraum mit Gesundheitsecke)
+   Hinten an der Wand ein großes Schaubild ohne Wörter: freundliches Kind als Umriss mit Gehirn, Lunge, Herz,
+   Magen, Darm und angedeuteten Knochen. Daneben ein Bild der fünf Sinne, eine bunte Messlatte und ein Bild
+   mit einem gesunden Teller. Im Raum: lächelndes Lern-Skelett auf Ständer, Säulenwaage, Tisch mit Obstschale,
+   Wasserkrug und Glas, Waschbecken, Wimpelkette mit Herzen, Turnmatte mit Gymnastikball und Springseil, Regal mit Büchern und lachendem Zahnmodell,
+   Fenster, Pflanze, Hocker, Mülleimer.
+   Antippen: Herz (pocht), Lunge (atmet ein und aus), Magen (blubbert, Blasen steigen), Skelett (winkt und wackelt),
+   Waage (wippt, der Zeiger schwingt). */
+(function(){
+  POP_BUEHNEN.koerper = {
+    titel: 'Sachunterrichtsraum zum Thema Körper: großes Schaubild eines Kindes mit Gehirn, Lunge, Herz, Magen, Darm und Knochen, lächelndes Lern-Skelett, Waage, Messlatte, Tisch mit Obst und Wasser, Turnmatte, Regal mit Zahnmodell (passt für Sachtexte über Körper, Organe, Herz, Atmung, Verdauung, Knochen, Zähne, Gesundheit, Ernährung, Bewegung und Sinne; auch Gesundheitsecke der Schule)',
+    plaetze: { 1: 'vor dem Schaubild', 2: 'am Skelett', 3: 'an der Messlatte', 4: 'an der Waage', 5: 'am Tisch', 6: 'auf dem Tisch (nur für Dinge)', 7: 'auf der Matte (Figuren sitzen)', 8: 'vorn links', 9: 'Mitte vorn', 10: 'vorn rechts' },
+    bauen(z, cfg){ const T = POP.T, s = z.szene, nacht = cfg.zeit === 'nacht', PI = Math.PI;
+      const stell = (k, x, zz, dreh, y) => { k.position.set(x, y || 0, zz); if(dreh) k.rotation.y = dreh; s.add(k); z.aufsteller.push(k); return k; };
+      const P = (n, x, zz, y, o) => { z.plaetze[n] = Object.assign({ x, z: zz, y: y || 0 }, o || {}); };
+      P(1, -.75, -3.0); P(2, -1.85, -2.25); P(3, 1.45, -3.1); P(4, 2.2, -1.55); P(5, .05, -1.05); P(6, 1.3, -1.62, .76); P(7, -1.75, .35, 0, { sitz: false }); P(8, -2.3, 1.9); P(9, 0, 2.1); P(10, 2.3, 1.9);
+      const R = popInnen(z, cfg, { wand: '#f4f1e6', wand2: '#e8efe4', boden: '#a8c8b8', muster: 'fliesen', breite: 7.6, tiefe: 6.2 });
+      const glanz = (k, st) => { const m = k.children[0].material; m.emissive = new T.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = st; m.needsUpdate = true; return m; };
+      /* ---------- Das große Schaubild ---------- */
+      const SW = 600, SHp = 860, SH = 3.1, SK = SH / SHp, haut = '#f9d2ae', hautR = '#e7a880', bein = '#fff7e8';
+      const schau = popWandBild(R.wand, SH, SW, SHp, (g, W, H) => {
+        PM.rr(g, 0, 0, W, H, 26, '#5aa0d0'); PM.rr(g, 14, 14, W - 28, H - 28, 18, '#eaf5fb');
+        [[60, 70], [W - 60, 70], [60, H - 70], [W - 60, H - 70]].forEach((p, i) => { if(i % 2){ PM.kr(g, p[0] - 10, p[1], 14, '#f6a0b0'); PM.kr(g, p[0] + 10, p[1], 14, '#f6a0b0'); PM.po(g, [[p[0] - 23, p[1] + 5], [p[0] + 23, p[1] + 5], [p[0], p[1] + 30]], '#f6a0b0'); } else { PM.kr(g, p[0], p[1], 18, '#ffd76a'); PM.kr(g, p[0], p[1], 9, '#ffeaa0'); } });
+        /* Körperumriss: erst etwas dicker in dunkler Hautfarbe, dann hell darüber */
+        const koerper = (f, d) => { PM.kr(g, 300, 185, 108 + d, f); PM.rr(g, 268 - d, 280 - d, 64 + 2 * d, 50 + 2 * d, 12, f); PM.rr(g, 182 - d, 312 - d, 236 + 2 * d, 300 + 2 * d, 70, f);
+          PM.li(g, [[200, 342], [150, 450], [118, 560]], f, 56 + 2 * d); PM.li(g, [[400, 342], [450, 450], [482, 560]], f, 56 + 2 * d); PM.kr(g, 114, 580, 32 + d, f); PM.kr(g, 486, 580, 32 + d, f);
+          PM.li(g, [[252, 590], [244, 790]], f, 68 + 2 * d); PM.li(g, [[348, 590], [356, 790]], f, 68 + 2 * d); PM.el(g, 230, 808, 50 + d, 24 + d, f); PM.el(g, 370, 808, 50 + d, 24 + d, f); };
+        koerper(hautR, 6); koerper(haut, 0);
+        /* Haare und Gesicht */
+        g.fillStyle = '#9a6038'; g.beginPath(); g.arc(300, 185, 108, PI * 1.02, PI * 1.98); g.quadraticCurveTo(300, 120, 194, 175); g.fill();
+        [[255, 228], [345, 228]].forEach(p => { PM.kr(g, p[0], p[1], 13, '#3a2a20'); PM.kr(g, p[0] + 4, p[1] - 4, 4, '#ffffff'); });
+        PM.bo(g, 300, 242, 30, PI * .18, PI * .82, '#b4504a', 7); PM.el(g, 230, 258, 16, 10, 'rgba(240,120,120,.35)'); PM.el(g, 370, 258, 16, 10, 'rgba(240,120,120,.35)');
+        /* angedeutete Knochen in Armen und Beinen */
+        const knochen = (a, b, w) => { PM.li(g, [a, b], bein, w); [a, b].forEach(p => { PM.kr(g, p[0] - w * .45, p[1], w * .62, bein); PM.kr(g, p[0] + w * .45, p[1], w * .62, bein); }); };
+        knochen([196, 360], [156, 446], 12); knochen([150, 462], [122, 548], 11); knochen([404, 360], [444, 446], 12); knochen([450, 462], [478, 548], 11);
+        knochen([252, 610], [249, 690], 14); knochen([247, 706], [244, 782], 13); knochen([348, 610], [351, 690], 14); knochen([353, 706], [356, 782], 13);
+        /* Wirbelsäule und Rippen */
+        PM.li(g, [[300, 330], [300, 600]], bein, 12); for(let y = 340; y < 600; y += 20) PM.rr(g, 288, y, 24, 12, 5, '#f3e4c8');
+        for(let i = 0; i < 5; i++) PM.bo(g, 300, 300 + i * 24, 92 - i * 3, PI * .18, PI * .82, '#fbeed6', 9);
+        /* Darm: weicher Schlauch in Schlingen unten im Bauch */
+        const darm = [[236, 548], [236, 590], [364, 590], [364, 548], [262, 548], [262, 572], [338, 572], [338, 556], [300, 556]];
+        PM.li(g, darm, '#d98a5e', 22); PM.li(g, darm, '#f4b088', 13);
+        PM.li(g, [[300, 556], [300, 600]], '#d98a5e', 16); }, 0, .45, { rand: 5 });
+      const auf = (cw, ch, zeichne, px, py) => { const k = popKarte(ch * SK, cw, ch, zeichne, { mitte: true, ohneSchatten: true, rand: 3 }); const p = schau.userData.punkt(px, py); k.position.set(p.x, p.y, .025); schau.add(k); return k; };
+      /* Gehirn */
+      auf(180, 120, (g, W, H) => { PM.el(g, W / 2, H / 2 + 4, 84, 54, '#d97a9a'); PM.el(g, W / 2, H / 2, 80, 50, '#f4a6bf');
+        [[50, 40, 18], [90, 34, 20], [130, 42, 18], [60, 76, 16], [104, 72, 18], [142, 70, 14]].forEach(b => PM.bo(g, b[0], b[1], b[2], PI * .9, PI * 2.1, '#d97a9a', 6)); PM.li(g, [[90, 16], [90, 104]], '#d97a9a', 5); }, 300, 145);
+      /* Lunge mit Luftröhre */
+      const lunge = auf(240, 200, (g, W, H) => { PM.li(g, [[120, 4], [120, 60], [84, 92]], '#e8a0a8', 14); PM.li(g, [[120, 60], [156, 92]], '#e8a0a8', 14);
+        [[66, -.15], [174, .15]].forEach(l => { PM.el(g, l[0], 118, 54, 78, '#d9667a', l[1]); PM.el(g, l[0], 114, 48, 72, '#f28a9a', l[1]); PM.el(g, l[0] - 14, 92, 14, 26, 'rgba(255,255,255,.3)', l[1]); });
+        PM.li(g, [[84, 92], [70, 130], [56, 160]], '#d9667a', 6); PM.li(g, [[156, 92], [170, 130], [184, 160]], '#d9667a', 6); }, 300, 420);
+      /* Herz */
+      const herz = auf(100, 92, (g, W, H) => { const hz = (f, d) => { PM.kr(g, 30, 32, 24 + d, f); PM.kr(g, 70, 32, 24 + d, f); PM.po(g, [[8 - d, 42], [92 + d, 42], [50, 86 + d]], f); }; hz('#a8202e', 4); hz('#e8333f', 0); PM.el(g, 26, 26, 9, 6, 'rgba(255,255,255,.55)', -.6); }, 318, 440);
+      /* Magen */
+      const magen = auf(150, 110, (g, W, H) => { g.save(); g.translate(W / 2, H / 2); g.rotate(-.25); PM.el(g, 0, 4, 62, 38, '#e0884a'); PM.el(g, 0, 0, 58, 34, '#f6a860'); PM.rr(g, -64, -40, 26, 30, 10, '#f6a860'); PM.el(g, 10, -8, 26, 10, 'rgba(255,255,255,.3)'); g.restore(); }, 315, 512);
+      herz.position.z = .035;
+      /* Bild: die fünf Sinne (Auge, Ohr, Nase, Mund, Hand) */
+      popWandBild(R.wand, .95, 360, 300, (g, W, H) => { PM.rr(g, 0, 0, W, H, 16, '#f2b84a'); PM.rr(g, 12, 12, W - 24, H - 24, 10, '#fffaf0');
+        PM.el(g, 70, 80, 44, 26, '#ffffff'); PM.kr(g, 70, 80, 18, '#4a90d0'); PM.kr(g, 70, 80, 8, '#1e2a3a'); PM.bo(g, 70, 98, 46, PI * 1.2, PI * 1.8, '#3a2a20', 5);
+        PM.el(g, 180, 80, 26, 40, haut); PM.bo(g, 180, 80, 14, PI * .6, PI * 1.9, hautR, 6);
+        PM.po(g, [[290, 46], [312, 112], [268, 112]], haut); PM.el(g, 280, 110, 8, 5, hautR); PM.el(g, 300, 110, 8, 5, hautR);
+        PM.el(g, 100, 210, 48, 26, '#e86070'); PM.el(g, 100, 204, 40, 10, '#ffffff');
+        PM.rr(g, 210, 190, 74, 70, 20, haut); [0, 1, 2, 3].forEach(i => PM.rr(g, 212 + i * 18, 150 - (i === 0 || i === 3 ? -10 : 0), 15, 56, 7, haut)); PM.rr(g, 272, 196, 40, 16, 8, haut); }, -2.45, 1.75);
+      /* Bild: gesunder Teller */
+      popWandBild(R.wand, .8, 300, 300, (g, W, H) => { PM.rr(g, 0, 0, W, H, 16, '#7cc06a'); PM.rr(g, 12, 12, W - 24, H - 24, 10, '#fffaf0'); PM.kr(g, 150, 150, 112, '#e2e6ea'); PM.kr(g, 150, 150, 96, '#ffffff');
+        g.save(); g.beginPath(); g.arc(150, 150, 92, 0, PI * 2); g.clip();
+        PM.po(g, [[150, 150], [150, 40], [260, 120]], '#7cc06a'); [[180, 90], [210, 110], [168, 70]].forEach(p => PM.kr(g, p[0], p[1], 16, '#4f9a3a'));
+        PM.po(g, [[150, 150], [260, 120], [220, 250]], '#f6a83a'); [[200, 160, .4], [220, 200, .9]].forEach(p => PM.el(g, p[0], p[1], 26, 9, '#f08a2a', p[2]));
+        PM.po(g, [[150, 150], [220, 250], [60, 240]], '#f4d58a'); PM.rr(g, 110, 190, 70, 40, 14, '#d8a860');
+        PM.po(g, [[150, 150], [60, 240], [40, 100], [150, 40]], '#e8f0f4'); PM.kr(g, 96, 112, 24, '#e8433a'); PM.kr(g, 100, 92, 5, '#4f9a3a'); PM.el(g, 90, 170, 22, 14, '#fff3c0'); g.restore(); }, 2.65, 1.6);
+      /* Messlatte mit Zahlen und Schieber */
+      popWandBild(R.wand, 1.9, 120, 640, (g, W, H) => { PM.rr(g, 0, 0, W, H, 14, '#ffffff'); const f = ['#e8433a', '#f39a2a', '#f7d33a', '#5cb85c', '#3a8ee0', '#8a5ad0'];
+        for(let i = 0; i < 6; i++){ PM.rr(g, 10, 10 + i * 103, 56, 100, 6, f[5 - i]); } for(let y = 20; y < H - 20; y += 20) PM.li(g, [[66, y], [y % 100 === 0 ? 100 : 84, y]], '#55606e', 4);
+        g.fillStyle = '#3a3a48'; g.font = 'bold 26px sans-serif'; [['1', 0], ['2', 1], ['3', 2], ['4', 3], ['5', 4]].forEach(t => g.fillText(t[0], 28, H - 40 - t[1] * 103));
+        }, 1.5, .1, { rand: 4 });
+      const schieber = popWandBild(R.wand, .14, 160, 60, (g, W, H) => { PM.rr(g, 0, 8, W, H - 16, 12, '#3a8ee0'); PM.rr(g, 0, 8, 40, H - 16, 10, '#2a6eb8'); PM.kr(g, W - 30, H / 2, 9, '#ffffff'); }, 1.62, 1.42);
+      schieber.position.z = .06;
+      /* Fenster an der linken Wand, Uhr rechts */
+      if(R.links){ popWandBild(R.links, 1.35, 300, 380, popFenster(cfg), -.9, 1.35); popWandBild(R.links, 1.35, 300, 380, popFenster(cfg), 1.0, 1.35); }
+      if(R.rechts){ popWandBild(R.rechts, 1.0, 300, 300, (g, W, H) => { PM.rr(g, 0, 0, W, H, 14, '#5aa0d0'); PM.rr(g, 14, 14, W - 28, H - 28, 8, '#ffffff');
+          PM.kr(g, 150, 80, 40, '#ffd76a'); PM.li(g, [[150, 120], [150, 210]], '#3a8ee0', 18); PM.li(g, [[150, 150], [100, 120]], '#3a8ee0', 14); PM.li(g, [[150, 150], [205, 115]], '#3a8ee0', 14);
+          PM.li(g, [[150, 205], [110, 260]], '#3a8ee0', 16); PM.li(g, [[150, 205], [196, 256]], '#3a8ee0', 16); PM.kr(g, 150, 80, 34, haut); PM.bo(g, 150, 86, 14, PI * .15, PI * .85, '#b4504a', 5); }, -1.2, 1.6);
+        popWandBild(R.rechts, .5, 200, 200, (g, W, H) => { PM.kr(g, W / 2, H / 2, 92, '#5aa0d0'); PM.kr(g, W / 2, H / 2, 80, '#ffffff'); for(let i = 0; i < 12; i++){ const w = i / 12 * PI * 2; PM.kr(g, W / 2 + Math.cos(w) * 66, H / 2 + Math.sin(w) * 66, 5, '#3a3a48'); }
+          PM.li(g, [[100, 100], [100, 46]], '#3a3a48', 8); PM.li(g, [[100, 100], [140, 112]], '#e8433a', 7); }, .5, 2.9, { mitte: true }); }
+      /* Lampen an der Decke als Pappkreise an der Rückwand oben, nachts leuchtend */
+      [-2.75, 2.75].forEach(x => { const l = popWandBild(R.wand, .35, 200, 120, (g, W, H) => { PM.li(g, [[W / 2, 0], [W / 2, 40]], '#8a8a96', 6); g.fillStyle = nacht ? '#ffe48a' : '#fff6d8'; g.beginPath(); g.arc(W / 2, 110, 80, PI, 2 * PI); g.fill(); PM.rr(g, 20, 100, W - 40, 14, 6, '#5aa0d0'); }, x, 3.85); if(nacht) glanz(l, .7); });
+      /* ---------- Lern-Skelett auf Ständer (winkt) ---------- */
+      const skel = stell(popKarte(1.6, 300, 640, (g, W, H) => { const b = '#fbf3df', r = '#d8c8a4';
+        PM.rr(g, 145, 60, 12, 520, 5, '#8a8a96'); PM.el(g, 150, H - 22, 90, 16, '#6e6e7a'); [[76, H - 10], [150, H - 6], [224, H - 10]].forEach(p => PM.kr(g, p[0], p[1], 10, '#3a3a48'));
+        const kn = (a, c, w) => { PM.li(g, [a, c], r, w + 6); PM.li(g, [a, c], b, w); [a, c].forEach(p => { PM.kr(g, p[0] - w * .4, p[1], w * .62, b); PM.kr(g, p[0] + w * .4, p[1], w * .62, b); }); };
+        kn([128, 360], [122, 470], 14); kn([122, 486], [118, 590], 13); kn([172, 360], [178, 470], 14); kn([178, 486], [182, 590], 13);
+        PM.el(g, 112, 602, 26, 10, b); PM.el(g, 188, 602, 26, 10, b);
+        kn([98, 175], [86, 262], 12); kn([84, 276], [80, 350], 11); PM.kr(g, 80, 366, 15, b); PM.kr(g, 70, 376, 6, b); PM.kr(g, 90, 378, 6, b);
+        PM.li(g, [[150, 128], [150, 340]], r, 18); PM.li(g, [[150, 128], [150, 340]], b, 12); for(let y = 140; y < 340; y += 16) PM.rr(g, 138, y, 24, 10, 4, b);
+        for(let i = 0; i < 5; i++){ PM.bo(g, 150, 110 + i * 24, 56 - i * 3, PI * .2, PI * .8, r, 13); PM.bo(g, 150, 110 + i * 24, 56 - i * 3, PI * .2, PI * .8, b, 8); }
+        PM.li(g, [[96, 172], [204, 172]], r, 14); PM.li(g, [[96, 172], [204, 172]], b, 9);
+        PM.el(g, 150, 350, 50, 24, r); PM.el(g, 150, 348, 46, 20, b); PM.el(g, 150, 352, 16, 10, r);
+        PM.kr(g, 150, 70, 58, r); PM.kr(g, 150, 70, 54, b); PM.rr(g, 122, 104, 56, 28, 12, b);
+        [[128, 66], [172, 66]].forEach(p => { PM.kr(g, p[0], p[1], 13, '#3a2a20'); PM.kr(g, p[0] + 4, p[1] - 4, 4, '#ffffff'); });
+        PM.bo(g, 150, 92, 22, PI * .15, PI * .85, '#a07a50', 6); PM.el(g, 112, 92, 10, 6, 'rgba(240,140,140,.4)'); PM.el(g, 188, 92, 10, 6, 'rgba(240,140,140,.4)'); }, { rand: 5 }), -2.75, -2.75, .25);
+      const arm = popKarte(.5, 70, 200, (g, W, H) => { const b = '#fbf3df', r = '#d8c8a4'; PM.li(g, [[35, 12], [35, 120]], r, 18); PM.li(g, [[35, 12], [35, 120]], b, 12); PM.li(g, [[35, 130], [35, 170]], r, 16); PM.li(g, [[35, 130], [35, 170]], b, 11);
+        PM.kr(g, 35, 182, 16, b); PM.kr(g, 22, 192, 6, b); PM.kr(g, 48, 192, 6, b); PM.kr(g, 35, 196, 6, b); }, { oben: true, ohneSchatten: true, rand: 3 });
+      { const p = skel.userData.punkt(204, 172); arm.position.set(p.x, p.y, .03); skel.add(arm); }
+      z.antippen.push({ o: skel, tu: (zz, w) => { const b = popBasis(skel); popTween(zz, 2400, p => { const h = Math.min(1, p * 5, (1 - p) * 5); arm.rotation.z = (2.5 + Math.sin(p * PI * 10) * .35) * h; skel.rotation.z = b.rz + Math.sin(p * PI * 6) * .04; }, () => { arm.rotation.z = 0; skel.rotation.z = b.rz; }, w); } });
+      /* ---------- Antippen am Schaubild ---------- */
+      z.antippen.push({ o: herz, tu: (zz, w) => { popTween(zz, 2600, p => { const t = (p * 5) % 1, schlag = t < .18 ? Math.sin(t / .18 * PI) : t < .36 ? Math.sin((t - .18) / .18 * PI) * .6 : 0; herz.scale.setScalar(1 + schlag * .28); }, () => herz.scale.setScalar(1), w); } });
+      z.antippen.push({ o: lunge, tu: (zz, w) => { popTween(zz, 4000, p => { const a = Math.sin(p * PI * 2 - PI / 2) * .5 + .5; lunge.scale.set(1 + a * .14, 1 + a * .1, 1); }, () => lunge.scale.set(1, 1, 1), w); } });
+      z.antippen.push({ o: magen, tu: (zz, w) => { const b = popBasis(magen);
+        popTween(zz, 2600, p => { magen.rotation.z = b.rz + Math.sin(p * PI * 10) * .06 * (1 - p); magen.scale.setScalar(1 + Math.sin(p * PI * 8) * .04); }, () => { magen.rotation.z = b.rz; magen.scale.setScalar(1); }, w);
+        for(let i = 0; i < 9; i++){ const bl = popKarte(.05 + (i % 3) * .025, 40, 40, g => { PM.kr(g, 20, 20, 18, '#ffffff'); PM.kr(g, 20, 20, 13, '#ffe2c4'); PM.kr(g, 14, 14, 4, '#ffffff'); }, { mitte: true, ohneSchatten: true, rand: 2 });
+          bl.visible = false; schau.add(bl); const x0 = magen.position.x + ((i * 37) % 9 - 4) * .03, y0 = magen.position.y;
+          popTween(zz, 1400, p => { bl.visible = true; bl.position.set(x0 + Math.sin(p * 9 + i) * .03, y0 + p * .4, .05); bl.scale.setScalar(Math.sin(p * PI) + .001); }, () => schau.remove(bl), (w || 0) + i * 220); } } });
+      /* ---------- Säulenwaage (wippt, Zeiger schwingt) ---------- */
+      const waage = stell(popKarte(1.35, 220, 500, (g, W, H) => { PM.rr(g, 10, H - 46, W - 20, 40, 12, '#3a9a88'); PM.rr(g, 22, H - 42, W - 44, 16, 6, '#5cc0a8'); PM.kr(g, 30, H - 6, 8, '#3a3a48'); PM.kr(g, W - 30, H - 6, 8, '#3a3a48');
+        PM.rr(g, W / 2 - 13, 120, 26, H - 160, 8, '#5cc0a8'); PM.rr(g, W / 2 - 5, 130, 6, H - 180, 3, '#8ad8c4');
+        PM.kr(g, W / 2, 80, 76, '#3a9a88'); PM.kr(g, W / 2, 80, 64, '#ffffff'); for(let i = 0; i < 10; i++){ const a = PI * .8 + i / 9 * PI * 1.4; PM.li(g, [[W / 2 + Math.cos(a) * 50, 80 + Math.sin(a) * 50], [W / 2 + Math.cos(a) * 60, 80 + Math.sin(a) * 60]], i % 3 ? '#55606e' : '#e8433a', 5); } }, { rand: 4 }), 2.85, -2.15, -.35);
+      const zeiger = popKarte(.12, 30, 110, (g, W, H) => { PM.po(g, [[W / 2 - 6, H - 10], [W / 2, 4], [W / 2 + 6, H - 10]], '#e8433a'); PM.kr(g, W / 2, H - 12, 9, '#3a3a48'); }, { ohneSchatten: true, rand: 2 });
+      { const p = waage.userData.punkt(110, 80); zeiger.position.set(p.x, p.y - .015, .03); zeiger.rotation.z = .9; waage.add(zeiger); }
+      z.antippen.push({ o: waage, tu: (zz, w) => { const b = popBasis(waage); popTween(zz, 2200, p => { const d = 1 - p; waage.rotation.z = b.rz + Math.sin(p * PI * 8) * .05 * d; waage.position.y = b.y + Math.abs(Math.sin(p * PI * 4)) * .05 * d; zeiger.rotation.z = .9 - Math.sin(p * PI) * 1.8 + Math.sin(p * PI * 9) * .25 * d; }, () => { waage.rotation.z = b.rz; waage.position.y = b.y; zeiger.rotation.z = .9; }, w); } });
+      /* ---------- Tisch mit Obstschale, Wasserkrug und Glas ---------- */
+      stell(popKarte(.76, 440, 240, (g, W, H) => { PM.rr(g, 0, 6, W, 36, 10, '#e6c08a'); PM.rr(g, 6, 36, W - 12, 10, 4, '#c89a62'); PM.rr(g, 30, 44, 22, H - 44, 6, '#c89a62'); PM.rr(g, W - 52, 44, 22, H - 44, 6, '#c89a62'); PM.rr(g, 80, 46, W - 160, 18, 6, '#d8ac74'); }), 1.0, -1.72);
+      stell(popKarte(.3, 380, 140, (g, W, H) => { PM.el(g, 90, H - 32, 84, 30, '#5aa0d0'); PM.el(g, 90, H - 52, 80, 18, '#7cc0ea');
+        [[40, 60, '#e8433a'], [80, 46, '#f39a2a'], [122, 56, '#7cc06a'], [60, 74, '#f7d33a']].forEach(o => PM.kr(g, o[0], o[1], 26, o[2])); PM.el(g, 100, 40, 40, 13, '#f7d33a', -.4); PM.kr(g, 140, 80, 10, '#8a5ad0'); PM.kr(g, 152, 72, 10, '#8a5ad0'); PM.kr(g, 146, 88, 10, '#8a5ad0');
+        PM.li(g, [[40, 34], [44, 22]], '#6e4526', 5); PM.el(g, 50, 24, 9, 5, '#4f9a3a', .4);
+        PM.rr(g, 218, 20, 70, H - 24, 18, 'rgba(160,210,240,.75)'); PM.rr(g, 226, 56, 54, H - 66, 14, '#bfe6fa'); PM.bo(g, 296, 70, 24, -PI / 2, PI / 2, 'rgba(160,210,240,.9)', 9);
+        PM.rr(g, 318, 60, 46, H - 64, 10, 'rgba(160,210,240,.75)'); PM.rr(g, 324, 84, 34, H - 92, 8, '#bfe6fa'); PM.rr(g, 324, 66, 8, H - 80, 4, 'rgba(255,255,255,.6)'); }, { rand: 4 }), .75, -1.8, 0, .76);
+      stell(popKarte(.45, 200, 190, (g, W, H) => { PM.el(g, W / 2, 30, 90, 26, '#e8433a'); PM.el(g, W / 2, 26, 84, 20, '#f26a5a'); PM.rr(g, 30, 50, 16, H - 50, 6, '#c8402a'); PM.rr(g, W - 46, 50, 16, H - 50, 6, '#c8402a'); PM.rr(g, W / 2 - 8, 50, 16, H - 50, 6, '#c8402a'); }), 1.95, -1.15, -.3);
+      /* ---------- Turnmatte mit Gymnastikball und Springseil ---------- */
+      { const m = popKarte(1.15, 380, 240, (g, W, H) => { PM.rr(g, 4, 4, W - 8, H - 8, 26, '#3a7ec0'); PM.rr(g, 18, 18, W - 36, H - 36, 18, '#5aa0e0'); [1, 2].forEach(i => PM.li(g, [[i * W / 3, 18], [i * W / 3, H - 18]], '#3a7ec0', 5));
+          PM.li(g, [[60, 180], [110, 150], [170, 190], [230, 160], [280, 196]], '#f39a2a', 7); PM.rr(g, 40, 170, 30, 14, 6, '#e8433a'); PM.rr(g, 278, 186, 30, 14, 6, '#e8433a'); }, { liegend: true, rand: 0 });
+        m.position.set(-1.7, .012, .2); s.add(m); }
+      stell(popKarte(.62, 200, 200, (g, W, H) => { PM.kr(g, 100, 100, 96, '#e85d75'); PM.bo(g, 100, 100, 70, PI * 1.1, PI * 1.5, '#f48aa0', 14); PM.el(g, 66, 58, 18, 12, 'rgba(255,255,255,.5)', -.6); }, { rand: 4 }), -3.05, -.05, .3);
+      /* ---------- Regal mit Büchern und lachendem Zahnmodell ---------- */
+      const regal = stell(popKarte(1.45, 360, 470, (g, W, H) => { PM.rr(g, 0, 0, W, H, 8, '#e6c08a'); const f = ['#e8433a', '#3a8ee0', '#f7d33a', '#5cb85c', '#8a5ad0', '#f39a2a'];
+        for(let r = 0; r < 3; r++){ PM.rr(g, 14, 18 + r * 150, W - 28, 132, 4, '#c89a62'); for(let b = 0; b < 7; b++) PM.rr(g, 22 + b * 46, 40 + r * 150 + (b % 3) * 8, 36, 108 - (b % 3) * 8, 4, f[(b + r * 2) % f.length]); }
+        PM.kr(g, 280, 210, 24, '#3a8ee0'); PM.el(g, 272, 200, 10, 8, '#7cc06a'); }), 3.25, -.55, -.6);
+      void regal;
+      const zahn = stell(popKarte(.42, 180, 200, (g, W, H) => { PM.rr(g, 30, H - 22, 120, 20, 8, '#5aa0d0'); const z0 = (f, d) => { g.fillStyle = f; g.beginPath(); g.moveTo(40 - d, 60); g.quadraticCurveTo(40 - d, 4 - d, 90, 20 - d); g.quadraticCurveTo(140 + d, 4 - d, 140 + d, 60); g.lineTo(130 + d, 168); g.quadraticCurveTo(120, 180 + d, 110, 168); g.lineTo(98, 120); g.lineTo(82, 120); g.lineTo(70, 168); g.quadraticCurveTo(60, 180 + d, 50, 168); g.closePath(); g.fill(); };
+        z0('#c8d0d8', 4); z0('#ffffff', 0); [[72, 64], [108, 64]].forEach(p => { PM.kr(g, p[0], p[1], 9, '#3a2a20'); PM.kr(g, p[0] + 3, p[1] - 3, 3, '#ffffff'); }); PM.bo(g, 90, 82, 18, PI * .15, PI * .85, '#e86070', 6); PM.el(g, 60, 34, 12, 7, 'rgba(160,220,255,.6)', -.5); }, { rand: 4 }), 3.05, -.35, -.6, 1.45);
+      void zahn;
+      /* Waschbecken mit Seife und Handtuch (Hände waschen) */
+      stell(popKarte(1.25, 260, 420, (g, W, H) => { PM.rr(g, 110, 0, 40, 26, 8, '#b8c2cc'); PM.rr(g, 40, 30, 180, 120, 14, '#eef3f6'); PM.kr(g, 130, 60, 6, '#8a96a4');
+        PM.rr(g, 118, 150, 24, 120, 8, '#d8e0e6'); PM.rr(g, 10, 170, W - 20, 70, 20, '#ffffff'); PM.rr(g, 26, 176, W - 52, 26, 12, '#cfe6f2');
+        PM.rr(g, 120, 140, 20, 40, 6, '#b8c2cc'); PM.rr(g, 104, 136, 52, 12, 6, '#9aa6b2'); PM.rr(g, 200, 150, 34, 30, 8, '#7cc06a'); PM.rr(g, 210, 140, 14, 14, 4, '#5a9a4a');
+        PM.rr(g, 118, 240, 24, H - 240, 8, '#e2e8ec'); PM.rr(g, 20, 240, 30, 110, 8, '#f39a2a'); PM.rr(g, 20, 240, 30, 16, 6, '#d07a1a'); }, { rand: 4 }), -1.75, -3.75);
+      /* Wimpelkette mit Herzen quer über die Rückwand */
+      popWandBild(R.wand, .45, 1000, 120, (g, W, H) => { g.strokeStyle = '#8a8a96'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 10); g.quadraticCurveTo(W / 2, 70, W, 10); g.stroke();
+        const f = ['#e8433a', '#f39a2a', '#f7d33a', '#5cb85c', '#3a8ee0', '#8a5ad0'];
+        for(let i = 0; i < 12; i++){ const x = 40 + i * 83, y = 10 + 60 * (1 - Math.pow((x - W / 2) / (W / 2), 2)) * .95; PM.po(g, [[x - 26, y], [x + 26, y], [x, y + 50]], f[i % 6]); if(i % 3 === 1){ PM.kr(g, x - 6, y + 14, 7, '#ffffff'); PM.kr(g, x + 6, y + 14, 7, '#ffffff'); PM.po(g, [[x - 13, y + 17], [x + 13, y + 17], [x, y + 32]], '#ffffff'); } } }, 0, 3.55, { rand: 3 });
+      /* Pflanze unter dem Fenster, Hocker, Mülleimer */
+      stell(popKarte(.95, 200, 300, (g, W, H) => { PM.po(g, [[50, H - 90], [W - 50, H - 90], [W - 64, H - 6], [64, H - 6]], '#e88a5a'); PM.rr(g, 44, H - 100, W - 88, 18, 6, '#d0703f'); for(let i = 0; i < 8; i++){ const w = -PI / 2 + (i - 3.5) * .32; PM.el(g, W / 2 + Math.cos(w) * 54, H - 140 + Math.sin(w) * 80, 20, 54, i % 2 ? '#4f8f3a' : '#73ad4f', w + PI / 2); } }), -3.35, -1.2, .55);
+      stell(popKarte(.5, 180, 160, (g, W, H) => { PM.el(g, W / 2, 20, 76, 16, '#f7d33a'); PM.rr(g, 34, 26, 14, H - 26, 6, '#c8a020'); PM.rr(g, W - 48, 26, 14, H - 26, 6, '#c8a020'); }), -3.15, -1.95, .3);
+      stell(popKarte(.42, 140, 170, (g, W, H) => { PM.po(g, [[14, 14], [W - 14, 14], [W - 26, H - 4], [26, H - 4]], '#7cc06a'); PM.rr(g, 8, 6, W - 16, 18, 8, '#5a9a4a'); }), 3.3, 1.0, -.4);
+    } };
+})();
+
 /* Papier-Bühne: Küche
    Regeln: harte Code-Regeln (kein Backslash, keine Doppel-Schrägstrich-Kommentare, keine typografischen Anführungszeichen),
    alles in einer Funktion, Plätze wie im 3D-Baukasten. */
@@ -20693,6 +21206,242 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
       popBaeume(z, cfg, [[-5.3, -5.6, 3.2, 'l'], [-3.9, -6.9, 3.0, 't'], [-6.4, -3.2, 2.8, 'l'], [3.7, -5.9, 3.2, 'l'], [5.1, -4.0, 2.9, 'l'], [6.2, -6.6, 3.3, 't'], [2.1, -7.1, 2.8, 't'], [-2.0, -7.3, 2.6, 'l'], [-6.6, .6, 2.6, 't']], stell);
       z.baeume.push(krone);
       popDeko(z, cfg, stell, [[-4.3, -2.3, 'busch'], [4.2, -2.5, 'busch'], [-4.5, 1.7, 'busch'], [4.5, 1.3, 'busch'], [1.4, -4.4, 'busch'], [-3.6, .2, 'stein'], [-1.1, 2.7, 'blume'], [1.0, 2.9, 'blume'], [-2.9, 2.6, 'blume'], [3.1, 2.5, 'blume'], [3.6, -.9, 'blume'], [-.9, -1.9, 'pilz']]);
+    } };
+})();
+
+/* Papier-Bühne: Pflanze (Schulgarten mit großem Pflanzen-Schaubild)
+   Hinten ein großer Aufsteller auf einem Holzsockel: eine Blütenpflanze im Schnitt. Oben ein hellblaues Bild
+   mit Sonne (Pfeile zur Blüte und zum Blatt) und Regenwolke, davor Stängel mit Blättern und große Blüte;
+   unten das aufgeschnittene Erdreich mit Wurzeln, kleinen Wassertropfen, Regenwurm und Steinen. Keine Wörter.
+   Davor ein Beet im Schnitt (Erde vorn offen) mit den Stufen 1 bis 5: Samen in der Erde, Keimling,
+   Jungpflanze, blühende Pflanze, Pflanze mit Samen. Dazu Hochbeet mit Salat, Kompost, Bank, Gießkanne,
+   Vogelhäuschen, Geräteschuppen mit Rechen und Spaten, Zaun mit Sonnenblumen, Schmetterlinge, Bienen, Blumen.
+   Antippen: Blüte (schließt sich, geht wieder auf und dreht sich zur Sonne), Erdreich oder Stängel
+   (Wassertropfen steigen von den Wurzeln durch den Stängel in Blätter und Blüte), Biene (fliegt zur großen Blüte
+   und zurück), Beet (aus dem Samen wächst kurz ein Keimling), Gießkanne (gießt). */
+(function(){
+  POP_BUEHNEN.pflanze = {
+    titel: 'Schulgarten mit großem Pflanzen-Schaubild: Blütenpflanze im Schnitt mit Blüte, Blättern, Stängel und Wurzeln im Erdreich, Wassertropfen und Sonne; davor ein Beet im Schnitt mit den Stufen vom Samen über Keimling und Jungpflanze bis zur Blüte und zur Pflanze mit Samen, dazu Hochbeet, Kompost, Gießkanne, Bank, Vogelhäuschen, Geräteschuppen, Bienen und Schmetterlinge (passt für Sachtexte über Pflanzen, Teile einer Pflanze, Wachstum vom Samen zur Pflanze, Keimen, Wurzel, Blüte, Bestäubung, Schulgarten, Gemüse säen und Gartenarbeit)',
+    plaetze: { 1: 'links vor dem Schaubild', 2: 'rechts vor dem Schaubild', 3: 'am Beet', 4: 'am Hochbeet', 5: 'am Kompost', 6: 'auf der Bank (Figuren sitzen)', 7: 'vorn links', 8: 'vorn rechts', 9: 'auf dem Hochbeet (nur für Dinge)', 10: 'Mitte vorn' },
+    bauen(z, cfg){ const T = POP.T, s = z.szene, j = jz(cfg), winter = !!j.schnee, herbst = cfg.jahreszeit === 'herbst', nacht = cfg.zeit === 'nacht', schnee = '#f6f9fc', PI = Math.PI;
+      const stell = (k, x, zz, dreh, y) => { k.position.set(x, y || 0, zz); if(dreh) k.rotation.y = dreh; s.add(k); z.aufsteller.push(k); return k; };
+      const P = (n, x, zz, y, o) => { z.plaetze[n] = Object.assign({ x, z: zz, y: y || 0 }, o || {}); };
+      const HBY = .84;
+      P(1, -2.25, -3.4); P(2, 2.25, -3.4); P(3, -2.25, -1.6); P(4, -1.4, -.05); P(5, 1.6, -.15); P(6, 2.45, -1.88); P(7, -1.75, 1.9); P(8, 1.8, 1.9); P(9, -2.45, -.62, HBY); P(10, 0, 2.1);
+      popBoden(z, cfg); popHimmel(z, cfg); popHuegel(z, cfg);
+      const glanz = (k, st) => { const m = k.children[0].material; m.emissive = new T.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = st; m.needsUpdate = true; return m; };
+      /* Malhilfen: Wassertropfen, Blatt, kleine Blüte */
+      const tropfen = (g, x, y, r, f) => { g.fillStyle = f || '#3a9ae8'; g.beginPath(); g.moveTo(x, y - r * 1.7); g.quadraticCurveTo(x + r * 1.1, y - r * .3, x + r, y + r * .2); g.arc(x, y + r * .2, r, 0, PI); g.quadraticCurveTo(x - r * 1.1, y - r * .3, x, y - r * 1.7); g.fill(); PM.kr(g, x - r * .35, y, r * .3, 'rgba(255,255,255,.75)'); };
+      const blatt = (g, b, t, br, f, ader) => { const mx = (b[0] + t[0]) / 2, my = (b[1] + t[1]) / 2, dx = t[0] - b[0], dy = t[1] - b[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * br, ny = dx / l * br;
+        g.fillStyle = f; g.beginPath(); g.moveTo(b[0], b[1]); g.quadraticCurveTo(mx + nx, my + ny, t[0], t[1]); g.quadraticCurveTo(mx - nx, my - ny, b[0], b[1]); g.fill();
+        if(ader) PM.li(g, [b, [mx + nx * .08, my + ny * .08], t], ader, Math.max(3, br / 9)); };
+      const bluete = (g, x, y, r, f1, f2) => { for(let i = 0; i < 8; i++){ const w = i / 8 * PI * 2; PM.el(g, x + Math.cos(w) * r * .62, y + Math.sin(w) * r * .62, r * .5, r * .26, i % 2 ? f1 : f2, w); } PM.kr(g, x, y, r * .36, '#ffd23c'); PM.kr(g, x - r * .1, y - r * .1, r * .12, '#fff0a0'); };
+      const BL1 = '#ef5f93', BL2 = '#f78ab2', GR = '#4f9a3a', GRH = '#6fb84a', GRD = '#3a7a2c';
+
+      /* ---------- Das Schaubild: Pflanze im Schnitt auf einem Holzsockel ---------- */
+      const ZS = -5.4, SH = .35, BW = 4.4, EH = 1.5, GY = SH + EH, PH = 2.6, PX = 1024 / BW;
+      const schau = new T.Group(); schau.position.set(0, 0, ZS); schau.scale.setScalar(1.15); s.add(schau); z.aufsteller.push(schau);
+      /* Holzsockel */
+      schau.add(popKarte(SH + .02, 1024, Math.round(1024 * (SH + .02) / (BW + .3)), (g, W, H) => { PM.rr(g, 0, 6, W, H - 6, 6, '#a86e3c'); PM.rr(g, 0, 0, W, 18, 6, '#7a4a24'); PM.rr(g, 0, H - 12, W, 12, 4, '#5a3418');
+        for(let x = 60; x < W; x += 180) PM.li(g, [[x, 26], [x, H - 16]], 'rgba(90,52,24,.35)', 4); if(winter) PM.rr(g, 0, 0, W, 10, 5, schnee); }, { rand: 4 }));
+      /* Bild oben: hellblauer Himmel mit Holzrahmen, Sonne mit Pfeilen, Regenwolke */
+      const bild = popKarte(PH, 1024, Math.round(1024 * PH / BW), (g, W, H) => { PM.rr(g, 0, 0, W, H, 40, '#a86e3c'); g.fillStyle = '#a86e3c'; g.fillRect(0, H - 60, W, 60);
+        PM.rr(g, 18, 18, W - 36, H, 28, nacht ? '#a9cde6' : '#cfe9f8'); PM.el(g, W * .78, H * .7, W * .3, H * .2, nacht ? '#b6d6ec' : '#dff1fb');
+        const sx = 150, sy = 140; for(let i = 0; i < 12; i++){ const w = i / 12 * PI * 2; PM.po(g, [[sx + Math.cos(w - .14) * 62, sy + Math.sin(w - .14) * 62], [sx + Math.cos(w) * 104, sy + Math.sin(w) * 104], [sx + Math.cos(w + .14) * 62, sy + Math.sin(w + .14) * 62]], i % 2 ? '#ffb53a' : '#ffd54a'); }
+        PM.kr(g, sx, sy, 64, '#ffd54a'); PM.kr(g, sx - 16, sy - 16, 26, 'rgba(255,255,255,.3)');
+        const pfeil = (a, b) => { g.setLineDash([22, 16]); PM.li(g, [a, b], '#f2a81e', 11); g.setLineDash([]); const w = Math.atan2(b[1] - a[1], b[0] - a[0]);
+          PM.po(g, [[b[0] + Math.cos(w) * 26, b[1] + Math.sin(w) * 26], [b[0] + Math.cos(w + 2.3) * 22, b[1] + Math.sin(w + 2.3) * 22], [b[0] + Math.cos(w - 2.3) * 22, b[1] + Math.sin(w - 2.3) * 22]], '#f2a81e'); };
+        pfeil([232, 120], [370, 98]); pfeil([214, 206], [318, 282]);
+        /* Regenwolke rechts oben mit Tropfen */
+        [[.3, .6, .24], [.5, .42, .32], [.72, .58, .24], [.52, .7, .22]].forEach(c => PM.kr(g, 760 + c[0] * 200, 70 + c[1] * 110, c[2] * 140, '#ffffff'));
+        for(let i = 0; i < 6; i++) tropfen(g, 800 + (i % 3) * 52 + (i > 2 ? 26 : 0), 220 + (i > 2 ? 60 : 0), 11);
+        /* kleine Vögel und Wolke links unten */
+        PM.bo(g, 760, 330, 18, PI * 1.1, PI * 1.9, '#5a6a80', 6); PM.bo(g, 795, 330, 18, PI * 1.1, PI * 1.9, '#5a6a80', 6);
+        [[.3, .6, .2], [.5, .45, .28], [.7, .6, .2]].forEach(c => PM.kr(g, 130 + c[0] * 160, 400 + c[1] * 80, c[2] * 110, 'rgba(255,255,255,.85)'));
+        if(winter) PM.rr(g, 10, 0, W - 20, 16, 8, schnee); }, { rand: 5 });
+      bild.position.set(0, GY - .03, -.08); schau.add(bild); if(nacht) glanz(bild, .12);
+      /* Erdreich im Schnitt mit Wurzeln, Wassertropfen, Regenwurm und Steinen */
+      const wx = x => 512 + x * PX, wy = y => (GY - y) * PX;
+      const WURZEL = [[-.8, .75, 1.5], [.7, .65, 1.35], [-.4, .9, 1.2], [.35, 1.0, 1.62], [-1.0, 1.35, 1.76], [1.0, 1.4, 1.72], [0, .52, 1.0]];
+      const erde = popKarte(EH, 1024, Math.round(1024 * EH / BW), (g, W, H) => { PM.rr(g, 0, 0, W, H, 10, '#8a5a34');
+        g.fillStyle = '#5e3a1e'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); for(let x = W; x >= 0; x -= 32) g.lineTo(x, 120 + Math.sin(x / 70) * 12); g.closePath(); g.fill();
+        g.fillStyle = '#a87a4c'; g.beginPath(); g.moveTo(0, H); g.lineTo(W, H); for(let x = W; x >= 0; x -= 32) g.lineTo(x, 262 + Math.sin(x / 90 + 1) * 14); g.closePath(); g.fill();
+        for(let i = 0; i < 90; i++){ const x = Math.random() * W, y = 20 + Math.random() * (H - 30); PM.el(g, x, y, 3 + Math.random() * 5, 2 + Math.random() * 3, Math.random() < .5 ? 'rgba(255,230,190,.18)' : 'rgba(40,20,5,.18)'); }
+        [[120, 300, 30, '#9d9a92'], [880, 312, 24, '#b8b4ac'], [230, 200, 16, '#9d9a92'], [820, 180, 20, '#8a8478'], [640, 300, 14, '#b8b4ac']].forEach(st => { PM.el(g, st[0], st[1], st[2], st[2] * .7, st[3]); PM.el(g, st[0] - st[2] * .25, st[1] - st[2] * .25, st[2] * .35, st[2] * .2, 'rgba(255,255,255,.3)'); });
+        /* Regenwurm */
+        PM.li(g, [[150, 230], [180, 214], [212, 228], [244, 214], [270, 226]], '#e88a9a', 14); PM.kr(g, 272, 224, 8, '#e88a9a'); PM.kr(g, 275, 221, 2.5, '#3a2010');
+        /* Wurzeln: helle Linien mit dunklem Rand */
+        const wz = (f, b) => { PM.li(g, [[wx(0), 0], [wx(0), wy(.5)]], f, 22 + b); WURZEL.forEach((r, i) => { g.strokeStyle = f; g.lineWidth = (i === 6 ? 8 : 13) + b; g.lineCap = 'round'; g.beginPath(); g.moveTo(wx(0), wy(r[2]));
+          g.quadraticCurveTo(wx(r[0] * .55), wy(r[2] - .05), wx(r[0]), wy(r[1])); g.stroke();
+          for(let n = 1; n < 4; n++){ const q = n / 4, px = wx(r[0] * (.3 + q * .65)), py = wy(r[2] - (r[2] - r[1]) * q * q) ; PM.li(g, [[px, py], [px + (n % 2 ? 16 : -16), py + 22]], f, 5 + b * .5); } }); };
+        wz('#b89464', 6); wz('#f6e8c8', 0);
+        /* kleine Wassertropfen bei den Wurzeln */
+        [[-.9, .7], [-.6, 1.05], [.8, .55], [.55, .95], [-.15, .6], [.2, .75], [-1.15, 1.2], [1.15, 1.25], [-.35, 1.3], [.4, 1.35]].forEach(t => tropfen(g, wx(t[0]), wy(t[1]), 10));
+        /* Gras oben */
+        PM.rr(g, 0, 0, W, 20, 8, winter ? schnee : '#6fb04a'); if(!winter) for(let x = 8; x < W; x += 22) PM.po(g, [[x, 20], [x + 7, 2], [x + 14, 20]], '#5d9b45'); }, { rand: 5 });
+      erde.position.set(0, SH, 0); schau.add(erde);
+      /* Stängel mit Blättern (Leitbahn mit kleinen Pfeilen nach oben) */
+      const SW = 1.8, STH = 4.15 - GY, SPX = 420 / SW, sx = x => 210 + x * SPX, sy = y => (4.15 - y) * SPX;
+      const staengel = popKarte(STH, 420, Math.round(420 * STH / SW), (g, W, H) => {
+        blatt(g, [sx(0), sy(3.0)], [sx(-.78), sy(3.3)], 70, GR, GRH); blatt(g, [sx(0), sy(2.35)], [sx(.78), sy(2.6)], 64, GR, GRH);
+        blatt(g, [sx(0), sy(3.5)], [sx(.52), sy(3.78)], 40, '#5aa844', GRH); blatt(g, [sx(0), sy(2.05)], [sx(-.5), sy(2.2)], 32, '#5aa844', GRH);
+        PM.rr(g, sx(0) - 13, 18, 26, H - 18, 12, GR); PM.li(g, [[sx(0) - 5, 30], [sx(0) - 5, H - 6]], GRH, 5);
+        PM.li(g, [[sx(0) + 3, 26], [sx(0) + 3, H - 4]], '#8fd0f4', 5); for(let y = H - 40; y > 60; y -= 70) PM.li(g, [[sx(0) - 4, y + 8], [sx(0) + 3, y], [sx(0) + 10, y + 8]], '#bfe6fb', 4); }, { rand: 4 });
+      staengel.position.set(0, GY, .04); schau.add(staengel);
+      /* Große Blüte: 8 Blütenblätter (Drehpunkt in der Mitte) und gelbe Mitte */
+      const blute = new T.Group(); blute.position.set(0, 4.05, .1); schau.add(blute); blute.userData.h = 1; blute.userData.b = 1;
+      const kelch = popKarte(.34, 160, 110, (g, W, H) => { blatt(g, [W / 2, H - 4], [W * .14, 12], 26, GRD); blatt(g, [W / 2, H - 4], [W * .86, 12], 26, GRD); blatt(g, [W / 2, H - 4], [W / 2, 4], 24, GR); PM.el(g, W / 2, H - 16, 22, 14, GRD); }, { mitte: true, ohneSchatten: true, rand: 3 });
+      kelch.position.set(0, -.12, -.03); blute.add(kelch);
+      const blaetter = [];
+      for(let i = 0; i < 8; i++){ const k = popKarte(.46, 100, 220, (g, W, H) => { PM.el(g, W / 2, H * .55, W / 2 - 6, H * .45 - 4, i % 2 ? BL1 : BL2); PM.li(g, [[W / 2, 20], [W / 2, H - 30]], 'rgba(255,255,255,.45)', 5); PM.el(g, W / 2, 34, W * .22, 20, 'rgba(255,210,90,.5)'); }, { oben: true, ohneSchatten: true, rand: 4 });
+        const a = i / 8 * PI * 2 + PI / 8; k.rotation.z = a; k.position.z = .004 * (i % 2); k.userData.a = a; blute.add(k); blaetter.push(k); }
+      const mitte = popKarte(.36, 140, 140, (g, W, H) => { PM.kr(g, W / 2, H / 2, W / 2 - 6, '#ffc21e'); PM.kr(g, W / 2, H / 2, W / 2 - 22, '#ffd23c');
+        for(let i = 0; i < 16; i++){ const w = i * 2.4, r = 10 + (i % 5) * 9; PM.kr(g, W / 2 + Math.cos(w) * r, H / 2 + Math.sin(w) * r, 5, '#e8961e'); } PM.kr(g, W / 2 - 16, H / 2 - 18, 10, 'rgba(255,255,255,.5)'); }, { mitte: true, ohneSchatten: true, rand: 4 });
+      mitte.position.z = .02; blute.add(mitte);
+      if(nacht){ glanz(staengel, .1); glanz(erde, .1); }
+
+      /* ---------- Antippen am Schaubild ---------- */
+      /* Blüte: schließt sich zur Knospe, geht wieder auf und dreht sich zur Sonne */
+      const blickB = new T.Object3D(); blickB.position.set(0, 3.4, .1); blickB.userData.h = 1.4; schau.add(blickB);
+      z.antippen.push({ o: blute, fokus: blickB, tu: (zz, w) => { const zu = blaetter.map((k, i) => PI + (i - 3.5) * .09);
+        popTween(zz, 4200, p => { const q = p < .3 ? p / .3 : p < .45 ? 1 : p < .75 ? 1 - (p - .45) / .3 : 0, e = q * q * (3 - 2 * q), d = p < .45 ? 0 : Math.sin(Math.min(1, (p - .45) / .55) * PI);
+          blaetter.forEach((k, i) => { k.rotation.z = k.userData.a + (zu[i] - k.userData.a) * e; k.scale.set(1 - .25 * e, 1 - .3 * e, 1); k.position.y = -.13 * e; });
+          mitte.scale.setScalar(1 - .5 * e); mitte.position.z = e > .4 ? -.01 : .02; kelch.scale.set(1 + .15 * e, 1 + .15 * e, 1); blute.rotation.z = d * .38; blute.position.x = -d * .08; },
+          () => { blaetter.forEach(k => { k.rotation.z = k.userData.a; k.scale.set(1, 1, 1); k.position.y = 0; }); mitte.scale.setScalar(1); mitte.position.z = .02; kelch.scale.set(1, 1, 1); blute.rotation.z = 0; blute.position.x = 0; }, w); } });
+      /* Erdreich oder Stängel: Wassertropfen steigen von den Wurzeln bis in Blätter und Blüte */
+      const ZIELE = [[[0, 3.0], [-.5, 3.2]], [[0, 3.95], [0, 4.0]], [[0, 2.35], [.5, 2.52]], [[0, 3.5], [.34, 3.68]], [[0, 3.95], [0, 4.0]], [[0, 2.05], [-.32, 2.14]], [[0, 3.0], [-.5, 3.2]]];
+      const wasser = (zz, w) => { WURZEL.forEach((r, i) => { const t = popKarte(.2, 40, 60, g => tropfen(g, 20, 34, 14), { mitte: true, ohneSchatten: true, rand: 3 }); t.visible = false; schau.add(t); if(nacht) glanz(t, .5);
+          const weg = [[r[0], r[1]], [r[0] * .45, (r[1] + r[2]) / 2 + .05], [0, r[2]], [0, GY + .1]].concat(ZIELE[i]), L = [0];
+          for(let n = 1; n < weg.length; n++) L.push(L[n - 1] + Math.hypot(weg[n][0] - weg[n - 1][0], weg[n][1] - weg[n - 1][1]));
+          popTween(zz, 3000, p => { t.visible = true; const d = p * L[L.length - 1]; let n = 1; while(n < L.length - 1 && L[n] < d) n++; const q = (d - L[n - 1]) / Math.max(.001, L[n] - L[n - 1]);
+            t.position.set(weg[n - 1][0] + (weg[n][0] - weg[n - 1][0]) * q, weg[n - 1][1] + (weg[n][1] - weg[n - 1][1]) * q, .16); t.scale.setScalar(p > .9 ? Math.max(.01, (1 - p) * 10) : 1); }, () => schau.remove(t), (w || 0) + i * 260); });
+        const b = popBasis(staengel); popTween(zz, 900, p => { staengel.scale.set(1 + Math.sin(p * PI) * .03, 1, 1); }, () => { staengel.scale.set(1, 1, 1); }, (w || 0) + 3000); void b; };
+      z.antippen.push({ o: erde, tu: wasser, fokus: staengel });
+      z.antippen.push({ o: staengel, tu: wasser, fokus: staengel });
+
+      /* ---------- Beet im Schnitt mit den fünf Stufen ---------- */
+      const BZ = -2.0, BB = 3.1, BH = .62, BPX = 1024 / BB, bx = x => 512 + x * BPX, XS = [-1.15, -.57, 0, .57, 1.15];
+      const holz = '#9a6236', holzH = '#b47c48', holzD = '#6e4222';
+      const beet = stell(popKarte(BH, 1024, Math.round(1024 * BH / BB), (g, W, H) => { PM.rr(g, 0, 0, W, H, 8, '#7a4a28');
+        g.fillStyle = '#5a3418'; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); for(let x = W; x >= 0; x -= 32) g.lineTo(x, 58 + Math.sin(x / 60) * 6); g.closePath(); g.fill();
+        g.fillStyle = '#9a6a40'; g.beginPath(); g.moveTo(0, H); g.lineTo(W, H); for(let x = W; x >= 0; x -= 32) g.lineTo(x, 128 + Math.sin(x / 80 + 2) * 8); g.closePath(); g.fill();
+        for(let i = 0; i < 50; i++) PM.el(g, Math.random() * W, 10 + Math.random() * (H - 50), 2 + Math.random() * 4, 2 + Math.random() * 2, Math.random() < .5 ? 'rgba(255,230,190,.2)' : 'rgba(40,20,5,.2)');
+        const wl = (pts, b) => { PM.li(g, pts, '#b89464', b + 4); PM.li(g, pts, '#f6e8c8', b); };
+        /* 1 Samen in der Erde */
+        PM.el(g, bx(XS[0]), 70, 17, 11, '#c8904a', .3); PM.el(g, bx(XS[0]) - 4, 66, 6, 4, 'rgba(255,255,255,.45)', .3); PM.bo(g, bx(XS[0]) + 2, 72, 9, PI * 1.2, PI * 1.8, '#8a5a2a', 3);
+        /* 2 Samen keimt: Wurzel nach unten, Trieb nach oben */
+        PM.li(g, [[bx(XS[1]), 60], [bx(XS[1]) - 4, 30], [bx(XS[1]), 0]], '#7ab84a', 7); wl([[bx(XS[1]), 70], [bx(XS[1]) + 4, 104], [bx(XS[1]) - 2, 126]], 6); wl([[bx(XS[1]) + 3, 96], [bx(XS[1]) + 16, 108]], 3);
+        PM.el(g, bx(XS[1]) - 12, 66, 13, 9, '#c8904a', .5); PM.el(g, bx(XS[1]) + 12, 66, 13, 9, '#b8803a', -.5);
+        /* 3 bis 5: Wurzeln werden größer */
+        [[XS[2], 70, 3], [XS[3], 100, 4], [XS[4], 110, 5]].forEach(r => { const x0 = bx(r[0]); wl([[x0, 0], [x0, r[1]]], 8); for(let n = 0; n < r[2]; n++){ const yy = 14 + n * r[1] / (r[2] + .5), sg = n % 2 ? 1 : -1; wl([[x0, yy], [x0 + sg * (20 + n * 6), yy + 16 + n * 3]], 4); } });
+        /* Regenwurm und Steine */
+        PM.li(g, [[400, 140], [420, 132], [440, 142], [462, 134]], '#e88a9a', 9); PM.kr(g, 464, 134, 5, '#e88a9a');
+        PM.el(g, 600, 150, 14, 9, '#9d9a92'); PM.el(g, 820, 60, 10, 7, '#b8b4ac'); PM.el(g, 210, 150, 12, 8, '#8a8478');
+        /* Holzrahmen: Pfosten und Brett unten mit den Zahlen 1 bis 5 und Pfeilen */
+        PM.rr(g, 0, 0, 26, H, 6, holzD); PM.rr(g, W - 26, 0, 26, H, 6, holzD); PM.rr(g, 0, H - 32, W, 32, 6, holz); PM.li(g, [[10, H - 30], [W - 10, H - 30]], holzH, 4);
+        g.font = 'bold 22px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        XS.forEach((x, i) => { PM.kr(g, bx(x), H - 16, 13, '#fffaf0'); g.fillStyle = '#3b2a1a'; g.fillText(String(i + 1), bx(x), H - 15); if(i < 4){ const a = bx(x) + 28, b = bx(XS[i + 1]) - 28; PM.li(g, [[a, H - 16], [b - 8, H - 16]], '#fffaf0', 5); PM.po(g, [[b, H - 16], [b - 12, H - 24], [b - 12, H - 8]], '#fffaf0'); } });
+        PM.rr(g, 0, 0, W, 8, 4, winter ? schnee : '#4a2a14'); }, { rand: 4 }), 0, BZ);
+      /* Erde oben auf dem Beet (liegend), Brett hinten */
+      { const ob = popKarte(.72, 1024, Math.round(1024 * .72 / BB), (g, W, H) => { g.fillStyle = winter ? '#e8eef4' : '#5a3418'; g.fillRect(0, 0, W, H); if(!winter) for(let i = 0; i < 120; i++) PM.el(g, Math.random() * W, Math.random() * H, 4 + Math.random() * 5, 3 + Math.random() * 3, ['#6e4222', '#4a2a14', '#7a5232'][i % 3]); PM.rr(g, 0, 0, W, 14, 4, holz); PM.rr(g, 0, 0, 16, H, 4, holz); PM.rr(g, W - 16, 0, 16, H, 4, holz); }, { liegend: true, rand: 0 });
+        ob.position.set(0, BH - .005, BZ - .36); s.add(ob); }
+      stell(popKarte(BH + .06, 1024, Math.round(1024 * (BH + .06) / BB), (g, W, H) => { PM.rr(g, 0, 0, W, H, 6, holz); PM.li(g, [[10, H * .5], [W - 10, H * .5]], holzD, 4); if(winter) PM.rr(g, 0, 0, W, 10, 5, schnee); }, { rand: 3 }), 0, BZ - .72);
+      /* Stufen über der Erde */
+      const SZ = BZ - .14;
+      const keim = (g, W, H) => { PM.li(g, [[W / 2, H - 2], [W / 2 - 4, H * .5], [W / 2, H * .38]], '#7ab84a', 9); blatt(g, [W / 2, H * .4], [W / 2 - 50, H * .18], 26, '#8acb4a', '#b6e07a'); blatt(g, [W / 2, H * .4], [W / 2 + 50, H * .2], 26, '#7ab84a', '#b6e07a'); PM.el(g, W / 2 + 40, H * .2, 12, 8, '#c8904a', .4); };
+      stell(popKarte(.27, 140, 130, keim, { rand: 3 }), XS[1], SZ, 0, BH);
+      stell(popKarte(.54, 180, 280, (g, W, H) => { PM.li(g, [[W / 2, H - 2], [W / 2, 34]], GR, 10); blatt(g, [W / 2, H * .72], [W / 2 - 70, H * .6], 30, GR, GRH); blatt(g, [W / 2, H * .55], [W / 2 + 70, H * .42], 30, '#5aa844', GRH);
+        blatt(g, [W / 2, H * .32], [W / 2 - 50, H * .2], 22, '#5aa844', GRH); blatt(g, [W / 2, 40], [W / 2 + 30, 6], 16, '#7ab84a'); blatt(g, [W / 2, 40], [W / 2 - 22, 8], 14, '#8acb4a'); }, { rand: 3 }), XS[2], SZ, 0, BH);
+      const S4 = stell(popKarte(.92, 220, 400, (g, W, H) => { PM.li(g, [[W / 2, H - 2], [W / 2, 90]], GR, 11); blatt(g, [W / 2, H * .8], [W / 2 - 86, H * .68], 34, GR, GRH); blatt(g, [W / 2, H * .64], [W / 2 + 86, H * .52], 34, '#5aa844', GRH);
+        blatt(g, [W / 2, H * .45], [W / 2 - 66, H * .36], 26, '#5aa844', GRH); bluete(g, W / 2, 76, 72, BL1, BL2); }, { rand: 3 }), XS[3], SZ, 0, BH);
+      stell(popKarte(.94, 220, 400, (g, W, H) => { PM.li(g, [[W / 2, H - 2], [W / 2 - 6, H * .4], [W / 2 + 6, 96]], '#7a9a3a', 11);
+        blatt(g, [W / 2, H * .8], [W / 2 - 80, H * .78], 30, '#a8b84a', '#c8d47a'); blatt(g, [W / 2 - 3, H * .62], [W / 2 + 82, H * .62], 30, '#9aac40', '#c8d47a'); blatt(g, [W / 2 - 4, H * .45], [W / 2 - 60, H * .44], 22, '#b8a848');
+        PM.el(g, W / 2 + 6, 82, 58, 54, '#8a5a2a'); for(let i = 0; i < 26; i++){ const w = i * 2.4, r = 6 + (i % 6) * 8; PM.el(g, W / 2 + 6 + Math.cos(w) * r, 82 + Math.sin(w) * r * .9, 6, 4, i % 2 ? '#3a2a1a' : '#f0e0b8', w); }
+        [[-.6, '#d8a050'], [.2, '#c89040'], [2.6, '#d8a050']].forEach(b => PM.el(g, W / 2 + 6 + Math.cos(b[0]) * 64, 82 + Math.sin(b[0]) * 58, 18, 8, b[1], b[0]));
+        [[W / 2 + 70, 170], [W / 2 + 84, 220], [W / 2 - 64, 200]].forEach(q => PM.el(g, q[0], q[1], 7, 5, '#3a2a1a', .5)); }, { rand: 3 }), XS[4], SZ, 0, BH);
+      /* Keimling, der beim Antippen aus dem Samen wächst (unsichtbar, bis er gebraucht wird) */
+      const samenY = BH - 70 / BPX, kWurzel = popKarte(.2, 40, 70, (g, W, H) => { PM.li(g, [[W / 2, 2], [W / 2 + 4, H * .5], [W / 2 - 2, H - 6]], '#f6e8c8', 7); PM.li(g, [[W / 2 + 3, H * .4], [W / 2 + 14, H * .55]], '#f6e8c8', 4); }, { oben: true, ohneSchatten: true, rand: 0 });
+      kWurzel.position.set(XS[0], samenY - .01, BZ + .015); kWurzel.visible = false; s.add(kWurzel);
+      const kTrieb = popKarte(BH - samenY + .01, 30, 80, (g, W, H) => { PM.li(g, [[W / 2, H - 2], [W / 2 - 2, H / 2], [W / 2, 2]], '#7ab84a', 7); }, { ohneSchatten: true, rand: 0 });
+      kTrieb.position.set(XS[0], samenY, BZ + .015); kTrieb.visible = false; s.add(kTrieb);
+      const kOben = popKarte(.27, 140, 130, keim, { rand: 3 }); kOben.position.set(XS[0], BH, SZ); kOben.visible = false; s.add(kOben);
+      const blickK = new T.Object3D(); blickK.position.set(XS[0] + .5, 0, BZ); blickK.userData.h = .9; s.add(blickK);
+      z.antippen.push({ o: beet, fokus: blickK, tu: (zz, w) => { const auf = (a, b, p) => Math.max(0, Math.min(1, (p - a) / (b - a)));
+        popTween(zz, 4400, p => { const zu = 1 - auf(.82, 1, p), r = auf(0, .25, p) * zu, t = auf(.18, .42, p) * zu, o = auf(.38, .62, p) * zu;
+          kWurzel.visible = r > .01; kWurzel.scale.set(1, Math.max(.01, r), 1); kTrieb.visible = t > .01; kTrieb.scale.set(1, Math.max(.01, t), 1);
+          kOben.visible = o > .01; kOben.scale.set(Math.max(.01, .4 + .6 * o), Math.max(.01, o), 1); kOben.rotation.z = Math.sin(p * PI * 6) * .05 * o; },
+          () => { [kWurzel, kTrieb, kOben].forEach(k => { k.visible = false; k.scale.set(1, 1, 1); k.rotation.z = 0; }); }, w); } });
+
+      /* ---------- Biene auf der blühenden Pflanze (fliegt zur großen Blüte) ---------- */
+      const bieneZ = (g, W, H) => { PM.el(g, W * .42, H * .3, W * .2, H * .22, 'rgba(220,240,255,.9)', -.4); PM.el(g, W * .6, H * .3, W * .18, H * .2, 'rgba(200,228,250,.9)', .4);
+        PM.el(g, W * .5, H * .62, W * .34, H * .26, '#ffc21e'); [.38, .52, .66].forEach(x => PM.rr(g, W * x - 6, H * .38, 12, H * .48, 5, '#3a2a1a')); PM.po(g, [[W * .14, H * .62], [W * .04, H * .56], [W * .04, H * .68]], '#3a2a1a');
+        PM.kr(g, W * .84, H * .58, W * .13, '#3a2a1a'); PM.kr(g, W * .87, H * .54, 4, '#fff'); PM.li(g, [[W * .88, H * .46], [W * .95, H * .3]], '#3a2a1a', 4); };
+      let biene = null;
+      if(!winter){ biene = popKarte(.3, 120, 100, bieneZ, { mitte: true, ohneSchatten: true, rand: 4 }); const bp = S4.userData.punkt(150, 50); biene.position.set(XS[3] + bp.x, BH + bp.y, SZ + .08); s.add(biene); z.aufsteller.push(biene);
+        const start = biene.position.clone(), ziel = new T.Vector3(.1, 4.85, ZS + .35), hilf = new T.Vector3(1.6, 3.8, -3.4);
+        z.antippen.push({ o: biene, fokus: 'gesamt', tu: (zz, w) => { const bz = (a, c, b, t) => new T.Vector3().copy(a).multiplyScalar((1 - t) * (1 - t)).addScaledVector(c, 2 * t * (1 - t)).addScaledVector(b, t * t);
+          popTween(zz, 5200, p => { let v; if(p < .4){ const t = p / .4; v = bz(start, hilf, ziel, t * t * (3 - 2 * t)); biene.scale.x = -1; }
+              else if(p < .62){ const t = (p - .4) / .22; v = ziel.clone().add(new T.Vector3(Math.sin(t * PI * 4) * .35, Math.cos(t * PI * 4) * .18 - .1, .05)); biene.scale.x = Math.cos(t * PI * 4) > 0 ? 1 : -1; }
+              else { const t = (p - .62) / .38; v = bz(ziel, hilf, start, t * t * (3 - 2 * t)); biene.scale.x = 1; }
+            biene.position.copy(v); biene.scale.y = 1 + Math.sin(p * 160) * .08; },
+            () => { biene.position.copy(start); biene.scale.set(1, 1, 1); }, w); } });
+        /* zweite Biene und Schmetterlinge (nur Schmuck) */
+        stell(popKarte(.2, 120, 100, bieneZ, { mitte: true, ohneSchatten: true, rand: 4 }), -2.8, -6.05, 0, 2.0).scale.x = -1;
+        const falter = (f1, f2) => popKarte(.32, 140, 110, (g, W, H) => { PM.el(g, W * .3, H * .36, W * .24, H * .3, f1, -.5); PM.el(g, W * .7, H * .36, W * .24, H * .3, f1, .5); PM.el(g, W * .34, H * .72, W * .16, H * .2, f2, .4); PM.el(g, W * .66, H * .72, W * .16, H * .2, f2, -.4);
+          PM.kr(g, W * .3, H * .34, 9, '#fffaf0'); PM.kr(g, W * .7, H * .34, 9, '#fffaf0'); PM.rr(g, W / 2 - 5, H * .2, 10, H * .7, 5, '#3a2a1a'); PM.li(g, [[W / 2, H * .2], [W * .4, 4]], '#3a2a1a', 3); PM.li(g, [[W / 2, H * .2], [W * .6, 4]], '#3a2a1a', 3); }, { mitte: true, ohneSchatten: true, rand: 4 });
+        stell(falter('#f2a23a', '#e8433a'), 1.05, -.9, .2, 1.2); stell(falter('#5aa8e0', '#8a5ad0'), -3.3, -.1, -.2, 1.45); stell(falter('#f4d33a', '#f08a2a'), -1.9, ZS + .6, 0, 3.0); }
+
+      /* ---------- Gießkanne (gießt) ---------- */
+      const kanne = stell(popKarte(.42, 240, 180, (g, W, H) => { PM.rr(g, 50, 50, 120, H - 56, 14, '#2f8fd0'); PM.bo(g, 110, 60, 50, PI, 0, '#2470a8', 12); PM.li(g, [[160, H - 50], [W - 20, 40]], '#2f8fd0', 16); PM.el(g, W - 18, 38, 16, 10, '#2470a8', -.6); PM.li(g, [[64, 80], [156, 80]], 'rgba(255,255,255,.35)', 5); PM.kr(g, 110, 110, 12, '#ffd23c'); }), .75, -1.45);
+      z.antippen.push({ o: kanne, tu: (zz, w) => { const b = popBasis(kanne); popTween(zz, 2600, p => { const k = Math.min(1, p * 5, (1 - p) * 5); kanne.rotation.z = b.rz - k * .55; kanne.position.y = b.y + k * .15; }, () => { kanne.rotation.z = b.rz; kanne.position.y = b.y; }, w);
+        for(let i = 0; i < 16; i++){ const tr = popKarte(.12, 30, 40, g => tropfen(g, 15, 24, 10, '#5ab0f0'), { mitte: true, ohneSchatten: true, rand: 2 });
+          tr.visible = false; zz.szene.add(tr); const x0 = kanne.position.x + .41 + Math.random() * .08, y0 = .35, dz = (Math.random() - .5) * .2;
+          popTween(zz, 600, p => { tr.visible = true; tr.position.set(x0 + p * .25, y0 * (1 - p * p), kanne.position.z + dz); }, () => zz.szene.remove(tr), (w || 0) + 350 + i * 100); } } });
+
+      /* ---------- Hochbeet mit Salat und Radieschen ---------- */
+      const HX = -2.9, HZ = -.4, HB = 1.3;
+      stell(popKarte(HBY + .02, 320, Math.round(320 * (HBY + .02) / HB), (g, W, H) => { for(let i = 0; i < 4; i++) PM.rr(g, 0, 8 + i * (H - 10) / 4, W, (H - 10) / 4 - 4, 6, i % 2 ? holz : holzH); PM.rr(g, 0, 0, 22, H, 5, holzD); PM.rr(g, W - 22, 0, 22, H, 5, holzD); if(winter) PM.rr(g, 0, 0, W, 12, 6, schnee); }, { rand: 4 }), HX, HZ);
+      { const ob = popKarte(.7, 320, Math.round(320 * .7 / HB), (g, W, H) => { g.fillStyle = winter ? '#e8eef4' : '#5a3418'; g.fillRect(0, 0, W, H); PM.rr(g, 0, 0, W, 10, 4, holz); PM.rr(g, 0, 0, 10, H, 4, holz); PM.rr(g, W - 10, 0, 10, H, 4, holz); }, { liegend: true, rand: 0 });
+        ob.position.set(HX, HBY + .01, HZ - .36); s.add(ob); }
+      stell(popKarte(.7, 320, Math.round(320 * .7 / HB), (g, W, H) => { PM.rr(g, 0, 0, W, H, 5, holz); if(winter) PM.rr(g, 0, 0, W, 10, 5, schnee); }, { rand: 3 }), HX, HZ - .7);
+      if(!winter) stell(popKarte(.32, 300, 150, (g, W, H) => { [[60, 0], [150, 1]].forEach(c => { for(let n = 0; n < 7; n++){ const w = PI + n / 6 * PI; PM.el(g, c[0] + Math.cos(w) * 26, H - 46 + Math.sin(w) * 28, 32, 22, n % 2 ? '#8acb4a' : '#a4dc5a', w); } PM.kr(g, c[0], H - 40, 26, herbst ? '#b8d070' : '#c4ec7a'); });
+          for(let i = 0; i < 3; i++){ const x = 214 + i * 30; PM.li(g, [[x, H - 22], [x - 8, 30]], '#5d9b45', 6); PM.li(g, [[x, H - 22], [x + 8, 40]], '#5d9b45', 6); PM.el(g, x - 8, 34, 9, 14, '#6fae3a'); PM.el(g, x + 8, 44, 9, 14, '#5d9b45'); PM.kr(g, x, H - 16, 13, '#e2324a'); PM.kr(g, x - 4, H - 20, 4, 'rgba(255,255,255,.5)'); } }, { rand: 3 }), HX - .28, HZ - .2, 0, HBY);
+
+      /* ---------- Kompost ---------- */
+      stell(popKarte(1.0, 300, 300, (g, W, H) => { g.fillStyle = winter ? '#eef2f6' : '#5a3418'; g.beginPath(); g.moveTo(16, 130); g.quadraticCurveTo(W / 2, -10, W - 16, 130); g.closePath(); g.fill();
+        if(!winter){ PM.el(g, 100, 80, 22, 10, '#f08a2a', .4); PM.el(g, 170, 66, 18, 9, '#8acb4a', -.3); PM.el(g, 210, 100, 16, 8, '#f6f0e0', .2); PM.el(g, 132, 110, 14, 10, '#e8433a'); PM.rr(g, 128, 98, 8, 14, 3, '#f6e8c8'); PM.el(g, 70, 112, 20, 8, '#c89a40', -.2); PM.el(g, 240, 118, 16, 7, '#9ac83a', .5); }
+        for(let x = 10; x < W - 10; x += 48) PM.rr(g, x, 110, 36, H - 116, 6, x % 96 ? holzH : holz); PM.rr(g, 0, 118, W, 22, 6, holzD); PM.rr(g, 0, H - 44, W, 22, 6, holzD); if(winter) PM.rr(g, 0, 112, W, 12, 6, schnee); }, { rand: 4 }), 2.6, -.45, -.2);
+
+      /* ---------- Bank (Lehne hinten, Sitz vorn) ---------- */
+      stell(popKarte(.9, 300, 230, (g, W, H) => { PM.rr(g, 10, 10, W - 20, 34, 10, '#a86e3c'); PM.rr(g, 10, 56, W - 20, 34, 10, '#9a6236'); PM.rr(g, 34, 10, 24, H - 10, 6, holzD); PM.rr(g, W - 58, 10, 24, H - 10, 6, holzD); if(winter) PM.rr(g, 10, 2, W - 20, 16, 8, schnee); }), 2.45, -2.1);
+      stell(popKarte(.45, 300, 110, (g, W, H) => { PM.rr(g, 0, 0, W, 34, 10, '#b07443'); PM.rr(g, 30, 30, 24, H - 30, 6, holzD); PM.rr(g, W - 54, 30, 24, H - 30, 6, holzD); if(winter) PM.rr(g, 0, 0, W, 12, 6, schnee); }), 2.45, -1.66);
+
+      /* ---------- Vogelhäuschen auf einem Pfahl ---------- */
+      stell(popKarte(2.0, 200, 500, (g, W, H) => { PM.rr(g, W / 2 - 10, 180, 20, H - 184, 6, holzD); PM.rr(g, 40, 90, W - 80, 100, 8, '#e8c878'); PM.po(g, [[20, 100], [W / 2, 30], [W - 20, 100]], '#c8503a'); PM.po(g, [[W / 2, 30], [W - 20, 100], [W / 2, 100]], 'rgba(0,0,0,.12)');
+        PM.kr(g, W / 2, 132, 18, '#3b2a1a'); PM.rr(g, W / 2 - 30, 160, 60, 8, 3, holzD); if(winter) PM.po(g, [[20, 100], [W / 2, 30], [W - 20, 100], [W / 2, 54]], schnee);
+        PM.el(g, W - 46, 150, 20, 14, '#5a4a3a'); PM.kr(g, W - 32, 138, 11, '#5a4a3a'); PM.po(g, [[W - 22, 136], [W - 10, 140], [W - 22, 143]], '#f2a23a'); PM.kr(g, W - 30, 135, 2.5, '#fff'); PM.po(g, [[W - 64, 148], [W - 84, 140], [W - 66, 156]], '#5a4a3a'); }, { rand: 4 }), -3.45, -2.5, .15);
+
+      /* ---------- Geräteschuppen mit Rechen und Spaten ---------- */
+      stell(popKarte(2.6, 520, 540, (g, W, H) => { PM.rr(g, 30, 150, W - 60, H - 150, 6, '#7a9a6a'); for(let x = 40; x < W - 40; x += 40) PM.li(g, [[x, 160], [x, H - 6]], '#6a8a5a', 4);
+        PM.po(g, [[0, 170], [W / 2, 20], [W, 170]], '#5a4a3a'); PM.po(g, [[20, 165], [W / 2, 34], [W - 20, 165]], '#6e5a48'); if(winter) PM.po(g, [[0, 170], [W / 2, 20], [W, 170], [W / 2, 60]], schnee);
+        PM.rr(g, 70, 260, 150, H - 266, 6, '#5a7a4a'); PM.kr(g, 200, 400, 9, '#e9c43a'); PM.rr(g, 290, 260, 130, 110, 6, '#ffffff'); PM.rr(g, 302, 272, 106, 86, 4, nacht ? '#ffd65a' : '#9fd2f2'); PM.li(g, [[355, 272], [355, 358]], '#ffffff', 6);
+        PM.rr(g, 280, 380, 150, 34, 6, '#8a5c34'); for(let i = 0; i < 4; i++) PM.kr(g, 300 + i * 36, 376, 12, winter ? '#9a8a6a' : ['#e8433a', '#f7d33a'][i % 2]); }), 4.1, -3.7, -.4);
+      stell(popKarte(1.45, 200, 400, (g, W, H) => { PM.li(g, [[60, H - 4], [74, 40]], '#b07443', 9); PM.rr(g, 30, 20, 90, 16, 5, '#7a7a84'); for(let i = 0; i < 6; i++) PM.li(g, [[38 + i * 15, 34], [38 + i * 15, 56]], '#7a7a84', 5);
+        PM.li(g, [[140, H - 120], [128, 30]], '#b07443', 9); PM.rr(g, 112, 16, 34, 18, 6, '#b07443'); PM.po(g, [[118, H - 130], [162, H - 126], [158, H - 40], [140, H - 20], [120, H - 44]], '#9aa2ae'); }, { rand: 4 }), 3.05, -3.0, -.2);
+
+      /* ---------- Zaun hinten mit Sonnenblumen, Bäume dahinter ---------- */
+      const zaun = (x, b) => stell(popKarte(1.0, Math.round(250 * b), 250, (g, W, H) => { PM.rr(g, 0, 90, W, 22, 6, '#f4ecdc'); PM.rr(g, 0, 180, W, 22, 6, '#f4ecdc');
+          for(let px = 10; px < W - 30; px += 52){ PM.po(g, [[px, H - 4], [px, 34], [px + 17, 8], [px + 34, 34], [px + 34, H - 4]], '#fffaf0'); if(winter) PM.el(g, px + 17, 18, 20, 9, schnee); } }), x, -6.6);
+      zaun(-5.6, 4.0); zaun(-1.8, 3.8); zaun(1.9, 3.8); zaun(5.6, 4.0);
+      if(!winter) [[-3.1, -6.3, 2.2], [-2.55, -6.2, 1.9], [2.75, -6.3, 2.1], [3.3, -6.25, 1.8]].forEach(p => stell(popKarte(p[2], 200, 560, (g, W, H) => { PM.li(g, [[W / 2, H - 4], [W / 2, 90]], '#4f8a34', 10); [[.3, .55, -.5], [.7, .4, .5], [.3, .75, -.4]].forEach(b => PM.el(g, W * b[0], H * b[1], 34, 16, '#5d9b45', b[2]));
+          for(let i = 0; i < 14; i++){ const w = i / 14 * PI * 2; PM.el(g, W / 2 + Math.cos(w) * 52, 80 + Math.sin(w) * 52, 30, 11, herbst ? '#e8a020' : '#ffd23c', w); } PM.kr(g, W / 2, 80, 36, '#6a4224'); PM.kr(g, W / 2 - 8, 74, 12, '#8a5a34'); }), p[0], p[1]));
+      popBaeume(z, cfg, [[-5.2, -8.0, 3.4, 'l'], [-6.8, -7.4, 3.0, 't'], [-3.4, -8.8, 3.6, 't'], [3.6, -8.6, 3.5, 'l'], [5.4, -7.8, 3.2, 't'], [6.9, -7.2, 3.0, 'l'], [-5.6, -4.6, 2.8, 'l'], [5.9, -1.4, 2.5, 'l'], [-5.4, .6, 2.3, 't']], stell);
+
+      /* ---------- Weg vorn, Blumen und Büsche ---------- */
+      { const weg = popKarte(3.4, 160, 640, (g, W, H) => { PM.rr(g, 8, 0, W - 16, H, 30, winter ? '#e6ebf0' : '#e0cfa8'); for(let i = 0; i < 90; i++) PM.el(g, 14 + Math.random() * (W - 28), Math.random() * H, 4 + Math.random() * 4, 3 + Math.random() * 3, ['#c8b48a', '#f0e4c8', '#b8a47c'][i % 3]); }, { liegend: true, rand: 0, flach: true });
+        weg.position.set(.05, .008, .5); s.add(weg); }
+      popDeko(z, cfg, stell, [[-3.6, 1.2, 'busch'], [4.2, .9, 'busch'], [-.8, 1.2, 'blume'], [-.65, 1.5, 'blume'], [.75, 1.3, 'blume'], [.9, 1.0, 'blume'], [-3.1, 2.4, 'blume'], [3.2, 2.5, 'blume'], [-1.0, 3.0, 'blume'], [1.1, 3.1, 'blume'],
+        [-3.9, -1.5, 'blume'], [-4.1, -1.2, 'blume'], [3.6, -1.9, 'blume'], [3.9, -2.2, 'busch'], [-3.9, 2.9, 'stein'], [3.7, 3.1, 'pilz']]);
     } };
 })();
 
@@ -22594,6 +23343,210 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
     } };
 })();
 
+/* Papier-Bühne: Sternwarte (Dachterrasse einer kleinen Schul-Sternwarte)
+   Hinten ein großes Schaubild ohne Wörter: links die Sonne mit Strahlen, rechts die Erde auf ihrer gestrichelten
+   Umlaufbahn (Kontinente einfach, die der Sonne abgewandte Hälfte ist dunkel: Tag und Nacht), der kleine Mond auf
+   seiner Bahn um die Erde und unten eine Bildleiste mit fünf Mondphasen (Neumond bis Vollmond).
+   Auf der Terrasse: Kuppel mit Spalt und Tür, Geländer mit Lichterkette, Fernrohr auf Stativ, Tisch mit drehbarer
+   Sternkarte, Sternatlas, Planetenmodell und roter Taschenlampe, Bank mit Decke, Liegestühle, Staffelei mit Sternbild,
+   Laterne, Pflanzkübel; hinter dem Geländer Dächer und Bäume der Stadt.
+   Antippen: Sonne (strahlt und pulsiert), Erde (dreht sich, Tag und Nacht bleiben zur Sonne), Mond (wandert auf
+   seiner Bahn ein Stück und zurück), Mondphasen (leuchten nacheinander auf), Kuppel (Spalt öffnet sich, das Fernrohr
+   schaut heraus), Fernrohr auf der Terrasse (schwenkt hoch und runter). */
+(function(){
+  POP_BUEHNEN.sternwarte = {
+    titel: 'Sternwarte: Dachterrasse einer kleinen Schul-Sternwarte mit Kuppel, Fernrohr auf Stativ, Tisch mit Sternkarten, Bank, Liegestühlen und Lichterkette; hinten ein großes Schaubild Sonne, Erde und Mond mit Umlaufbahnen, Tag und Nacht auf der Erde und Mondphasen (passt für Sachtexte über Sonne, Erde, Mond, Tag und Nacht, Jahreszeiten, Mondphasen, Planeten und Sterne beobachten)',
+    plaetze: { 1: 'links vor dem Schaubild', 2: 'rechts vor dem Schaubild', 3: 'am Fernrohr', 4: 'an der Kuppeltür', 5: 'auf der Bank (Figuren sitzen)', 6: 'am Tisch mit den Sternkarten', 7: 'auf dem Tisch (nur für Dinge)', 8: 'vorn links', 9: 'vorn rechts', 10: 'Mitte vorn' },
+    bauen(z, cfg){ const T = POP.T, s = z.szene, j = jz(cfg), winter = !!j.schnee, nacht = cfg.zeit === 'nacht', abend = cfg.zeit === 'abend', dunkel = nacht || abend, schnee = '#f6f9fc', PI = Math.PI;
+      const stell = (k, x, zz, dreh, y) => { k.position.set(x, y || 0, zz); if(dreh) k.rotation.y = dreh; s.add(k); z.aufsteller.push(k); return k; };
+      const P = (n, x, zz, y, o) => { z.plaetze[n] = Object.assign({ x, z: zz, y: y || 0 }, o || {}); };
+      P(1, -1.2, -3.35); P(2, 1.2, -3.35); P(3, 2.0, -1.95); P(4, -2.5, -3.05); P(5, -2.1, -.72, 0, { sitz: false }); P(6, 1.55, .2); P(7, 2.85, -.3, .76); P(8, -2.0, 1.9); P(9, 2.0, 1.9); P(10, 0, 2.1);
+      popBoden(z, cfg); popHimmel(z, cfg); popHuegel(z, cfg);
+      const glanz = (k, st) => { k.traverse(o => { if(o.isMesh && o.material && o.material.map){ const m = o.material; m.emissive = new T.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = st; m.needsUpdate = true; } }); return k; };
+      /* Abends schon ein paar Sterne (nachts macht sie popHimmel) */
+      if(abend && !cfg.wetter){ const n = 60, pos = new Float32Array(n * 3); for(let i = 0; i < n; i++){ pos[i * 3] = (Math.random() - .5) * 34; pos[i * 3 + 1] = 4.6 + Math.random() * 5; pos[i * 3 + 2] = -15 - Math.random() * 2; }
+        const sc = popLein(32, 32), sg = sc.getContext('2d'); PM.po(sg, [[16, 1], [19, 13], [31, 16], [19, 19], [16, 31], [13, 19], [1, 16], [13, 13]], '#fff6c8'); const stx = new T.CanvasTexture(sc);
+        const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); const st = new T.Points(geo, new T.PointsMaterial({ map: stx, size: .45, transparent: true, alphaTest: .2, depthWrite: false, fog: false }));
+        st.frustumCulled = false; s.add(st); }
+      /* ---------- Terrassenboden aus Steinplatten ---------- */
+      { const f = winter ? '#eef2f7' : '#cbb89c', f2 = winter ? '#e2e8f0' : '#bba684';
+        const boden = popKarte(12.4, 1024, 1024, (g, W, H) => { g.fillStyle = f; g.fillRect(0, 0, W, H);
+          for(let y = 0, r = 0; y < H; y += 82, r++) for(let x = (r % 2) * 60; x < W; x += 120) PM.rr(g, x + 4, y + 4, 112, 74, 8, (x + y) % 3 ? f : f2);
+          if(winter) for(let i = 0; i < 50; i++) PM.el(g, Math.random() * W, Math.random() * H, 30 + Math.random() * 50, 10 + Math.random() * 16, '#ffffff'); }, { liegend: true, rand: 0, flach: true });
+        boden.position.set(0, .006, -1.0); s.add(boden); }
+      /* ---------- Hinter dem Geländer: Dächer der Stadt und Bäume ---------- */
+      const dach = (x, zz, h, wand, ziegel, tief) => stell(popKarte(h, 300, Math.round(300 * h / 2.2), (g, W, H) => { const k = H * .45;
+        PM.rr(g, 30, k, W - 60, H - k, 4, wand); PM.po(g, [[10, k + 6], [W / 2, 8], [W - 10, k + 6]], ziegel); PM.po(g, [[W / 2, 8], [W - 10, k + 6], [W / 2, k + 6]], popDunkler(ziegel, .15));
+        PM.rr(g, W * .68, 20, 26, 50, 4, '#8a5a40');
+        [[.3, .62], [.58, .62], [.3, .82], [.58, .82]].forEach(q => PM.rr(g, W * q[0], H * q[1], 44, 30, 4, dunkel ? '#ffd86a' : '#8ac0e4'));
+        if(winter){ PM.po(g, [[18, k], [W / 2, 8], [W - 18, k], [W - 30, k - 6], [W / 2, 26], [30, k - 6]], schnee); } }, { rand: 4 }), x, zz, 0, tief);
+      dach(-6.6, -7.5, 2.4, '#f0dcc0', '#c8543a', -.3); dach(-3.6, -7.8, 2.2, '#dfe6ee', '#8a5a7a', -.2); dach(3.8, -7.7, 2.5, '#f6e6c8', '#b8452e', -.3); dach(6.8, -7.4, 2.2, '#e8d0d8', '#4f7a9a', -.2); dach(.4, -7.9, 2.3, '#f2e8d4', '#c86a3a', -.1);
+      popBaeume(z, cfg, [[-5.0, -9.8, 3.0, 'l'], [-1.6, -10.2, 2.8, 't'], [1.9, -10.0, 3.1, 'l'], [5.2, -9.9, 2.9, 't'], [-7.8, -9.4, 3.2, 't'], [8.0, -9.6, 3.0, 'l']], stell);
+      /* ---------- Geländer mit Lichterkette ---------- */
+      const lampenFarben = ['#ffd84a', '#ff8a5a', '#8ad0ff', '#a8e86a', '#ff9ad0'];
+      const gelaender = (laenge, mitLicht) => popKarte(1.55, 1024, Math.round(1024 * 1.55 / laenge), (g, W, H) => { const ob = H * .32, pm = W / laenge;
+        for(let x = 10; x < W; x += pm * .45) PM.rr(g, x, ob, 10, H - ob, 4, '#6a7684');
+        PM.rr(g, 0, ob - 8, W, 18, 8, '#4a5664'); PM.rr(g, 0, H - 20, W, 14, 6, '#4a5664'); PM.rr(g, 0, ob + (H - ob) * .45, W, 8, 4, '#5a6674');
+        if(winter) PM.rr(g, 0, ob - 14, W, 12, 6, schnee);
+        if(mitLicht){ const n = Math.round(laenge * 2.2); g.strokeStyle = '#3a3a3a'; g.lineWidth = 4; g.beginPath();
+          for(let i = 0; i <= n * 4; i++){ const x = i / (n * 4) * W, y = ob * .2 + Math.abs(Math.sin(i / 4 * PI)) * ob * .45; if(i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
+          for(let i = 0; i < n; i++){ const x = (i + .5) / n * W, y = ob * .2 + ob * .45 + 6; const f = lampenFarben[i % 5]; PM.el(g, x, y + 8, 9, 13, dunkel ? popHeller(f, .35) : f); PM.rr(g, x - 5, y - 6, 10, 8, 2, '#4a4a4a'); } } }, { rand: 4 });
+      const gh = stell(gelaender(13, true), 0, -6.7);
+      if(dunkel) glanz(gh, .25);
+      /* ---------- Das Schaubild: Sonne, Erde und Mond ---------- */
+      const BX = .45, BZ = -5.5, BW = 5.6, BH = 3.3, BY = 1.0, KW = 1024, KH = Math.round(KW * (BH + BY) / BW), pm = KW / BW;
+      const px = x => KW / 2 + x * pm, py = y => KH - y * pm;
+      const SX = -1.55, SY = BY + 1.78, ER = .5, EX = 1.2, EY = BY + 1.85, MR = .82;
+      const bord = new T.Group(); bord.position.set(BX, 0, BZ); s.add(bord); z.aufsteller.push(bord);
+      const tafel = popKarte(BH + BY, KW, KH, (g, W, H) => {
+        /* Beine mit Füßen */
+        [-2.25, 2.25].forEach(x => { PM.rr(g, px(x) - 14, py(BY + .4), 28, py(0) - py(BY + .4), 6, '#6e4a2c'); PM.rr(g, px(x) - 46, py(0) - 16, 92, 16, 6, '#5a3a20'); });
+        PM.rr(g, 0, py(BY + BH), W, BH * pm, 22, '#f4efe4'); PM.rr(g, 18, py(BY + BH) + 18, W - 36, BH * pm - 36, 14, '#1d2a5c');
+        g.save(); g.beginPath(); g.rect(18, py(BY + BH) + 18, W - 36, BH * pm - 36); g.clip();
+        for(let i = 0; i < 90; i++) PM.kr(g, 30 + Math.random() * (W - 60), py(BY + BH) + 30 + Math.random() * (BH * pm - 60), 1.6 + Math.random() * 2.2, i % 3 ? '#c8d4ff' : '#fff6c8');
+        /* Umlaufbahn der Erde um die Sonne (gestrichelt) */
+        g.setLineDash([26, 18]); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 7; g.beginPath(); g.ellipse(px(SX), py(SY + .04), (EX - SX) * pm, 1.0 * pm, 0, 0, PI * 2); g.stroke();
+        /* Bahn des Mondes um die Erde */
+        g.setLineDash([14, 12]); g.strokeStyle = 'rgba(220,226,240,.8)'; g.lineWidth = 5; g.beginPath(); g.arc(px(EX), py(EY), MR * pm, 0, PI * 2); g.stroke(); g.setLineDash([]);
+        /* Pfeile: Laufrichtung auf den Bahnen */
+        const pfeil = (x, y, w, f) => { g.save(); g.translate(x, y); g.rotate(w); PM.po(g, [[16, 0], [-12, -13], [-6, 0], [-12, 13]], f); g.restore(); };
+        pfeil(px(SX), py(SY + .04) + 1.0 * pm, PI, '#ffffff'); pfeil(px(SX + .3), py(SY + .04) - 1.0 * pm + 2, 0, '#ffffff'); pfeil(px(EX) - MR * pm, py(EY), PI / 2, '#dce2f0');
+        /* Bildleiste mit den Mondphasen */
+        PM.rr(g, px(-2.45), py(BY + .5), 4.9 * pm, .44 * pm, 24, '#2c3d7a');
+        for(let i = 0; i < 4; i++) pfeil(px(-1.42 + i * .95), py(BY + .28), 0, 'rgba(255,255,255,.6)');
+        g.restore(); }, { rand: 6 });
+      bord.add(tafel);
+      /* Sonne mit Strahlen */
+      const sonne = popKarte(1.95, 320, 320, (g, W, H) => { const m = W / 2;
+        for(let i = 0; i < 14; i++){ const w = i / 14 * PI * 2; PM.po(g, [[m + Math.cos(w - .13) * 92, m + Math.sin(w - .13) * 92], [m + Math.cos(w) * 156, m + Math.sin(w) * 156], [m + Math.cos(w + .13) * 92, m + Math.sin(w + .13) * 92]], i % 2 ? '#ff9a2a' : '#ffc832'); }
+        PM.kr(g, m, m, 100, '#ffb82a'); PM.kr(g, m, m, 86, '#ffd448'); PM.kr(g, m - 26, m - 26, 34, 'rgba(255,255,255,.3)'); PM.kr(g, m + 30, m + 20, 12, 'rgba(255,150,40,.5)'); PM.kr(g, m - 10, m + 40, 8, 'rgba(255,150,40,.5)'); }, { mitte: true, rand: 5, ohneSchatten: true });
+      sonne.position.set(SX, SY, .03); bord.add(sonne); glanz(sonne, dunkel ? .85 : .25);
+      /* Erde: Kontinente auf einer Textur, die beim Drehen seitlich wandert; dunkle Nachthälfte rechts (weg von der Sonne) */
+      const erde = new T.Group(); erde.position.set(EX, EY, .03); bord.add(erde); erde.userData.h = 1.1;
+      const rand = popKarte((ER + .05) * 2, 120, 120, (g, W, H) => PM.kr(g, W / 2, H / 2, W / 2 - 2, '#ffffff'), { mitte: true, rand: 0, ohneSchatten: true }); erde.add(rand);
+      const kc = popLein(512, 256), kg = kc.getContext('2d'); kg.fillStyle = '#3a8ee0'; kg.fillRect(0, 0, 512, 256);
+      for(let i = 0; i < 14; i++) PM.el(kg, Math.random() * 512, 40 + Math.random() * 176, 20 + Math.random() * 30, 6, 'rgba(255,255,255,.12)');
+      [[60, 96, 46, 34, -.3, '#6fb04a'], [96, 70, 30, 20, .2, '#5ea440'], [74, 170, 22, 42, .2, '#6fb04a'], [200, 90, 26, 22, 0, '#7cbc52'], [214, 150, 30, 44, -.2, '#d8b86a'], [228, 128, 22, 20, 0, '#6fb04a'],
+        [310, 84, 64, 30, .1, '#6fb04a'], [350, 120, 30, 22, .4, '#5ea440'], [392, 178, 30, 18, -.2, '#d8b86a'], [470, 96, 24, 18, .3, '#7cbc52'], [12, 110, 20, 16, 0, '#6fb04a']].forEach(c => PM.el(kg, c[0], c[1], c[2], c[3], c[5], c[4]));
+      kg.fillStyle = '#ffffff'; kg.fillRect(0, 0, 512, 24); kg.fillRect(0, 234, 512, 22);
+      kg.globalCompositeOperation = 'source-atop'; kg.fillStyle = kg.createPattern(POP.korn, 'repeat'); kg.fillRect(0, 0, 512, 256); kg.globalCompositeOperation = 'source-over';
+      const ktx = new T.CanvasTexture(kc); ktx.encoding = T.sRGBEncoding; ktx.wrapS = T.RepeatWrapping;
+      const kugelStoff = new T.MeshStandardMaterial({ map: ktx, roughness: .95, emissive: new T.Color(0xffffff), emissiveMap: ktx, emissiveIntensity: dunkel ? .45 : .12 });
+      const kugel = new T.Mesh(new T.CircleGeometry(ER, 48), kugelStoff); kugel.position.z = .01; erde.add(kugel);
+      const nachtSeite = new T.Mesh(new T.CircleGeometry(ER + .003, 48, -PI / 2, PI), new T.MeshBasicMaterial({ color: popFarbe('#0a1030'), transparent: true, opacity: .62, depthWrite: false })); nachtSeite.position.z = .02; erde.add(nachtSeite);
+      /* Mond auf seiner Bahn: Drehpunkt in der Erde, Nachtseite des Mondes zeigt auch von der Sonne weg */
+      const mondDreh = new T.Group(); mondDreh.position.set(EX, EY, .05); bord.add(mondDreh);
+      const MW0 = .7;
+      const mond = popKarte(.4, 120, 120, (g, W, H) => { const m = W / 2; PM.kr(g, m, m, 52, '#eceadf'); PM.kr(g, m - 16, m - 14, 10, '#cfcbbd'); PM.kr(g, m + 14, m + 18, 13, '#cfcbbd'); PM.kr(g, m - 8, m + 24, 6, '#cfcbbd');
+        g.fillStyle = 'rgba(10,16,48,.62)'; g.beginPath(); g.arc(m, m, 52, -PI / 2, PI / 2); g.closePath(); g.fill(); }, { mitte: true, rand: 4, ohneSchatten: true });
+      mond.position.set(Math.cos(MW0) * MR, Math.sin(MW0) * MR, 0); mondDreh.rotation.z = 0; mondDreh.add(mond); glanz(mond, dunkel ? .5 : .15);
+      /* Mondphasen: Neumond, Sichel, Halbmond, Dreiviertel, Vollmond (Licht von rechts, wie man sie bei uns zunehmend sieht) */
+      const phasen = [0, .22, .5, .78, 1].map((f, i) => { const k = popKarte(.36, 110, 110, (g, W, H) => { const m = W / 2, r = 46;
+          PM.kr(g, m, m, r, '#3a4670'); if(f === 0){ g.strokeStyle = '#8a96c0'; g.lineWidth = 4; g.beginPath(); g.arc(m, m, r - 2, 0, PI * 2); g.stroke(); return; }
+          g.fillStyle = '#fff2b8'; g.beginPath(); g.arc(m, m, r, -PI / 2, PI / 2); g.closePath(); g.fill();
+          if(f < .5) PM.el(g, m, m, r * (1 - 2 * f) + 1, r + 1, '#3a4670'); else if(f > .5) PM.el(g, m, m, r * (2 * f - 1), r, '#fff2b8'); }, { mitte: true, rand: 3, ohneSchatten: true });
+        k.position.set(-1.9 + i * .95, BY + .28, .03); bord.add(k); glanz(k, dunkel ? .4 : .1); return k; });
+      if(dunkel) glanz(tafel, nacht ? .32 : .2);
+      /* Strahler über dem Schaubild (nachts hell) */
+      [-1.6, 1.6].forEach(x => { const l = popKarte(.5, 120, 110, (g, W, H) => { PM.rr(g, W / 2 - 6, 40, 12, H - 40, 4, '#3a3a44'); PM.po(g, [[20, 4], [W - 20, 4], [W - 34, 50], [34, 50]], '#3a3a44'); PM.el(g, W / 2, 50, 26, 8, dunkel ? '#fff3a0' : '#d8d8d8'); }, { oben: true, rand: 3 });
+        l.position.set(x, BY + BH + .42, .12); l.rotation.x = .35; bord.add(l); if(dunkel) glanz(l, .5); });
+      const fok = (x, y, h) => { const o = new T.Object3D(); o.position.set(x, y - h * .55, .1); o.userData.h = h; bord.add(o); return o; };
+      /* ---------- Antippen am Schaubild ---------- */
+      const sonneStoff = []; sonne.traverse(o => { if(o.isMesh) sonneStoff.push(o.material); });
+      z.antippen.push({ o: sonne, fokus: fok(SX, SY, 1.9), tu: (zz, w) => { const st = sonneStoff[0].emissiveIntensity;
+        popTween(zz, 3000, p => { sonne.rotation.z = -p * PI * 1.5; sonne.scale.setScalar(1 + Math.pow(Math.sin(p * PI * 3), 2) * .14); sonneStoff.forEach(m => { m.emissiveIntensity = st + Math.pow(Math.sin(p * PI * 3), 2) * (1 - st); }); },
+          () => { sonne.rotation.z = 0; sonne.scale.setScalar(1); sonneStoff.forEach(m => { m.emissiveIntensity = st; }); }, w); } });
+      z.antippen.push({ o: erde, fokus: fok(EX, EY, 1.5), tu: (zz, w) => { popTween(zz, 3400, p => { const e = p * p * (3 - 2 * p); ktx.offset.x = -e * 2; }, () => { ktx.offset.x = 0; }, w); } });
+      const mondLauf = (zz, w) => { popTween(zz, 4200, p => { const q = p < .45 ? p / .45 : p < .55 ? 1 : 1 - (p - .55) / .45, e = q * q * (3 - 2 * q); mondDreh.rotation.z = e * PI * .95; mond.rotation.z = -mondDreh.rotation.z; },
+        () => { mondDreh.rotation.z = 0; mond.rotation.z = 0; }, w); };
+      z.antippen.push({ o: mond, fokus: fok(EX, EY, 1.8), tu: mondLauf });
+      const leisteFok = fok(0, BY + .28, .9);
+      const phasenTun = (zz, w) => { phasen.forEach((k, i) => { const m = []; k.traverse(o => { if(o.isMesh) m.push(o.material); }); const st = m[0].emissiveIntensity;
+        popTween(zz, 900, p => { const h = Math.sin(p * PI); k.scale.setScalar(1 + h * .45); m.forEach(x => { x.emissiveIntensity = st + h * (1 - st); }); k.position.y = BY + .28 + h * .12; },
+          () => { k.scale.setScalar(1); m.forEach(x => { x.emissiveIntensity = st; }); k.position.y = BY + .28; }, (w || 0) + i * 450); }); };
+      phasen.forEach(k => z.antippen.push({ o: k, fokus: leisteFok, tu: phasenTun }));
+      /* ---------- Kuppel der Sternwarte mit Spalt und Tür ---------- */
+      const KUW = 420, KUH = 560, kum = KUW / 2.6, kuppelFarbe = '#c4ceda';
+      const kuppel = stell(popKarte(KUH / kum, KUW, KUH, (g, W, H) => { const dy = H - 2.1 * kum, m = W / 2, r = 192;
+        /* Kuppel (Halbkugel) mit Blechbahnen, Spalt mit Sternen */
+        g.fillStyle = kuppelFarbe; g.beginPath(); g.arc(m, dy, r, PI, 0); g.closePath(); g.fill();
+        [-.55, -.28, .28, .55].forEach(q => { g.strokeStyle = popDunkler(kuppelFarbe, .12); g.lineWidth = 5; g.beginPath(); g.ellipse(m, dy, Math.abs(q) * r, r, 0, q < 0 ? PI : PI * 1.5, q < 0 ? PI * 1.5 : PI * 2); g.stroke(); });
+        PM.bo(g, m, dy, r - 30, PI * 1.12, PI * 1.38, 'rgba(255,255,255,.4)', 10);
+        PM.rr(g, m - 30, dy - r + 4, 60, r - 4, 12, '#141c40'); [[m - 12, dy - r + 40], [m + 10, dy - r + 90], [m - 8, dy - 60], [m + 12, dy - 140]].forEach(q => PM.kr(g, q[0], q[1], 4, '#fff6c8'));
+        if(winter){ g.save(); g.beginPath(); g.arc(m, dy, r, PI, 0); g.closePath(); g.clip(); PM.el(g, m, dy - r + 14, 165, 62, schnee); [-120, -60, 60, 120].forEach(x => PM.el(g, m + x, dy - r + 66 + Math.abs(x) * .3, 26, 16, schnee)); g.restore(); }
+        /* Turm (Trommel) mit Tür, rundem Fenster und Lichterkette */
+        PM.rr(g, m - r - 10, dy - 6, 2 * r + 20, 22, 8, '#8a96a8'); PM.rr(g, m - r + 6, dy + 12, 2 * r - 12, H - dy - 12, 6, '#efe7d8');
+        for(let i = 1; i < 5; i++) PM.li(g, [[m - r + 10, dy + 12 + i * 64], [m + r - 10, dy + 12 + i * 64]], 'rgba(160,140,110,.35)', 3);
+        PM.rr(g, m - 62, H - 1.95 * kum, 124, 1.95 * kum, 12, '#6e4a2c'); PM.rr(g, m - 50, H - 1.95 * kum + 12, 100, 1.95 * kum - 12, 8, '#3f6fb0');
+        PM.rr(g, m - 38, H - 1.95 * kum + 28, 76, 70, 8, '#5a8ac8'); PM.rr(g, m - 38, H - 1.95 * kum + 116, 76, 120, 8, '#5a8ac8'); PM.kr(g, m + 32, H - 1.0 * kum, 8, '#f4c430');
+        PM.po(g, [[m - 18, H - 1.95 * kum + 46], [m - 12, H - 1.95 * kum + 60], [m + 2, H - 1.95 * kum + 62], [m - 8, H - 1.95 * kum + 72], [m - 4, H - 1.95 * kum + 86], [m - 18, H - 1.95 * kum + 78], [m - 32, H - 1.95 * kum + 86], [m - 28, H - 1.95 * kum + 72], [m - 38, H - 1.95 * kum + 62], [m - 24, H - 1.95 * kum + 60]], '#f4c430');
+        PM.kr(g, m + 120, dy + 90, 34, '#8a96a8'); PM.kr(g, m + 120, dy + 90, 24, dunkel ? '#ffd86a' : '#8ac0e4'); PM.kr(g, m - 120, dy + 90, 34, '#8a96a8'); PM.kr(g, m - 120, dy + 90, 24, dunkel ? '#ffd86a' : '#8ac0e4');
+        g.strokeStyle = '#3a3a3a'; g.lineWidth = 4; g.beginPath(); for(let i = 0; i <= 48; i++){ const x = m - r + 6 + i / 48 * (2 * r - 12), y = dy + 22 + Math.abs(Math.sin(i / 8 * PI)) * 18; if(i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke();
+        for(let i = 0; i < 12; i++){ const x = m - r + 6 + (i + .5) / 12 * (2 * r - 12), f = lampenFarben[i % 5]; PM.el(g, x, dy + 50, 8, 12, dunkel ? popHeller(f, .35) : f); }
+        if(winter) PM.rr(g, m - r - 10, dy - 14, 2 * r + 20, 16, 8, schnee); }, { rand: 5 }), -3.7, -4.75, .3);
+      if(dunkel) glanz(kuppel, .18);
+      const spaltUnten = kuppel.userData.punkt(KUW / 2, KUH - 2.1 * kum);
+      const rohr = popKarte(.85, 90, 300, (g, W, H) => { PM.rr(g, 14, 10, W - 28, H - 20, 14, '#f2f2f4'); PM.rr(g, 10, 4, W - 20, 30, 8, '#3a3a44'); PM.rr(g, 14, H * .55, W - 28, 24, 6, '#d8402a'); }, { rand: 3 });
+      rohr.position.set(spaltUnten.x, spaltUnten.y + .18, .025); kuppel.add(rohr);
+      const deckel = popKarte(1.17, 70, 228, (g, W, H) => { PM.rr(g, 0, 0, W, H, 16, kuppelFarbe); PM.li(g, [[W / 2, 12], [W / 2, H - 6]], popDunkler(kuppelFarbe, .12), 5); if(winter) PM.rr(g, 0, 0, W, 34, 14, schnee); }, { rand: 0 });
+      deckel.position.set(spaltUnten.x, spaltUnten.y, .035); kuppel.add(deckel);
+      const kuppelTun = (zz, w) => { const dx = deckel.position.x, ry = rohr.position.y;
+        popTween(zz, 4600, p => { const q = p < .3 ? p / .3 : p < .75 ? 1 : 1 - (p - .75) / .25, e = q * q * (3 - 2 * q), q2 = p < .25 ? 0 : p < .45 ? (p - .25) / .2 : p < .65 ? 1 : p < .8 ? 1 - (p - .65) / .15 : 0, e2 = q2 * q2 * (3 - 2 * q2);
+          deckel.position.x = dx + .4 * e; rohr.position.y = ry + .42 * e2; rohr.rotation.z = -.42 * e2 + (p > .45 && p < .65 ? Math.sin((p - .45) / .2 * PI * 2) * .1 : 0); },
+          () => { deckel.position.x = dx; rohr.position.y = ry; rohr.rotation.z = 0; }, w); };
+      z.antippen.push({ o: kuppel, tu: kuppelTun });
+      /* ---------- Fernrohr auf Stativ (schwenkt) ---------- */
+      const stativ = stell(popKarte(1.2, 240, 300, (g, W, H) => { PM.li(g, [[W / 2, 26], [30, H - 8]], '#5a5e6a', 12); PM.li(g, [[W / 2, 26], [W - 30, H - 8]], '#5a5e6a', 12); PM.li(g, [[W / 2, 26], [W / 2 + 8, H - 8]], '#6a6e7a', 12);
+        PM.li(g, [[70, H * .6], [W - 70, H * .6]], '#8a8e9a', 6); PM.rr(g, W / 2 - 26, 6, 52, 40, 10, '#3a3a44'); }, { rand: 4 }), 2.75, -2.4, -.15);
+      const fernrohr = popKarte(.34, 560, 130, (g, W, H) => { PM.rr(g, 40, 30, W - 120, 70, 30, '#f2f2f4'); PM.rr(g, W - 100, 18, 90, 94, 20, '#f2f2f4'); PM.rr(g, W - 30, 24, 22, 82, 8, '#3a3a44');
+        PM.rr(g, 10, 44, 50, 42, 12, '#3a3a44'); PM.rr(g, W * .5, 26, 40, 78, 8, '#2f6fb7'); PM.rr(g, 150, 4, 70, 30, 8, '#3a3a44'); PM.li(g, [[60, 46], [W - 110, 46]], 'rgba(255,255,255,.7)', 6); }, { mitte: true, rand: 4 });
+      { const p = stativ.userData.punkt(120, 22); fernrohr.position.set(p.x, p.y, .06); fernrohr.rotation.z = .55; stativ.add(fernrohr); }
+      z.antippen.push({ o: stativ, tu: (zz, w) => { popTween(zz, 3000, p => { fernrohr.rotation.z = .55 + Math.sin(p * PI * 2) * .38 * (1 - p * .3); }, () => { fernrohr.rotation.z = .55; }, w); } });
+      /* ---------- Tisch mit Sternkarten, Sternatlas, Planetenmodell und Taschenlampe ---------- */
+      stell(popKarte(.76, 440, 230, (g, W, H) => { PM.rr(g, 0, 0, W, 34, 10, '#a86e3c'); PM.rr(g, 6, 28, W - 12, 10, 4, '#7a4a24'); PM.rr(g, 34, 34, 26, H - 34, 6, '#7a4a24'); PM.rr(g, W - 60, 34, 26, H - 34, 6, '#7a4a24');
+        PM.li(g, [[60, H - 60], [W - 60, H - 60]], '#8a5a30', 8); if(winter) PM.rr(g, 0, 0, W, 12, 6, schnee); }), 2.75, -.38);
+      stell(popKarte(.42, 150, 140, (g, W, H) => { PM.rr(g, W / 2 - 8, 80, 16, H - 80, 4, '#6e4a2c'); PM.rr(g, W / 2 - 40, H - 14, 80, 14, 6, '#5a3a20'); PM.kr(g, W / 2, 62, 58, '#1d2a5c'); PM.kr(g, W / 2, 62, 50, '#2c3d7a');
+        [[52, 40], [70, 52], [88, 46], [100, 64], [86, 84], [60, 78]].forEach((q, i, a) => { if(i) PM.li(g, [a[i - 1], q], 'rgba(255,255,255,.6)', 3); }); [[52, 40], [70, 52], [88, 46], [100, 64], [86, 84], [60, 78], [40, 70], [104, 30]].forEach(q => PM.kr(g, q[0], q[1], 4, '#fff6c8'));
+        PM.bo(g, W / 2, 62, 54, 0, PI * 2, '#d8b860', 6); }, { rand: 3 }), 2.17, -.46, .15, .75);
+      stell(popKarte(.3, 220, 120, (g, W, H) => { PM.po(g, [[10, 40], [108, 20], [108, H - 10], [10, H - 4]], '#2c3d7a'); PM.po(g, [[112, 20], [210, 40], [210, H - 4], [112, H - 10]], '#24336a');
+        [[40, 60], [62, 48], [80, 70], [140, 56], [170, 76], [190, 50]].forEach(q => PM.kr(g, q[0], q[1], 4, '#fff6c8')); PM.li(g, [[40, 60], [62, 48], [80, 70]], 'rgba(255,255,255,.6)', 3); PM.li(g, [[140, 56], [170, 76], [190, 50]], 'rgba(255,255,255,.6)', 3);
+        PM.rr(g, 6, H - 12, W - 12, 10, 4, '#f4efe4'); }, { rand: 3 }), 2.45, -.3, 0, .75);
+      stell(popKarte(.42, 170, 170, (g, W, H) => { PM.rr(g, W / 2 - 6, 90, 12, H - 100, 4, '#8a8e9a'); PM.rr(g, W / 2 - 34, H - 14, 68, 14, 6, '#5a5e6a'); g.strokeStyle = '#d8b860'; g.lineWidth = 4;
+        [30, 52, 74].forEach(r => { g.beginPath(); g.ellipse(W / 2, 70, r, r * .32, 0, 0, PI * 2); g.stroke(); }); PM.kr(g, W / 2, 70, 16, '#ffc832');
+        PM.kr(g, W / 2 + 30, 70, 7, '#c8a070'); PM.kr(g, W / 2 - 46, 60, 8, '#3a8ee0'); PM.kr(g, W / 2 + 66, 80, 9, '#e8603a'); }, { rand: 3 }), 3.4, -.46, -.1, .75);
+      stell(popKarte(.14, 150, 60, (g, W, H) => { PM.rr(g, 10, 14, W - 50, 34, 12, '#d8402a'); PM.rr(g, W - 46, 8, 36, 46, 8, '#3a3a44'); PM.el(g, W - 14, 31, 8, 18, dunkel ? '#ff6a5a' : '#f0b0a8'); }, { rand: 3 }), 3.3, -.2, -.2, .75);
+      /* ---------- Bank mit Decke und Kissen ---------- */
+      stell(popKarte(.98, 430, 236, (g, W, H) => { PM.rr(g, 10, 10, W - 20, 34, 10, '#a86e3c'); PM.rr(g, 10, 56, W - 20, 34, 10, '#9a6236'); PM.rr(g, 40, 10, 26, H - 10, 6, '#6e4222'); PM.rr(g, W - 66, 10, 26, H - 10, 6, '#6e4222');
+        PM.rr(g, W - 160, 60, 90, 70, 22, '#e8603a'); PM.kr(g, W - 115, 95, 12, '#ffd448'); if(winter) PM.rr(g, 10, 2, W - 20, 16, 8, schnee); }), -2.1, -.98);
+      stell(popKarte(.46, 430, 112, (g, W, H) => { PM.rr(g, 0, 0, W, 34, 10, '#b07443'); PM.rr(g, 34, 30, 26, H - 30, 6, '#6e4222'); PM.rr(g, W - 60, 30, 26, H - 30, 6, '#6e4222');
+        PM.rr(g, 20, 6, 120, 30, 8, '#3aa35a'); for(let i = 0; i < 5; i++) PM.rr(g, 26 + i * 24, 6, 10, 30, 3, '#f4c430'); if(winter) PM.rr(g, 150, 0, W - 150, 12, 6, schnee); }), -2.1, -.5);
+      /* ---------- Liegestühle ---------- */
+      const liegestuhl = (x, zz, dreh, f) => stell(popKarte(.95, 300, 280, (g, W, H) => { PM.li(g, [[40, H - 6], [W - 70, 30]], '#8a5a30', 12); PM.li(g, [[60, 150], [W - 30, H - 6]], '#8a5a30', 12); PM.li(g, [[W - 120, H - 6], [W - 90, 180]], '#8a5a30', 10);
+        PM.po(g, [[W - 76, 40], [W - 56, 50], [104, 196], [80, 180]], f); PM.po(g, [[96, 186], [112, 200], [52, 236], [40, 224]], f);
+        for(let i = 0; i < 4; i++){ const t = (i + .5) / 4; PM.po(g, [[W - 72 - t * (W - 160), 44 + t * 142], [W - 62 - t * (W - 160), 48 + t * 146], [W - 66 - t * (W - 160) - 8, 52 + t * 146], [W - 76 - t * (W - 160) - 8, 48 + t * 142]], '#ffffff'); }
+        if(winter) PM.el(g, W - 70, 40, 24, 8, schnee); }, { rand: 4 }), x, zz, dreh);
+      liegestuhl(-4.0, -1.6, .3, '#2ab0a8'); liegestuhl(4.3, .5, -.35, '#e8603a');
+      /* ---------- Staffelei mit Sternbild, Laterne, Pflanzkübel ---------- */
+      stell(popKarte(1.7, 260, 400, (g, W, H) => { PM.li(g, [[W / 2, 10], [30, H - 6]], '#8a5a30', 12); PM.li(g, [[W / 2, 10], [W - 30, H - 6]], '#8a5a30', 12); PM.li(g, [[W / 2, 20], [W / 2, H - 30]], '#7a4a24', 10);
+        PM.rr(g, 20, 40, W - 40, 210, 10, '#f4efe4'); PM.rr(g, 32, 52, W - 64, 186, 8, '#1d2a5c'); PM.rr(g, 14, 250, W - 28, 16, 6, '#7a4a24');
+        const st = [[60, 90], [100, 100], [130, 130], [160, 140], [170, 190], [215, 200], [210, 150]]; PM.li(g, st.slice(0, 5), 'rgba(255,255,255,.7)', 4); PM.li(g, [st[4], st[5], st[6], st[3]], 'rgba(255,255,255,.7)', 4);
+        st.forEach(q => PM.po(g, [[q[0], q[1] - 10], [q[0] + 3, q[1] - 3], [q[0] + 10, q[1]], [q[0] + 3, q[1] + 3], [q[0], q[1] + 10], [q[0] - 3, q[1] + 3], [q[0] - 10, q[1]], [q[0] - 3, q[1] - 3]], '#fff6c8'));
+        if(winter) PM.rr(g, 16, 36, W - 32, 12, 6, schnee); }, { rand: 4 }), 4.25, -3.6, -.35);
+      const laterne = stell(popKarte(2.5, 120, 500, (g, W, H) => { PM.rr(g, W / 2 - 8, 90, 16, H - 100, 6, '#3a3a44'); PM.rr(g, W / 2 - 30, H - 18, 60, 18, 6, '#2a2a32');
+        PM.po(g, [[W / 2 - 40, 30], [W / 2 + 40, 30], [W / 2 + 30, 90], [W / 2 - 30, 90]], '#3a3a44'); PM.po(g, [[W / 2 - 30, 38], [W / 2 + 30, 38], [W / 2 + 22, 84], [W / 2 - 22, 84]], dunkel ? '#ffe680' : '#e8eef2');
+        PM.po(g, [[W / 2 - 46, 32], [W / 2, 6], [W / 2 + 46, 32]], '#2a2a32'); if(winter) PM.el(g, W / 2, 14, 30, 8, schnee); }, { rand: 3 }), 4.7, -1.7);
+      if(dunkel) glanz(laterne, .35);
+      const kuebel = (x, zz) => stell(popKarte(.75, 220, 240, (g, W, H) => { const k = 130;
+        if(winter){ PM.li(g, [[70, k], [50, 60]], '#3f8048', 10); PM.li(g, [[110, k], [112, 40]], '#3f8048', 10); PM.li(g, [[150, k], [170, 64]], '#3f8048', 10); PM.el(g, W / 2, k, 80, 22, schnee); }
+        else if(j.bluete){ [[60, 50, '#e8433a'], [96, 34, '#f4c430'], [130, 48, '#ff9ad0'], [164, 40, '#e8433a']].forEach(b => { PM.li(g, [[b[0], k], [b[0], b[1] + 14]], '#4f8a34', 7); PM.el(g, b[0], b[1], 14, 20, b[2]); }); }
+        else { const fa = j.laub || ['#4f8a34']; for(let i = 0; i < 9; i++) PM.kr(g, 50 + (i % 5) * 30, k - 30 - Math.floor(i / 5) * 34 - (i % 2) * 10, 26, fa[i % fa.length]);
+          if(cfg.jahreszeit !== 'herbst') [[70, 70], [130, 60], [160, 90]].forEach(q => PM.kr(g, q[0], q[1], 10, '#ffffff')); }
+        PM.po(g, [[30, k], [W - 30, k], [W - 50, H - 6], [50, H - 6]], '#c8643a'); PM.rr(g, 22, k - 6, W - 44, 24, 8, '#b0532e'); }, { rand: 4 }), x, zz);
+      kuebel(-3.7, .9); kuebel(3.75, -4.6); kuebel(-1.0, -5.0); kuebel(4.0, 2.4);
+      void nacht;
+    } };
+})();
+
 /* Papier-Bühne: Sandstrand am Meer
    Sandstrand vorn, nasses Watt, dahinter das Meer bis zum Horizont (z.see / z.seeKarte: Antippen lässt den Fisch springen),
    Steg links, Sonnenschirm, Strandkorb, Sandburg, Düne rechts mit Strandhafer, Leuchtturm auf einer Felseninsel.
@@ -22817,6 +23770,209 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
     } };
 })();
 
+/* Papier-Bühne: Stromkreis (heller Werkraum oder Forscherraum der Grundschule)
+   Hinten an der Wand ein großes Schaubild ohne Wörter: Rundbatterie mit Plus und Minus, rotes und blaues Kabel,
+   Schalter, Glühlampe in der Fassung und orange Pfeile, die zeigen, wie der Strom im Kreis fließt.
+   Davor ein großer Experimentiertisch mit echtem Aufbau: Flachbatterie, Kabel mit Krokodilklemmen, Schalter,
+   Lämpchen, Batteriehalter mit Motor und Propeller, Klingel. Dazu Steckdose mit Kindersicherung, Verbotsbild
+   (nichts in die Steckdose stecken), Lichtschalter, zwei Deckenlampen, Lichterkette, Regal mit Kisten und
+   Taschenlampe, Fenster, Pflanze, Hocker, Kabelkiste, Papierkorb.
+   Antippen: Schalter am Tisch (Lämpchen leuchtet), Schaubild (Schalter schließt, Pfeile laufen, Lampe leuchtet),
+   Propeller (dreht sich), Klingel (wackelt und klingelt), Lichtschalter (Deckenlampen leuchten heller). */
+(function(){
+  POP_BUEHNEN.stromkreis = {
+    titel: 'Stromkreis: heller Werkraum der Grundschule mit großem Schaubild eines Stromkreises (Batterie mit Plus und Minus, rotes und blaues Kabel, Schalter, Glühlampe, Pfeile für den Strom), Experimentiertisch mit Batterie, Kabeln mit Krokodilklemmen, Schalter, Lämpchen, Propeller-Motor und Klingel, Steckdose mit Kindersicherung, Lichtschalter, Deckenlampen und Regal mit Kisten (passt für Sachtexte über Strom, Stromkreis, Batterie, Schalter, Leiter und Nichtleiter, Elektrizität, Licht, Sicherheit mit Strom und Experimente; auch Forscherraum oder Werkraum)',
+    plaetze: { 1: 'links vor dem Schaubild', 2: 'rechts vor dem Schaubild', 3: 'am Experimentiertisch links', 4: 'hinter dem Experimentiertisch', 5: 'auf dem Experimentiertisch (nur für Dinge)', 6: 'am Regal', 7: 'auf dem Hocker (Figuren sitzen)', 8: 'vorn links', 9: 'vorn rechts', 10: 'Mitte vorn' },
+    bauen(z, cfg){ const T = POP.T, s = z.szene, nacht = cfg.zeit === 'nacht', PI = Math.PI;
+      const stell = (k, x, zz, dreh, y) => { k.position.set(x, y || 0, zz); if(dreh) k.rotation.y = dreh; s.add(k); z.aufsteller.push(k); return k; };
+      const P = (n, x, zz, y, o) => { z.plaetze[n] = Object.assign({ x, z: zz, y: y || 0 }, o || {}); };
+      P(1, -2.2, -3.05); P(2, .5, -3.2); P(3, -.45, -.9); P(4, 1.5, -2.25); P(5, 2.2, -1.8, .8); P(6, 2.45, -2.95); P(7, -1.4, -1.45, 0, { sitz: false }); P(8, -2.15, 1.8); P(9, 2.2, 1.8); P(10, .1, 1.2);
+      const R = popInnen(z, cfg, { wand: '#fbeedd', wand2: '#f3e0c8', boden: '#9cc8b4', muster: 'teppich', breite: 7.4, tiefe: 6.6 });
+      /* Leuchten: Karte selbst hell machen */
+      const glanz = (k, st) => { const m = k.children[0].material; m.emissive = new T.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = st; m.needsUpdate = true; return m; };
+      /* weicher Lichtschein (runder Verlauf) */
+      const schein = (r, f, o) => { const c = popLein(128, 128), g = c.getContext('2d'), v = g.createRadialGradient(64, 64, 0, 64, 64, 64); v.addColorStop(0, f); v.addColorStop(.45, f + '99'); v.addColorStop(1, f + '00'); g.fillStyle = v; g.fillRect(0, 0, 128, 128);
+        const tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding; return new T.Mesh(new T.PlaneGeometry(r * 2, r * 2), new T.MeshBasicMaterial({ map: tx, transparent: true, opacity: o, depthWrite: false })); };
+      const strahlen = (g, x, y, r0, r1, f, b) => { for(let i = 0; i < 10; i++){ const a = i / 10 * PI * 2; PM.li(g, [[x + Math.cos(a) * r0, y + Math.sin(a) * r0], [x + Math.cos(a) * r1, y + Math.sin(a) * r1]], f, b); } };
+      const krokodil = (g, x, y, f, dreh) => { g.save(); g.translate(x, y); g.rotate(dreh || 0); PM.rr(g, -6, -9, 34, 18, 6, f); PM.po(g, [[26, -8], [46, -12], [40, -6], [46, -2], [40, 2], [46, 6], [40, 10], [26, 8]], '#c0c4cc'); g.restore(); };
+
+      /* ---------- Großes Schaubild an der Rückwand ---------- */
+      const SW = 960, SHc = 660;
+      const loop = [[646, 540], [850, 540], [850, 170], [515, 170], [445, 170], [110, 170], [110, 540], [336, 540]];
+      const schau = popWandBild(R.wand, 3.0, SW, SHc, (g, W, H) => { PM.rr(g, 0, 0, W, H, 26, '#3a6fc0'); PM.rr(g, 20, 20, W - 40, H - 40, 16, '#fffdf6');
+        /* Kabel: rot vom Pluspol zur Lampe, blau von der Lampe über den Schalter zum Minuspol */
+        PM.li(g, [[640, 540], [850, 540], [850, 170], [515, 170]], '#e8433a', 16); PM.li(g, [[445, 170], [110, 170], [110, 300]], '#3a7ee0', 16); PM.li(g, [[110, 420], [110, 540], [340, 540]], '#3a7ee0', 16);
+        /* Schalter: Grundplatte mit zwei Kontakten */
+        PM.rr(g, 78, 280, 64, 160, 14, '#c8ccd4'); PM.kr(g, 110, 300, 15, '#4a4a54'); PM.kr(g, 110, 420, 15, '#4a4a54');
+        /* Glühlampe in der Fassung */
+        PM.rr(g, 440, 150, 80, 44, 8, '#8a8e98'); PM.rr(g, 452, 128, 56, 26, 6, '#b8bcc6'); [134, 144].forEach(y => PM.li(g, [[454, y], [506, y]], '#8a8e98', 4));
+        PM.kr(g, 480, 82, 58, '#dfeefa'); PM.po(g, [[456, 112], [504, 112], [500, 130], [460, 130]], '#dfeefa'); PM.el(g, 462, 64, 14, 22, '#ffffff', -.5);
+        PM.li(g, [[466, 126], [466, 90], [472, 80], [480, 92], [488, 80], [494, 90], [494, 126]], '#9a7a4a', 5);
+        /* Rundbatterie: Minus dunkel, Plus kupferfarben, Knopf rechts */
+        PM.rr(g, 336, 496, 290, 88, 28, '#3b3b44'); PM.rr(g, 470, 496, 156, 88, 28, '#e8843a'); PM.rr(g, 470, 496, 40, 88, 0, '#e8843a'); PM.rr(g, 344, 504, 274, 18, 9, 'rgba(255,255,255,.22)'); PM.rr(g, 622, 520, 26, 40, 8, '#b8bcc6');
+        PM.rr(g, 544, 532, 48, 14, 5, '#ffffff'); PM.rr(g, 561, 515, 14, 48, 5, '#ffffff'); PM.rr(g, 372, 532, 48, 14, 5, '#ffffff');
+        /* kleine Plus- und Minus-Zeichen an den Kabelenden */
+        PM.kr(g, 700, 600, 22, '#e8433a'); PM.rr(g, 688, 596, 24, 8, 3, '#ffffff'); PM.rr(g, 696, 588, 8, 24, 3, '#ffffff'); PM.kr(g, 270, 600, 22, '#3a7ee0'); PM.rr(g, 258, 596, 24, 8, 3, '#ffffff'); }, -.45, .95, { rand: 4 });
+      const sp = (px, py) => schau.userData.punkt(px, py);
+      /* Schalthebel im Schaubild (Drehpunkt unten am Kontakt), offen schräg */
+      const hebelS = popKarte(.59, 36, 130, (g, W, H) => { PM.rr(g, 9, 8, 18, H - 8, 8, '#4a4a54'); PM.kr(g, W / 2, 14, 14, '#e8433a'); }, { ohneSchatten: true, rand: 2 });
+      { const v = sp(110, 420); hebelS.position.set(v.x, v.y, .03); } hebelS.rotation.z = .6; schau.add(hebelS);
+      /* Lichtschein der gezeichneten Lampe (versteckt) */
+      const lampeS = popKarte(1.1, 240, 240, (g, W, H) => { strahlen(g, 120, 120, 76, 112, '#ffc93a', 12); PM.kr(g, 120, 120, 62, '#fff07a'); PM.kr(g, 106, 104, 20, '#ffffff'); }, { mitte: true, ohneSchatten: true, rand: 3 });
+      { const v = sp(480, 82); lampeS.position.set(v.x, v.y, .02); } lampeS.visible = false; schau.add(lampeS); glanz(lampeS, .8);
+      /* Strom-Pfeile entlang des Kreises */
+      const laenge = [], LS = [0]; for(let i = 0; i < loop.length - 1; i++){ const d = Math.hypot(loop[i + 1][0] - loop[i][0], loop[i + 1][1] - loop[i][1]); laenge.push(d); LS.push(LS[i] + d); }
+      const L = LS[LS.length - 1];
+      const aufWeg = t => { t = ((t % L) + L) % L; let i = 0; while(i < laenge.length - 1 && LS[i + 1] < t) i++; const q = (t - LS[i]) / laenge[i], a = loop[i], b = loop[i + 1]; return { x: a[0] + (b[0] - a[0]) * q, y: a[1] + (b[1] - a[1]) * q, w: Math.atan2(-(b[1] - a[1]), b[0] - a[0]) }; };
+      const pfeile = [90, 330, 590, 820, 1080, 1290, 1520].map(t0 => { const k = popKarte(.25, 60, 60, (g) => { PM.po(g, [[6, 8], [54, 30], [6, 52], [20, 30]], '#f39a2a'); }, { mitte: true, ohneSchatten: true, rand: 4 });
+        k.userData.t0 = t0; schau.add(k); return k; });
+      const pfeileSetzen = d => pfeile.forEach(k => { const p = aufWeg(k.userData.t0 + d), v = sp(p.x, p.y); k.position.set(v.x, v.y, .04); k.rotation.z = p.w; });
+      pfeileSetzen(0);
+      const pfeilStoffe = pfeile.map(k => glanz(k, 0));
+      z.antippen.push({ o: schau, tu: (zz, w) => { popTween(zz, 4200, p => { const zu = p < .12 ? p / .12 : p < .86 ? 1 : Math.max(0, 1 - (p - .86) / .1);
+          hebelS.rotation.z = .6 * (1 - zu); const an = zu >= 1; lampeS.visible = an; lampeS.scale.setScalar(1 + Math.sin(p * PI * 10) * .05);
+          pfeileSetzen(an ? (p - .12) / .74 * L * 2 : 0); pfeilStoffe.forEach(m => { m.emissiveIntensity = an ? .5 : 0; }); },
+        () => { hebelS.rotation.z = .6; lampeS.visible = false; lampeS.scale.setScalar(1); pfeileSetzen(0); pfeilStoffe.forEach(m => { m.emissiveIntensity = 0; }); }, w); } });
+
+      /* ---------- Wand: Lichterkette, Steckdose, Verbotsbild, Lichtschalter ---------- */
+      const kette = popWandBild(R.wand, .42, 1024, 90, (g, W, H) => { PM.bo(g, W / 2, -1600, 1660, PI * .4, PI * .6, '#5a5a64', 5);
+        for(let i = 0; i < 13; i++){ const x = 40 + i * 79, y = 14 + Math.sin(i / 12 * PI) * 46; PM.rr(g, x - 7, y, 14, 14, 3, '#5a5a64'); PM.el(g, x, y + 30, 13, 19, nacht ? ['#fff07a', '#ffd06a', '#ffe9a0'][i % 3] : ['#e8433a', '#f7d33a', '#3a8ee0', '#5cb85c'][i % 4]); } }, -.45, 4.05, { rand: 3 });
+      if(nacht) glanz(kette, .6);
+      /* Steckdose mit Kindersicherung (Klappen vor den Löchern) */
+      popWandBild(R.wand, .24, 120, 120, (g, W, H) => { PM.rr(g, 4, 4, W - 8, H - 8, 18, '#ffffff'); PM.kr(g, W / 2, H / 2, 40, '#e4e6ea'); PM.kr(g, W / 2, H / 2, 32, '#f4f5f7');
+        PM.rr(g, W / 2 - 26, H / 2 - 7, 52, 14, 7, '#f39a2a'); PM.kr(g, W / 2 - 18, H / 2, 6, '#d8dade'); PM.kr(g, W / 2 + 18, H / 2, 6, '#d8dade'); PM.rr(g, W / 2 - 4, 22, 8, 12, 3, '#c8cad0'); PM.rr(g, W / 2 - 4, H - 34, 8, 12, 3, '#c8cad0'); }, 2.2, .32, { rand: 4 });
+      /* Verbotsbild: kein Finger und keine Schere in die Steckdose */
+      popWandBild(R.wand, .6, 220, 220, (g, W, H) => { PM.rr(g, 0, 0, W, H, 14, '#ffffff'); PM.rr(g, 74, 58, 92, 92, 18, '#e4e6ea'); PM.kr(g, 120, 104, 30, '#f4f5f7'); PM.kr(g, 108, 104, 6, '#4a4a54'); PM.kr(g, 132, 104, 6, '#4a4a54');
+        PM.rr(g, 30, 150, 70, 30, 14, '#f2c79a'); PM.rr(g, 80, 138, 46, 18, 9, '#f2c79a');
+        g.strokeStyle = '#e8433a'; g.lineWidth = 16; g.beginPath(); g.arc(W / 2, H / 2, 88, 0, PI * 2); g.stroke(); PM.li(g, [[W / 2 - 62, H / 2 - 62], [W / 2 + 62, H / 2 + 62]], '#e8433a', 16); }, 2.2, .72, { rand: 4 });
+      /* Lichtschalter mit Wippe */
+      const lsch = popWandBild(R.wand, .3, 120, 140, (g, W, H) => { PM.rr(g, 6, 6, W - 12, H - 12, 16, '#ffffff'); PM.rr(g, 18, 18, W - 36, H - 36, 10, '#e4e6ea'); }, 2.2, 1.45, { rand: 4 });
+      const wippe = popKarte(.17, 80, 100, (g, W, H) => { PM.rr(g, 4, 4, W - 8, H - 8, 10, '#f4f5f7'); PM.rr(g, 4, 4, W - 8, H / 2 - 4, 10, '#ffffff'); PM.rr(g, W / 2 - 14, 16, 28, 8, 4, '#f39a2a'); }, { mitte: true, ohneSchatten: true, rand: 2 });
+      { const v = lsch.userData.punkt(60, 70); wippe.position.set(v.x, v.y, .02); } lsch.add(wippe);
+      /* Bildchen von Kindern: Glühbirne und Blitz-Batterie */
+      popWandBild(R.wand, .55, 200, 220, (g, W, H) => { PM.rr(g, 0, 0, W, H, 10, '#ffffff'); PM.rr(g, 12, 12, W - 24, H - 24, 6, '#fff3c0'); PM.kr(g, W / 2, 90, 46, '#ffd54a'); PM.rr(g, W / 2 - 22, 128, 44, 40, 8, '#9aa2ae'); strahlen(g, W / 2, 90, 56, 74, '#f39a2a', 7); }, -3.15, 2.15);
+      popWandBild(R.wand, .5, 220, 200, (g, W, H) => { PM.rr(g, 0, 0, W, H, 10, '#ffffff'); PM.rr(g, 12, 12, W - 24, H - 24, 6, '#d8ecfa'); PM.rr(g, 50, 70, 120, 70, 16, '#3b3b44'); PM.rr(g, 110, 70, 60, 70, 16, '#e8843a'); PM.rr(g, 170, 92, 12, 26, 4, '#b8bcc6');
+        PM.po(g, [[108, 20], [86, 64], [104, 64], [92, 100], [130, 50], [110, 50], [124, 20]], '#f7d33a'); }, -3.15, 1.4);
+
+      /* Oberlichter ganz oben an der Rückwand */
+      [-2.3, -.45, 1.4].forEach(x => popWandBild(R.wand, .8, 320, 200, (g, W, H) => { PM.rr(g, 0, 0, W, H, 18, '#ffffff'); PM.rr(g, 16, 16, W - 32, H - 32, 10, nacht ? '#1c2650' : '#9fd2f2');
+        if(nacht) PM.kr(g, W * .7, H * .4, 8, '#fff3b0'); else { PM.kr(g, W * .3, H * .5, 22, '#ffffff'); PM.kr(g, W * .4, H * .45, 26, '#ffffff'); } PM.li(g, [[W / 2, 16], [W / 2, H - 16]], '#ffffff', 10); }, x, 4.75));
+      /* Uhr rechts oben */
+      popWandBild(R.wand, .5, 200, 200, (g, W, H) => { PM.kr(g, W / 2, H / 2, 92, '#f39a2a'); PM.kr(g, W / 2, H / 2, 78, '#ffffff'); for(let i = 0; i < 12; i++){ const w = i / 12 * PI * 2; PM.kr(g, W / 2 + Math.cos(w) * 64, H / 2 + Math.sin(w) * 64, 5, '#3b2a1a'); }
+        PM.li(g, [[W / 2, H / 2], [W / 2, H / 2 - 52]], '#3b2a1a', 8); PM.li(g, [[W / 2, H / 2], [W / 2 + 36, H / 2 + 14]], '#3b2a1a', 8); }, 2.55, 3.2, { mitte: true });
+      /* Wandbrett über dem Lichtschalter: Glühbirnen, Batterien, Kabelrollen, Magnet */
+      popWandBild(R.wand, .5, 520, 180, (g, W, H) => { PM.rr(g, 0, H - 22, W, 22, 6, '#c8945a'); PM.rr(g, 24, H - 8, 18, 8, 2, '#8a5c34'); PM.rr(g, W - 42, H - 8, 18, 8, 2, '#8a5c34');
+        [[40, '#fff3c0'], [96, '#e4f0fa'], [152, '#fff3c0']].forEach(q => { PM.kr(g, q[0], 70, 26, q[1]); PM.rr(g, q[0] - 14, 92, 28, 40, 6, '#9aa2ae'); PM.li(g, [[q[0] - 12, 104], [q[0] + 12, 104]], '#6b707a', 4); });
+        [[206, '#e8843a'], [240, '#5cb85c'], [274, '#3a8ee0']].forEach(q => { PM.rr(g, q[0], 70, 28, 88, 8, '#3b3b44'); PM.rr(g, q[0], 70, 28, 34, 8, q[1]); PM.rr(g, q[0] + 8, 62, 12, 10, 3, '#b8bcc6'); });
+        [[350, '#e8433a'], [420, '#3a7ee0']].forEach(q => { PM.kr(g, q[0], 116, 40, q[1]); PM.kr(g, q[0], 116, 14, '#f4f5f7'); });
+        PM.bo(g, 480, 110, 26, PI, PI * 2, '#e8433a', 18); PM.rr(g, 445, 110, 18, 46, 3, '#e8433a'); PM.rr(g, 497, 110, 18, 46, 3, '#e8433a'); PM.rr(g, 445, 140, 18, 16, 3, '#d8dade'); PM.rr(g, 497, 140, 18, 16, 3, '#d8dade'); }, 2.35, 2.05);
+      /* Pinnwand mit Kinderbildern an der rechten Wand */
+      if(R.rechts) popWandBild(R.rechts, .95, 380, 300, (g, W, H) => { PM.rr(g, 0, 0, W, H, 14, '#a87444'); PM.rr(g, 14, 14, W - 28, H - 28, 8, '#d8b07a');
+        [[30, 30, '#ffffff', 0], [200, 40, '#fff3c0', 1], [40, 160, '#d8ecfa', 2], [210, 160, '#ffffff', 3]].forEach(q => { PM.rr(g, q[0], q[1], 140, 110, 4, q[2]); PM.kr(g, q[0] + 70, q[1] + 4, 7, '#e8433a');
+          if(q[3] === 0){ PM.kr(g, q[0] + 70, q[1] + 50, 26, '#ffd54a'); PM.rr(g, q[0] + 58, q[1] + 72, 24, 20, 4, '#9aa2ae'); }
+          if(q[3] === 1){ PM.po(g, [[q[0] + 80, q[1] + 14], [q[0] + 50, q[1] + 60], [q[0] + 72, q[1] + 60], [q[0] + 58, q[1] + 100], [q[0] + 98, q[1] + 46], [q[0] + 76, q[1] + 46], [q[0] + 92, q[1] + 14]], '#f7d33a'); }
+          if(q[3] === 2){ PM.rr(g, q[0] + 20, q[1] + 40, 80, 40, 12, '#3b3b44'); PM.rr(g, q[0] + 60, q[1] + 40, 40, 40, 12, '#e8843a'); PM.li(g, [[q[0] + 100, q[1] + 60], [q[0] + 124, q[1] + 30]], '#e8433a', 6); }
+          if(q[3] === 3){ PM.el(g, q[0] + 70, q[1] + 60, 46, 30, '#5cb85c'); PM.kr(g, q[0] + 100, q[1] + 34, 18, '#ffd54a'); } }); }, -.6, 1.35);
+      /* Sitzkreis-Teppich vorn */
+      { const tep = popKarte(2.0, 420, 300, (g, W, H) => { PM.el(g, W / 2, H / 2, W / 2 - 8, H / 2 - 8, '#f39a2a'); PM.el(g, W / 2, H / 2, W / 2 - 34, H / 2 - 30, '#f7c04a'); PM.el(g, W / 2, H / 2, W / 2 - 80, H / 2 - 66, '#f39a2a'); PM.el(g, W / 2, H / 2, W / 2 - 104, H / 2 - 88, '#f7d33a'); }, { liegend: true, rand: 0 });
+        tep.position.set(.1, .012, .9); s.add(tep); }
+      /* Sortiertisch: Leiter und Nichtleiter in zwei Schalen */
+      stell(popKarte(.62, 360, 190, (g, W, H) => { PM.rr(g, 0, 0, W, 26, 8, '#c8945a'); PM.rr(g, 24, 26, 22, H - 26, 6, '#8a5c34'); PM.rr(g, W - 46, 26, 22, H - 26, 6, '#8a5c34'); PM.rr(g, 46, H - 46, W - 92, 12, 4, '#8a5c34'); }), -3.0, -2.15, .5);
+      stell(popKarte(.2, 360, 110, (g, W, H) => { PM.el(g, 90, H - 22, 80, 20, '#5cb85c'); PM.el(g, W - 90, H - 22, 80, 20, '#e8433a');
+        PM.rr(g, 40, H - 56, 70, 10, 4, '#9aa2ae'); PM.kr(g, 126, H - 44, 14, '#e0b040'); PM.bo(g, 80, H - 72, 16, 0, PI * 2, '#9aa2ae', 6); PM.rr(g, 94, H - 74, 34, 8, 3, '#9aa2ae');
+        PM.rr(g, W - 150, H - 58, 60, 24, 6, '#f08aa8'); PM.rr(g, W - 80, H - 62, 26, 34, 6, '#c8945a'); PM.el(g, W - 110, H - 72, 18, 10, '#f4f5f7'); }, { rand: 3 }), -3.0, -2.2, .5, .62);
+
+      /* ---------- Deckenlampen (hängen) mit Lichtkegel ---------- */
+      const kegel = (f) => { const c = popLein(128, 256), g = c.getContext('2d'), v = g.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, f + 'cc'); v.addColorStop(1, f + '00'); g.fillStyle = v;
+        g.beginPath(); g.moveTo(44, 0); g.lineTo(84, 0); g.lineTo(128, 256); g.lineTo(0, 256); g.closePath(); g.fill(); const tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding;
+        return new T.Mesh(new T.PlaneGeometry(1.6, 2.4), new T.MeshBasicMaterial({ map: tx, transparent: true, opacity: 0, depthWrite: false })); };
+      const lampen = [[-1.3, -2.7], [1.4, -2.4]].map(q => { const l = popKarte(1.05, 260, 260, (g, W, H) => { PM.li(g, [[60, 0], [60, H - 70]], '#5a5a64', 5); PM.li(g, [[W - 60, 0], [W - 60, H - 70]], '#5a5a64', 5);
+          PM.rr(g, 10, H - 76, W - 20, 30, 12, '#f4f5f7'); PM.rr(g, 10, H - 60, W - 20, 14, 7, '#c8ccd4'); PM.rr(g, 20, H - 46, W - 40, 22, 10, nacht ? '#fff2a0' : '#fffbe6'); }, { oben: true, ohneSchatten: true, rand: 3 });
+        l.position.set(q[0], 5.35, q[1]); s.add(l); z.aufsteller.push(l);
+        const st = glanz(l, nacht ? .55 : .12), kg = kegel('#fff2a0'); kg.position.set(q[0], 5.35 - 1.05 - 1.2, q[1] + .05); kg.material.opacity = nacht ? .35 : 0; s.add(kg);
+        return { l, st, kg, st0: st.emissiveIntensity, k0: kg.material.opacity }; });
+      z.antippen.push({ o: lsch, fokus: lsch, tu: (zz, w) => { popTween(zz, 2600, p => { const an = p > .08 && p < .88; wippe.scale.y = an ? -1 : 1;
+          lampen.forEach(L2 => { L2.st.emissiveIntensity = an ? .95 : L2.st0; L2.kg.material.opacity = an ? .55 : L2.k0; }); },
+        () => { wippe.scale.y = 1; lampen.forEach(L2 => { L2.st.emissiveIntensity = L2.st0; L2.kg.material.opacity = L2.k0; }); }, w); } });
+      z.antippen.push({ o: lampen[0].l, fokus: lsch, tu: (zz, w) => z.antippen.find(e => e.o === lsch).tu(zz, w) });
+
+      /* ---------- Fenster und Pflanze links ---------- */
+      if(R.links){ popWandBild(R.links, 1.4, 300, 380, popFenster(cfg), -.4, 1.25); popWandBild(R.links, 1.4, 300, 380, popFenster(cfg), 1.4, 1.25); }
+      stell(popKarte(1.0, 220, 300, (g, W, H) => { PM.po(g, [[56, H - 96], [W - 56, H - 96], [W - 70, H - 6], [70, H - 6]], '#3a8ee0'); PM.rr(g, 50, H - 104, W - 100, 16, 6, '#2f6fb7');
+        for(let i = 0; i < 9; i++){ const a = -PI / 2 + (i - 4) * .3; PM.el(g, W / 2 + Math.cos(a) * 54, H - 150 + Math.sin(a) * 84, 20, 54, i % 2 ? '#4f8f3a' : '#73ad4f', a + PI / 2); } }), -3.2, -.4, .5);
+      /* Kabelkiste auf Rollen hinten links */
+      stell(popKarte(.62, 300, 200, (g, W, H) => { PM.rr(g, 10, 30, W - 20, H - 60, 10, '#f39a2a'); PM.rr(g, 10, 30, W - 20, 22, 8, '#d87e1a');
+        [[60, '#e8433a'], [120, '#3a7ee0'], [180, '#f7d33a'], [240, '#5cb85c']].forEach(q => { PM.kr(g, q[0], 36, 26, q[1]); PM.kr(g, q[0], 36, 10, '#ffffff'); }); PM.li(g, [[70, 40], [96, 2], [120, 30]], '#e8433a', 6);
+        PM.kr(g, 50, H - 18, 14, '#4a4a54'); PM.kr(g, W - 50, H - 18, 14, '#4a4a54'); }), -2.75, -3.45, .3);
+
+      /* ---------- Regal mit Kisten rechts hinten ---------- */
+      stell(popKarte(1.85, 320, 540, (g, W, H) => { PM.rr(g, 0, 0, W, H, 8, '#c8945a'); const kf = ['#e8433a', '#3a8ee0', '#f7d33a', '#5cb85c', '#8a5ad0', '#f39a2a'];
+        for(let r = 0; r < 4; r++){ const y = 16 + r * 130; PM.rr(g, 14, y, W - 28, 112, 4, '#8a5c34');
+          if(r === 0){ PM.rr(g, 30, y + 64, 120, 34, 14, '#3b3b44'); PM.el(g, 156, y + 81, 16, 22, '#f7d33a'); PM.rr(g, 66, y + 70, 30, 10, 4, '#e8433a');
+            [190, 230, 266].forEach((x, i) => { PM.rr(g, x, y + 46, 26, 54, 6, '#3b3b44'); PM.rr(g, x, y + 46, 26, 20, 6, ['#e8843a', '#5cb85c', '#3a8ee0'][i]); }); }
+          else for(let b = 0; b < 2; b++){ const x = 24 + b * 140, f = kf[(r * 2 + b) % kf.length]; PM.rr(g, x, y + 26, 128, 82, 8, f); PM.rr(g, x, y + 26, 128, 18, 6, popDunkler(f, .15)); PM.rr(g, x + 44, y + 58, 40, 14, 7, popHeller(f, .45)); } } }), 3.1, -3.5, -.45);
+
+      /* ---------- Experimentiertisch ---------- */
+      const TX = 1.35, TZ = -1.65, TH = .8;
+      stell(popKarte(TH + .02, 740, 256, (g, W, H) => { PM.rr(g, 0, 0, W, 36, 10, '#f4f5f7'); PM.rr(g, 0, 30, W, 12, 4, '#c8ccd4'); PM.rr(g, 28, 42, 34, H - 42, 6, '#5a8ab8'); PM.rr(g, W - 62, 42, 34, H - 42, 6, '#5a8ab8');
+        PM.rr(g, 80, 46, W - 160, 54, 8, '#7fb0dc'); [0, 1, 2].forEach(i => { PM.rr(g, 96 + i * 154, 52, 140, 42, 6, '#9cc6ea'); PM.rr(g, 146 + i * 154, 68, 40, 10, 5, '#ffffff'); });
+        PM.rr(g, 62, H - 60, W - 124, 14, 5, '#5a8ab8'); PM.rr(g, 100, H - 104, 120, 44, 6, '#f7d33a'); PM.rr(g, 236, H - 96, 90, 36, 6, '#e8433a'); PM.rr(g, 420, H - 100, 110, 40, 6, '#5cb85c'); }), TX, TZ);
+      /* Aufbau auf dem Tisch (Flachbatterie, Kabel, Schalterbrett, Lämpchen, Batteriehalter, Motor) */
+      const BW = 900, BH = 300, aufbau = popKarte(.56, BW, BH, (g, W, H) => {
+        /* Kabel (hinter allem) */
+        g.lineCap = 'round'; const kab = (f, pts) => { g.strokeStyle = f; g.lineWidth = 9; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); g.bezierCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1], pts[3][0], pts[3][1]); g.stroke(); };
+        kab('#e8433a', [[86, 120], [120, 60], [230, 300], [292, 262]]); kab('#3a7ee0', [[156, 104], [200, 40], [420, 310], [452, 272]]); kab('#e8433a', [[372, 262], [400, 210], [420, 230], [446, 254]]);
+        kab('#e8433a', [[640, 236], [660, 180], [690, 290], [726, 262]]); kab('#3a7ee0', [[600, 236], [610, 160], [800, 160], [836, 248]]);
+        /* Flachbatterie mit zwei Blechzungen (kurz Plus, lang Minus) */
+        PM.rr(g, 20, 150, 180, 144, 12, '#3a7ee0'); PM.rr(g, 20, 196, 180, 50, 0, '#f7d33a'); PM.rr(g, 28, 156, 164, 14, 7, 'rgba(255,255,255,.3)');
+        PM.rr(g, 60, 214, 34, 12, 4, '#e8433a'); PM.rr(g, 71, 203, 12, 34, 4, '#e8433a'); PM.rr(g, 130, 214, 34, 12, 4, '#3b3b44');
+        PM.rr(g, 70, 120, 24, 32, 4, '#d8b040'); PM.po(g, [[140, 150], [164, 150], [172, 96], [150, 96]], '#d8b040');
+        krokodil(g, 84, 122, '#e8433a', -1.2); krokodil(g, 160, 100, '#3b3b44', -1.4);
+        /* Schalterbrett mit zwei Kontakten */
+        PM.rr(g, 270, 250, 124, 42, 8, '#c8945a'); PM.rr(g, 270, 250, 124, 12, 6, '#d8a870'); PM.kr(g, 296, 258, 10, '#8a8e98'); PM.kr(g, 370, 258, 10, '#8a8e98');
+        /* Lämpchen in Fassung auf Brettchen */
+        PM.rr(g, 430, 254, 110, 38, 8, '#c8945a'); PM.rr(g, 466, 214, 38, 42, 6, '#8a8e98'); [222, 234, 246].forEach(y => PM.li(g, [[468, y], [502, y]], '#b8bcc6', 3));
+        PM.kr(g, 485, 176, 34, '#e4f0fa'); PM.po(g, [[470, 196], [500, 196], [498, 216], [472, 216]], '#e4f0fa'); PM.el(g, 474, 166, 8, 13, '#ffffff', -.5); PM.li(g, [[477, 212], [477, 184], [485, 176], [493, 184], [493, 212]], '#9a7a4a', 3);
+        /* Batteriehalter mit zwei Rundbatterien */
+        PM.rr(g, 574, 226, 96, 66, 8, '#3b3b44'); [584, 626].forEach(x => { PM.rr(g, x, 234, 34, 50, 8, '#e8843a'); PM.rr(g, x, 234, 34, 18, 6, '#3b3b44'); });
+        /* Motor auf Ständer (Propeller kommt als eigene Karte) */
+        PM.rr(g, 700, 252, 70, 40, 6, '#c8945a'); PM.rr(g, 718, 150, 34, 104, 6, '#8a8e98'); PM.rr(g, 706, 120, 58, 52, 14, '#5cb85c'); PM.rr(g, 712, 126, 46, 12, 6, '#8ad08a'); PM.kr(g, 735, 146, 8, '#4a4a54');
+        /* Brettchen für die Klingel */
+        PM.rr(g, 800, 254, 96, 38, 8, '#c8945a'); }, { rand: 5 });
+      stell(aufbau, TX - .3, TZ - .12, 0, TH);
+      const ap = (px, py) => aufbau.userData.punkt(px, py);
+      /* Schalthebel am Tisch: Drehpunkt am linken Kontakt, offen schräg nach oben */
+      const hebel = popKarte(.041, 120, 26, (g, W, H) => { PM.rr(g, 0, 4, W - 10, H - 8, 8, '#b8bcc6'); PM.kr(g, W - 14, H / 2, 12, '#e8433a'); }, { mitte: true, ohneSchatten: true, rand: 2 });
+      hebel.children[0].geometry.translate(hebel.userData.b / 2, 0, 0); { const v = ap(296, 258); hebel.position.set(v.x, v.y, .03); } hebel.rotation.z = .55; aufbau.add(hebel);
+      const birne = popKarte(.3, 200, 200, (g, W, H) => { strahlen(g, 100, 100, 58, 92, '#ffc93a', 10); PM.kr(g, 100, 100, 44, '#fff07a'); PM.kr(g, 88, 86, 14, '#ffffff'); }, { mitte: true, ohneSchatten: true, rand: 3 });
+      { const v = ap(485, 178); birne.position.set(v.x, v.y, .03); } birne.visible = false; aufbau.add(birne); glanz(birne, .85);
+      const birneSchein = schein(.35, '#fff2a0', .8); { const v = ap(485, 178); birneSchein.position.set(v.x, v.y, .02); } birneSchein.visible = false; aufbau.add(birneSchein);
+      /* Propeller vor dem Motor */
+      const prop = popKarte(.24, 200, 200, (g, W, H) => { ['#e8433a', '#f7d33a', '#3a8ee0'].forEach((f, i) => PM.el(g, W / 2 + Math.cos(i * PI * 2 / 3 - PI / 2) * 50, H / 2 + Math.sin(i * PI * 2 / 3 - PI / 2) * 50, 52, 20, f, i * PI * 2 / 3 - PI / 2)); PM.kr(g, W / 2, H / 2, 16, '#4a4a54'); }, { mitte: true, ohneSchatten: true, rand: 3 });
+      { const v = ap(735, 146); prop.position.set(v.x, v.y, .05); } aufbau.add(prop);
+      z.antippen.push({ o: prop, fokus: aufbau, tu: (zz, w) => { popTween(zz, 2600, p => { const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; prop.rotation.z = -e * PI * 2 * 7; }, () => { prop.rotation.z = 0; }, w); } });
+      /* Klingel: rote Glocke mit Klöppel */
+      const klingel = popKarte(.24, 160, 180, (g, W, H) => { PM.rr(g, W / 2 - 10, 120, 20, H - 120, 4, '#8a8e98'); PM.rr(g, 20, H - 16, W - 40, 16, 6, '#8a8e98');
+        PM.po(g, [[30, 112], [W - 30, 112], [W - 44, 50], [W / 2, 20], [44, 50]], '#e8433a'); PM.el(g, W / 2, 112, W / 2 - 26, 14, '#c8302a'); PM.el(g, 60, 66, 10, 22, 'rgba(255,255,255,.4)', .4); PM.kr(g, W / 2, 20, 10, '#8a8e98');
+        PM.li(g, [[W - 30, 150], [W - 18, 118]], '#4a4a54', 6); PM.kr(g, W - 18, 116, 9, '#4a4a54'); }, { rand: 3 });
+      { const v = ap(848, 256); klingel.position.set(v.x, v.y, .02); } aufbau.add(klingel);
+      z.antippen.push({ o: klingel, fokus: aufbau, tu: (zz, w) => { const b = popBasis(klingel), wo = klingel.getWorldPosition(new T.Vector3());
+          popTween(zz, 1600, p => { klingel.rotation.z = b.rz + Math.sin(p * PI * 18) * .14 * (1 - p); }, () => { klingel.rotation.z = b.rz; }, w);
+          for(let i = 0; i < 3; i++){ const r = popKarte(.2, 120, 120, (g) => { PM.bo(g, 60, 60, 44, -PI * .35, PI * .35, '#f39a2a', 9); PM.bo(g, 60, 60, 44, PI * .65, PI * 1.35, '#f39a2a', 9); }, { mitte: true, ohneSchatten: true, rand: 2 });
+            r.visible = false; zz.szene.add(r); popTween(zz, 900, p => { r.visible = true; r.position.set(wo.x, wo.y + .14, wo.z + .1); r.scale.setScalar(.4 + p * 2.2); }, () => zz.szene.remove(r), (w || 0) + i * 300); } } });
+
+      /* Schalter am Tisch (ganzer Aufbau, nach Propeller und Klingel, die bei gleichem Abstand vorgehen): Lämpchen leuchtet */
+      z.antippen.push({ o: aufbau, tu: (zz, w) => { popTween(zz, 2800, p => { const zu = p < .12 ? p / .12 : p < .82 ? 1 : Math.max(0, 1 - (p - .82) / .1); hebel.rotation.z = .55 * (1 - zu);
+          const an = zu >= 1; birne.visible = an; birneSchein.visible = an; birne.scale.setScalar(1 + Math.sin(p * PI * 12) * .06); },
+        () => { hebel.rotation.z = .55; birne.visible = false; birneSchein.visible = false; birne.scale.setScalar(1); }, w); } });
+      /* ---------- Hocker (Platz 7) ---------- */
+      stell(popKarte(.44, 200, 180, (g, W, H) => { PM.el(g, W / 2, 22, W / 2 - 14, 18, '#f39a2a'); PM.el(g, W / 2, 16, W / 2 - 24, 10, '#f7b04a'); PM.li(g, [[44, 34], [24, H - 6]], '#5a5a64', 12); PM.li(g, [[W - 44, 34], [W - 24, H - 6]], '#5a5a64', 12); PM.li(g, [[W / 2, 34], [W / 2, H - 6]], '#5a5a64', 12); PM.li(g, [[36, H * .66], [W - 36, H * .66]], '#5a5a64', 8); }), -1.4, -1.56);
+      /* Papierkorb und zweiter Hocker */
+      stell(popKarte(.42, 140, 170, (g, W, H) => { PM.po(g, [[14, 12], [W - 14, 12], [W - 26, H - 4], [26, H - 4]], '#5cb85c'); PM.rr(g, 10, 6, W - 20, 16, 6, '#3a9a4a'); PM.el(g, W / 2 - 14, 10, 16, 10, '#ffffff'); PM.el(g, W / 2 + 18, 8, 14, 9, '#f4f5f7'); }), -.55, -3.75);
+      stell(popKarte(.44, 200, 180, (g, W, H) => { PM.el(g, W / 2, 22, W / 2 - 14, 18, '#3a8ee0'); PM.el(g, W / 2, 16, W / 2 - 24, 10, '#6ab0f0'); PM.li(g, [[44, 34], [24, H - 6]], '#5a5a64', 12); PM.li(g, [[W - 44, 34], [W - 24, H - 6]], '#5a5a64', 12); PM.li(g, [[W / 2, 34], [W / 2, H - 6]], '#5a5a64', 12); PM.li(g, [[36, H * .66], [W - 36, H * .66]], '#5a5a64', 8); }), 2.5, -.95);
+    } };
+})();
+
 /* Papier-Bühne: Supermarkt
    Regeln: harte Code-Regeln (kein Backslash, keine Doppel-Schrägstrich-Kommentare, keine typografischen Anführungszeichen),
    alles in einer Funktion, Plätze wie im 3D-Baukasten. */
@@ -22911,6 +24067,207 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
         k.position.set(h[0], 3.5, h[1]); s.add(k); z.aufsteller.push(k); });
       /* Pflanze vorn rechts beim Eingang */
       stell(popKarte(1.0, 200, 300, (g, W, H) => { PM.po(g, [[50, H - 90], [W - 50, H - 90], [W - 64, H - 6], [64, H - 6]], '#4fa356'); for(let i = 0; i < 7; i++){ const w = -Math.PI / 2 + (i - 3) * .35; PM.el(g, W / 2 + Math.cos(w) * 50, H - 130 + Math.sin(w) * 70, 22, 50, i % 2 ? '#4f8f3a' : '#73ad4f', w + Math.PI / 2); } }), 3.3, 1.8, -.4);
+    } };
+})();
+
+/* Papier-Bühne: Teich am Waldrand (Schulteich mit Schaubild)
+   Hinten ein großer Aufsteller auf einem Holzsockel: der Teich im Schnitt, ohne Wörter.
+   Oben links eine Erle, rechts eine Weide auf dem Ufer, Sumpfdotterblumen am Rand, Schilf und Rohrkolben
+   in der flachen Uferzone, Seerosenblätter auf der Wasseroberfläche. Darunter das Wasser seitlich offen
+   (hell oben, dunkler unten) mit Fischen, Kaulquappen, Froschlaich, Wasserschnecke, Wasserkäfer,
+   Libellenlarve am Halm, Wasserpflanzen und unten Schlamm mit Steinen. Darüber eine Libelle, ein Frosch sitzt
+   auf einem Seerosenblatt. Im Winter: Eis oben, Frosch und Fische ruhen unten im Schlamm.
+   Davor ein echter kleiner Teich (Fisch springt), Holzsteg, Bank mit Kescher und Becherlupe, Schilf, Steine,
+   eine Infotafel nur mit Bildern, Bäume am Waldrand, Büsche und Blumen.
+   Antippen: Fisch im Schaubild (schwimmt hin und her), Frosch (springt auf ein anderes Blatt und zurück; im Winter
+   blubbert er im Schlamm), Seerosenknospe (Blüte öffnet sich und schließt sich wieder), Libelle (fliegt eine Runde),
+   Kaulquappen (wuseln herum), Infotafel und Becherlupe (wackeln). Echter Teich: Fisch springt. */
+(function(){
+  POP_BUEHNEN.teich = {
+    titel: 'Teich am Waldrand: Schulteich mit Holzsteg, Schilf, Seerosen, Bank mit Kescher und Becherlupe und Bildertafel; dahinter ein großes Schaubild vom Teich im Schnitt mit Uferzonen (Erle, Weide, Schilf, Rohrkolben, Sumpfdotterblumen), Seerosen, Fischen, Kaulquappen, Froschlaich, Wasserschnecke, Wasserkäfer, Libellenlarve, Wasserpflanzen und Schlamm, Frosch und Libelle (passt für Sachtexte über Teich, Weiher, Lebensraum Wasser, Entwicklung vom Frosch, Fische, Libellen, Wasserpflanzen und Uferzonen)',
+    plaetze: { 1: 'links vor dem Schaubild', 2: 'rechts vor dem Schaubild', 3: 'auf dem Steg', 4: 'am Teichufer', 5: 'im Schilf', 6: 'im Teich (für Enten und Fische)', 7: 'auf der Bank (Figuren sitzen)', 8: 'vorn links', 9: 'vorn rechts', 10: 'Mitte vorn' },
+    bauen(z, cfg){ const T = POP.T, s = z.szene, j = jz(cfg), jzt = cfg.jahreszeit || 'sommer', winter = !!j.schnee, herbst = jzt === 'herbst', bluehen = jzt === 'fruehling' || jzt === 'sommer', nacht = cfg.zeit === 'nacht', schnee = '#f6f9fc', PI = Math.PI;
+      const stell = (k, x, zz, dreh, y) => { k.position.set(x, y || 0, zz); if(dreh) k.rotation.y = dreh; s.add(k); z.aufsteller.push(k); return k; };
+      const P = (n, x, zz, y, o) => { z.plaetze[n] = Object.assign({ x, z: zz, y: y || 0 }, o || {}); };
+      P(1, -.95, -3.35); P(2, 2.3, -3.35); P(3, .25, -1.6, .1); P(4, 1.7, -.75); P(5, -1.65, -1.85); P(6, 1.45, -2.05, -.08, { wasser: true }); P(7, 2.5, .35); P(8, -1.9, 1.8); P(9, 2.0, 1.95); P(10, 0, 2.15);
+      popBoden(z, cfg); popHimmel(z, cfg); popHuegel(z, cfg); z.sonne.position.x = -7.4;
+      const halm = winter ? '#b8a878' : herbst ? '#a8a048' : '#5d9a3a', halmD = popDunkler(halm, .2), kolben = '#6b4224';
+      /* ---------- Das Schaubild: Teich im Schnitt ---------- */
+      const ZS = -5.0, SH = .5, CW = 1024, CH = 640, BW = 6.8, BH = BW * CH / CW, OB = 200, WS = 225;
+      const LX = px => (px / CW - .5) * BW, LY = py => SH + (1 - py / CH) * BH;
+      const schau = new T.Group(); schau.position.set(0, 0, ZS); s.add(schau); z.aufsteller.push(schau);
+      const blick = new T.Group(); blick.position.set(0, LY(420), 0); blick.userData.h = 1.7; schau.add(blick);
+      const sockel = popKarte(SH + .03, Math.min(1024, Math.round(110 * (BW + .3) / (SH + .03))), 110, (g, W, H) => { PM.rr(g, 10, 16, W - 20, H - 20, 8, '#a86e3c');
+        for(let i = 0; i < 2; i++) PM.rr(g, 24, 30 + i * 30, W - 48, 22, 8, i % 2 ? '#b47c48' : '#9e6638');
+        PM.rr(g, 0, 0, W, 24, 9, '#7a4a24'); PM.rr(g, 0, H - 12, W, 12, 5, '#5a3418'); if(winter) PM.rr(g, 0, 0, W, 10, 5, schnee); }, { rand: 5 });
+      schau.add(sockel);
+      /* Form des Teichbeckens: flache Uferzone links und rechts, tiefe Mitte */
+      const BECKEN = [[140, 200], [190, 250], [236, 300], [330, 316], [372, 350], [410, 450], [452, 540], [530, 584], [610, 570], [670, 480], [706, 370], [740, 322], [840, 304], [880, 252], [916, 200]];
+      const beckenPfad = g => { g.beginPath(); g.moveTo(BECKEN[0][0], BECKEN[0][1] - 40); BECKEN.forEach(q => g.lineTo(q[0], q[1])); g.lineTo(BECKEN[BECKEN.length - 1][0], OB - 40); g.closePath(); };
+      const schilf = (g, x0, y0, n, hoch) => { for(let i = 0; i < n; i++){ const x = x0 + i * 15, top = y0 - hoch + (i % 3) * 24, d = i % 2 ? 8 : -8;
+          PM.li(g, [[x, y0], [x + d * .4, (y0 + top) / 2], [x + d, top]], i % 2 ? halm : halmD, 6);
+          PM.po(g, [[x + d * .5, (y0 + top) / 2 + 10], [x + d * .5 + (i % 2 ? 34 : -34), (y0 + top) / 2 - 20], [x + d * .5, (y0 + top) / 2]], halm);
+          if(i % 3 === 0) PM.el(g, x + d, top + 6, 7, 16, winter ? '#c8b890' : '#a8845a', d * .02); } };
+      const rohrkolben = (g, x0, y0, n, hoch) => { for(let i = 0; i < n; i++){ const x = x0 + i * 22, top = y0 - hoch + (i % 2) * 20;
+          PM.li(g, [[x, y0], [x, top]], halmD, 6); PM.rr(g, x - 10, top + 10, 20, 52, 10, kolben); PM.li(g, [[x, top + 10], [x, top - 14]], halmD, 4);
+          PM.li(g, [[x, y0 - 10], [x + (i % 2 ? 30 : -30), top + 70]], halm, 7); } };
+      const haupt = popKarte(BH, CW, CH, (g, W, H) => {
+        /* Erde im Schnitt mit Schichten und Steinen */
+        PM.rr(g, 0, OB, W, H - OB, 16, '#a8743e'); PM.rr(g, 0, 380, W, H - 380, 16, '#93622f'); PM.rr(g, 0, 520, W, H - 520, 16, '#7e5228');
+        [[40, 300, 18], [90, 440, 22], [60, 580, 16], [960, 330, 20], [930, 470, 24], [990, 590, 15], [180, 560, 20], [860, 560, 18]].forEach(q => PM.el(g, q[0], q[1], q[2], q[2] * .7, '#b4aa9c'));
+        for(let i = 0; i < 40; i++) PM.kr(g, Math.random() * W, OB + 40 + Math.random() * (H - OB - 60), 3 + Math.random() * 3, 'rgba(60,30,10,.18)');
+        PM.rr(g, 0, OB - 6, W, 22, 10, winter ? schnee : j.gras);
+        /* Wasser in drei Tiefen, oben im Winter Eis */
+        g.save(); beckenPfad(g); g.clip(); g.clearRect(0, 0, W, WS);
+        const wf = winter ? ['#8fbad6', '#6a9cc2', '#4a7eaa'] : ['#8fd0f0', '#5fb0e2', '#3a88c6'];
+        g.fillStyle = wf[0]; g.fillRect(0, WS, W, 120); g.fillStyle = wf[1]; g.fillRect(0, WS + 120, W, 120); g.fillStyle = wf[2]; g.fillRect(0, WS + 240, W, H);
+        /* Schlamm mit Steinen */
+        g.fillStyle = '#5a3e26'; g.fillRect(0, 536, W, H); PM.el(g, 530, 540, 150, 18, '#5a3e26'); PM.el(g, 520, 580, 120, 14, '#4a3220'); PM.li(g, BECKEN.slice(4, 12), '#4a3220', 26);
+        [[470, 566, 20, '#9a968e'], [600, 560, 16, '#8a8680'], [535, 580, 13, '#b4b0a8'], [420, 560, 12, '#7a7670']].forEach(q => PM.el(g, q[0], q[1], q[2], q[2] * .7, q[3]));
+        if(winter) PM.rr(g, 0, WS, W, 22, 6, '#e6f2fa');
+        g.restore();
+        PM.li(g, BECKEN, '#6a4220', 8);
+        if(winter){ PM.li(g, [[180, WS + 10], [260, WS + 6], [330, WS + 12]], '#ffffff', 4); PM.li(g, [[560, WS + 8], [660, WS + 12], [760, WS + 6]], '#ffffff', 4); }
+        else for(let x = 210; x < 860; x += 70) PM.li(g, [[x, WS + 8], [x + 16, WS + 3], [x + 32, WS + 8]], 'rgba(255,255,255,.75)', 4);
+        /* Wasserpflanzen: Wasserpest und Tausendblatt */
+        const pest = (x, y0, y1) => { PM.li(g, [[x, y0], [x + 8, (y0 + y1) / 2], [x, y1]], winter ? '#4a7a4a' : '#3f8a3a', 6); for(let y = y1 + 10; y < y0 - 10; y += 22){ PM.el(g, x - 12, y, 12, 5, '#4f9a3a', .4); PM.el(g, x + 14, y + 8, 12, 5, '#4f9a3a', -.4); } };
+        pest(445, 562, winter ? 470 : 380); pest(492, 572, winter ? 500 : 420);
+        const tausend = (x, y0, y1) => { PM.li(g, [[x, y0], [x - 6, y1]], '#3a7a4a', 5); for(let y = y1 + 8; y < y0 - 8; y += 26){ PM.li(g, [[x - 26, y - 8], [x, y + 4], [x + 26, y - 8]], '#5aa86a', 4); PM.li(g, [[x - 18, y + 6], [x, y + 12], [x + 18, y + 6]], '#5aa86a', 4); } };
+        tausend(640, 562, winter ? 470 : 360);
+        /* Seerosen: Stiele aus dem Schlamm, Blätter auf dem Wasser (im Winter nur der Wurzelstock) */
+        [[470, 588], [560, 588], [640, 576]].forEach(q => PM.el(g, q[0], q[1], 22, 10, '#7a5a2a'));
+        if(!winter){ [[470, 470], [560, 560], [640, 640]].forEach(q => PM.li(g, [[q[0], 584], [q[0] + 14, 420], [q[1], WS + 4]], '#5a8a34', 5));
+          [[470, 50], [560, 46], [640, 54], [340, 38]].forEach(q => { PM.el(g, q[0], WS + 1, q[1], 10, herbst ? '#7a9a3a' : '#3f8a34'); PM.el(g, q[0], WS - 3, q[1] - 6, 6, herbst ? '#9ab84a' : '#5aa848'); }); }
+        /* Uferzonen: Schilf und Rohrkolben in der flachen Zone, Sumpfdotterblumen am Rand */
+        schilf(g, 250, 316, 6, 270); rohrkolben(g, 345, 340, 2, 200);
+        rohrkolben(g, 750, 322, 2, 220); schilf(g, 800, 304, 5, 250);
+        [[120, OB], [165, OB + 8], [900, OB + 8], [950, OB]].forEach((q, i) => { if(winter){ PM.el(g, q[0], q[1] - 2, 22, 8, schnee); return; }
+          PM.el(g, q[0] - 12, q[1] - 10, 16, 12, '#4f9a3a'); PM.el(g, q[0] + 12, q[1] - 12, 16, 12, '#5aa848'); if(bluehen) [[-10, -30], [10, -34], [0, -22]].forEach(d => { PM.kr(g, q[0] + d[0], q[1] + d[1], 10, '#ffd23c'); PM.kr(g, q[0] + d[0], q[1] + d[1], 4, '#f0a020'); }); void i; });
+        /* Froschlaich (Frühling, Sommer) */
+        if(bluehen) [[268, 250], [290, 246], [312, 252], [280, 268], [302, 270], [258, 266], [324, 268], [292, 286]].forEach(q => { PM.kr(g, q[0], q[1], 11, '#e4f0f4'); PM.kr(g, q[0], q[1], 4, '#2a2a2a'); });
+        /* Wasserschnecke an der Wasserpest */
+        { const x = 446, y = winter ? 520 : 440; PM.el(g, x + 10, y + 18, 20, 7, '#8a7a5a'); PM.po(g, [[x - 14, y + 16], [x + 6, y - 30], [x + 18, y + 14]], '#a8723a'); PM.bo(g, x + 2, y + 4, 9, PI * .2, PI * 1.6, '#7a4a20', 4); PM.bo(g, x + 4, y - 12, 5, PI * .2, PI * 1.6, '#7a4a20', 3); PM.kr(g, x + 26, y + 16, 3, '#2a2a2a'); }
+        /* Wasserkäfer (Gelbrandkäfer) */
+        { const x = winter ? 590 : 560, y = winter ? 548 : 390; [-1, 1].forEach(sg => { PM.li(g, [[x - 6, y + sg * 10], [x - 34, y + sg * 26]], '#2a2a20', 5); PM.li(g, [[x + 6, y + sg * 12], [x + 4, y + sg * 28]], '#2a2a20', 4); });
+          PM.el(g, x, y, 30, 18, '#e8c840'); PM.el(g, x, y, 26, 14, '#2a3a2a'); PM.li(g, [[x - 20, y], [x + 22, y]], '#1a241a', 3); PM.el(g, x + 30, y, 10, 9, '#2a3a2a'); PM.kr(g, x + 34, y - 4, 2.5, '#ffffff'); }
+        /* Libellenlarve am Rohrkolben-Halm */
+        { const x = 772, y = 268; PM.li(g, [[x - 10, y - 30], [x - 10, y + 50]], halmD, 6); PM.el(g, x, y + 10, 11, 32, '#7a6a3a'); for(let i = 0; i < 4; i++) PM.li(g, [[x - 9, y + i * 12], [x + 9, y + i * 12]], '#5a4a28', 3);
+          PM.el(g, x, y - 26, 12, 10, '#8a7a4a'); PM.kr(g, x - 7, y - 30, 4, '#2a2a2a'); PM.kr(g, x + 7, y - 30, 4, '#2a2a2a'); [-1, 1].forEach(sg => [0, 14, 28].forEach(d => PM.li(g, [[x + sg * 8, y - 8 + d], [x + sg * 22, y - 2 + d + 6]], '#5a4a28', 3))); }
+        /* zweiter, kleiner Fisch unten und Luftblasen */
+        { const x = winter ? 560 : 690, y = winter ? 540 : 520; PM.po(g, [[x - 34, y], [x - 50, y - 14], [x - 50, y + 14]], '#6a8a7a'); PM.el(g, x, y, 34, 14, '#8aaa9a'); PM.kr(g, x + 22, y - 3, 3.5, '#1a1a1a'); }
+        if(!winter) [[600, 330], [606, 300], [612, 272], [400, 400], [404, 372]].forEach((q, i) => { g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 5 + i % 2 * 3, 0, PI * 2); g.stroke(); });
+      }, { rand: 6 });
+      haupt.position.set(0, SH, 0); schau.add(haupt);
+      /* Erle links, Weide rechts auf dem Ufer */
+      const laub = j.laub;
+      const erle = popKarte(2.1, 300, 420, (g, W, H) => { PM.rr(g, W / 2 - 14, H * .45, 28, H * .55 - 4, 8, '#5a4a40'); PM.li(g, [[W / 2, H * .55], [W / 2 - 50, H * .38]], '#5a4a40', 10); PM.li(g, [[W / 2, H * .6], [W / 2 + 50, H * .42]], '#5a4a40', 10);
+        if(!laub){ PM.li(g, [[W / 2, H * .45], [W / 2 - 60, H * .14]], '#5a4a40', 8); PM.li(g, [[W / 2, H * .45], [W / 2 + 56, H * .1]], '#5a4a40', 8); PM.li(g, [[W / 2, H * .45], [W / 2, H * .04]], '#5a4a40', 8); [[W / 2 - 54, H * .16], [W / 2 + 50, H * .12]].forEach(p => PM.el(g, p[0], p[1], 20, 7, schnee)); return; }
+        for(let n = 0; n < 22; n++){ const w = n / 22 * PI * 2, r = (n % 3) * W * .1; PM.kr(g, W / 2 + Math.cos(w) * r, H * .3 + Math.sin(w) * r * 1.1, W * .15, n % 2 ? popDunkler(laub[0], .15) : laub[n % laub.length]); }
+        [[W * .3, H * .2], [W * .62, H * .16], [W * .72, H * .36], [W * .4, H * .42]].forEach(p => { PM.el(g, p[0], p[1], 7, 11, '#6b4224'); PM.el(g, p[0] + 10, p[1] + 4, 7, 11, '#7a4e2c'); }); }, { rand: 4 });
+      erle.position.set(LX(70), LY(OB + 4), .01); schau.add(erle);
+      const weide = popKarte(2.2, 340, 420, (g, W, H) => { PM.po(g, [[W / 2 - 18, H - 4], [W / 2 - 12, H * .45], [W / 2 + 12, H * .45], [W / 2 + 20, H - 4]], '#7a6a5a'); PM.li(g, [[W / 2, H * .5], [W / 2 - 70, H * .2]], '#7a6a5a', 11); PM.li(g, [[W / 2, H * .5], [W / 2 + 70, H * .18]], '#7a6a5a', 11);
+        if(!laub){ for(let n = 0; n < 12; n++){ const x0 = W * (.15 + .7 * n / 11); PM.li(g, [[x0, H * .16], [x0 + (x0 < W / 2 ? -10 : 10), H * .5]], '#8a7a5a', 4); } PM.el(g, W / 2, H * .17, 80, 10, schnee); return; }
+        const f = herbst ? laub : ['#9ab87a', '#b4cc94', '#86a868'];
+        for(let n = 0; n < 9; n++) PM.kr(g, W * (.2 + .6 * n / 8), H * (.16 + Math.abs(n - 4) * .02), W * .13, f[n % f.length]);
+        for(let n = 0; n < 14; n++){ const x0 = W * (.1 + .8 * n / 13); PM.li(g, [[x0, H * .2], [x0 + (x0 < W / 2 ? -10 : 10), H * (.48 + (n % 3) * .06)]], f[(n + 1) % f.length], 9); } }, { rand: 4 });
+      weide.position.set(LX(965), LY(OB + 4), .01); schau.add(weide);
+      /* ---------- Antipp-Dinge im Schaubild ---------- */
+      /* Fisch: schwimmt hin und her (im Winter ruht er unten und bewegt sich nur langsam) */
+      const fisch = popKarte(.6, 220, 120, (g, W, H) => { PM.po(g, [[48, 60], [8, 22], [8, 98]], '#d76a1a'); PM.el(g, 124, 60, 84, 40, '#f08a2a'); PM.po(g, [[104, 24], [150, 4], [160, 30]], '#d76a1a'); PM.el(g, 120, 76, 40, 12, '#f6b060');
+        for(let i = 0; i < 4; i++) PM.bo(g, 96 + i * 20, 52, 10, -PI * .5, PI * .5, 'rgba(255,214,140,.9)', 3); PM.kr(g, 176, 50, 9, '#ffffff'); PM.kr(g, 178, 50, 5, '#1a1a1a'); PM.bo(g, 200, 66, 8, PI * .6, PI * 1.2, '#8a3a10', 3); }, { mitte: true, rand: 3 });
+      const fx0 = winter ? LX(500) : LX(468), fy0 = winter ? LY(522) : LY(440); fisch.position.set(fx0, fy0, .05); schau.add(fisch);
+      z.antippen.push({ o: fisch, fokus: blick, tu: (zz, w) => { const weit = winter ? .5 : 1.1;
+        popTween(zz, winter ? 2600 : 3600, p => { const q = (1 - Math.cos(p * PI * 2)) / 2; fisch.position.x = fx0 + weit * q; fisch.position.y = fy0 + Math.sin(p * PI * 6) * (winter ? .02 : .08); fisch.scale.x = p < .5 ? 1 : -1; fisch.rotation.z = Math.sin(p * PI * 10) * .05; },
+          () => { fisch.position.set(fx0, fy0, .05); fisch.scale.x = 1; fisch.rotation.z = 0; }, w); } });
+      /* Frosch: sitzt auf dem Seerosenblatt und springt auf ein anderes Blatt und zurück; im Winter ruht er im Schlamm */
+      const frosch = popKarte(.55, 200, 160, (g, W, H) => { const G = winter ? '#6a9a58' : '#5cb848', D = popDunkler(G, .25);
+        PM.el(g, 60, 130, 40, 24, D, -.2); PM.el(g, 50, 152, 26, 8, D); PM.el(g, 100, 112, 62, 38, G, -.15); PM.el(g, 116, 128, 36, 20, '#d2ec9a', -.1);
+        PM.li(g, [[140, 126], [150, 150]], G, 12); PM.el(g, 156, 152, 14, 6, G); PM.kr(g, 124, 66, 20, G); PM.kr(g, 158, 72, 18, G);
+        if(winter){ PM.bo(g, 124, 66, 10, .15 * PI, .85 * PI, '#1a1a1a', 4); PM.bo(g, 158, 72, 9, .15 * PI, .85 * PI, '#1a1a1a', 4); }
+        else { PM.kr(g, 124, 64, 12, '#ffffff'); PM.kr(g, 158, 70, 11, '#ffffff'); PM.kr(g, 127, 66, 6, '#1a1a1a'); PM.kr(g, 161, 72, 6, '#1a1a1a'); PM.bo(g, 146, 90, 26, PI * .15, PI * .75, '#2a5a22', 4); }
+        for(let i = 0; i < 3; i++) PM.kr(g, 76 + i * 22, 98 - (i % 2) * 8, 5, D); }, { rand: 3 });
+      const frA = winter ? [LX(420), LY(592)] : [LX(640), LY(WS + 2)], frB = [LX(470), LY(WS + 2)];
+      frosch.position.set(frA[0], frA[1], .06); schau.add(frosch);
+      const blase = (zz, w, x, y) => { for(let i = 0; i < 5; i++){ const b = popKarte(.09, 40, 40, g => { g.strokeStyle = '#ffffff'; g.lineWidth = 5; g.beginPath(); g.arc(20, 20, 14, 0, PI * 2); g.stroke(); }, { mitte: true, ohneSchatten: true, rand: 0 });
+          b.visible = false; schau.add(b); popTween(zz, 1600, p => { b.visible = true; b.position.set(x + Math.sin(p * 9 + i) * .06, y + p * (winter ? 1.9 : 1.2), .08); }, () => schau.remove(b), (w || 0) + i * 260); } };
+      z.antippen.push({ o: frosch, fokus: blick, tu: (zz, w) => {
+        if(winter){ popTween(zz, 1400, p => { frosch.rotation.z = Math.sin(p * PI * 6) * .06 * (1 - p); }, () => { frosch.rotation.z = 0; }, w); blase(zz, w, frA[0] + .1, frA[1] + .3); return; }
+        popTween(zz, 2400, p => { const hin = p < .5, r = hin ? p / .5 : (p - .5) / .5, a = hin ? frA : frB, b = hin ? frB : frA, e = r * r * (3 - 2 * r);
+          frosch.position.x = a[0] + (b[0] - a[0]) * e; frosch.position.y = a[1] + Math.sin(r * PI) * .7; frosch.scale.x = hin ? -1 : 1; frosch.rotation.z = Math.sin(r * PI) * .15 * (hin ? 1 : -1); },
+          () => { frosch.position.set(frA[0], frA[1], .06); frosch.scale.x = 1; frosch.rotation.z = 0; }, w); } });
+      /* Seerose: Knospe auf dem Blatt, beim Antippen öffnet sich die Blüte und schließt sich wieder */
+      const knospe = popKarte(.38, 100, 140, (g, W, H) => { PM.el(g, W / 2, H - 14, 40, 10, '#3f8a34'); g.fillStyle = '#f49ac0'; g.beginPath(); g.moveTo(W / 2, 10); g.quadraticCurveTo(W - 14, H * .55, W / 2 + 6, H - 18); g.lineTo(W / 2 - 6, H - 18); g.quadraticCurveTo(14, H * .55, W / 2, 10); g.fill();
+        PM.li(g, [[W / 2, 24], [W / 2, H - 22]], '#e07aa4', 4); PM.po(g, [[W / 2 - 20, H - 18], [W / 2 - 6, H - 50], [W / 2, H - 18]], '#5aa848'); PM.po(g, [[W / 2 + 20, H - 18], [W / 2 + 6, H - 50], [W / 2, H - 18]], '#5aa848'); }, { rand: 3 });
+      const bluete = popKarte(.46, 220, 130, (g, W, H) => { const m = W / 2, u = H - 14;
+        [[-1.3, '#f6b0cc'], [-.75, '#f49ac0'], [-.25, '#ffc4da'], [.25, '#ffc4da'], [.75, '#f49ac0'], [1.3, '#f6b0cc']].forEach(b => { g.save(); g.translate(m, u); g.rotate(b[0]); PM.el(g, 0, -48, 16, 46, b[1]); g.restore(); });
+        [[-.5, '#ffffff'], [0, '#ffe0ec'], [.5, '#ffffff']].forEach(b => { g.save(); g.translate(m, u); g.rotate(b[0]); PM.el(g, 0, -40, 13, 36, b[1]); g.restore(); }); PM.el(g, m, u - 18, 22, 12, '#ffd23c'); PM.el(g, m, u - 4, 80, 10, '#3f8a34'); }, { rand: 3 });
+      knospe.position.set(LX(560), LY(WS + 4), .05); bluete.position.set(LX(560), LY(WS + 4), .055); bluete.scale.setScalar(.01); bluete.visible = false;
+      if(!winter){ schau.add(knospe); schau.add(bluete);
+        z.antippen.push({ o: knospe, fokus: blick, tu: (zz, w) => { popTween(zz, 4200, p => { const auf = p < .2 ? p / .2 : p < .8 ? 1 : 1 - (p - .8) / .2, e = auf * auf * (3 - 2 * auf);
+            knospe.scale.set(1, Math.max(.01, 1 - e), 1); bluete.visible = e > .02; bluete.scale.setScalar(Math.max(.01, e)); bluete.rotation.z = Math.sin(p * PI * 4) * .04 * e; },
+          () => { knospe.scale.set(1, 1, 1); bluete.scale.setScalar(.01); bluete.visible = false; bluete.rotation.z = 0; }, w); } }); }
+      /* Libelle: fliegt eine Runde über dem Wasser */
+      const libelle = popKarte(.7, 260, 150, (g, W, H) => { PM.el(g, 112, 52, 56, 14, '#cfe8f4', -.35); PM.el(g, 112, 98, 56, 14, '#cfe8f4', .35); PM.el(g, 150, 50, 52, 13, '#e4f4fb', -.6); PM.el(g, 150, 100, 52, 13, '#e4f4fb', .6);
+        PM.li(g, [[20, 75], [140, 75]], '#2a7ad0', 12); [40, 62, 84, 106].forEach(x => PM.li(g, [[x, 69], [x, 81]], '#1a5aa0', 4)); PM.el(g, 160, 75, 26, 16, '#3ab0a0'); PM.kr(g, 196, 72, 18, '#2a7ad0');
+        PM.kr(g, 202, 64, 9, '#ffffff'); PM.kr(g, 204, 64, 5, '#1a1a1a'); PM.bo(g, 198, 78, 8, PI * .15, PI * .85, '#ffffff', 3); }, { mitte: true, ohneSchatten: true, rand: 3 });
+      const lx0 = LX(700), ly0 = LY(110); libelle.position.set(lx0, ly0, .1);
+      if(!winter){ schau.add(libelle);
+        z.antippen.push({ o: libelle, fokus: blick, tu: (zz, w) => { popTween(zz, 3200, p => { const a = p * PI * 2; libelle.position.set(lx0 - 1.7 * Math.sin(a), ly0 + .35 * Math.sin(a * 2), .1 + 1.0 * (1 - Math.cos(a)));
+            libelle.scale.set(Math.cos(a) >= 0 ? -1 : 1, 1 + Math.sin(p * PI * 60) * .12, 1); }, () => { libelle.position.set(lx0, ly0, .1); libelle.scale.set(1, 1, 1); }, w); } }); }
+      /* Kaulquappen: kleine Gruppe in der flachen Zone, wuseln herum */
+      const kaul = new T.Group(); kaul.position.set(0, 0, .05);
+      const kqLage = [[440, 286, 1], [486, 306, -1], [432, 332, 1], [500, 346, 1], [462, 368, -1]];
+      const kqs = kqLage.map((q, i) => { const k = popKarte(.3, 120, 60, g => { PM.li(g, [[48, 30], [30, 24], [16, 34], [4, 28]], '#5a4a40', 7); PM.el(g, 72, 30, 26, 20, '#3a3430'); PM.kr(g, 84, 24, 6, '#ffffff'); PM.kr(g, 86, 24, 3, '#1a1a1a'); }, { mitte: true, ohneSchatten: true, rand: 3 });
+        k.position.set(LX(q[0]), LY(q[1]), i * .004); k.scale.x = q[2]; k.userData.ort = [k.position.x, k.position.y]; kaul.add(k); return k; });
+      if(bluehen){ schau.add(kaul);
+        z.antippen.push({ o: kaul, fokus: blick, tu: (zz, w) => { popTween(zz, 3000, p => { const q = Math.sin(p * PI); kqs.forEach((k, i) => { const d = kqLage[i][2];
+            k.position.x = k.userData.ort[0] + d * Math.sin(p * PI * 4 + i) * .3 * q; k.position.y = k.userData.ort[1] + Math.cos(p * PI * 4 + i * 2) * .12 * q; k.rotation.z = Math.sin(p * PI * 30 + i) * .3 * q; }); },
+          () => kqs.forEach(k => { k.position.x = k.userData.ort[0]; k.position.y = k.userData.ort[1]; k.rotation.z = 0; }), w); } }); }
+      /* ---------- Echter Teich davor ---------- */
+      z.see = { x: .8, z: -1.8, rx: 1.55, rz: .8 }; z.wasserY = .02;
+      { const S = z.see, bw = S.rx * 2 + .8, bh = S.rz * 2 + .7;
+        const teich = popKarte(bh, 1024, Math.round(1024 * bh / bw), (g, W, H) => { PM.el(g, W / 2, H / 2, W / 2 - 10, H / 2 - 10, winter ? '#eef2f6' : '#8a7a52');
+          PM.el(g, W / 2, H / 2, W / 2 - 40, H / 2 - 36, winter ? '#cfe2ee' : '#3a8fcc'); PM.el(g, W / 2 + 20, H / 2 - 8, W / 2 - 140, H / 2 - 90, winter ? '#e2eef6' : '#4aa2dc');
+          if(winter){ PM.li(g, [[220, H * .4], [380, H * .52], [520, H * .44]], '#ffffff', 6); PM.li(g, [[560, H * .6], [700, H * .5], [800, H * .58]], '#ffffff', 6); PM.el(g, 300, H * .66, 90, 20, 'rgba(255,255,255,.6)'); }
+          else for(let i = 0; i < 10; i++){ const x = 200 + (i * 173) % (W - 400), y = 90 + (i * 97) % (H - 180); PM.li(g, [[x, y], [x + 20, y - 8], [x + 40, y], [x + 60, y - 8]], 'rgba(255,255,255,.7)', 5); } }, { liegend: true });
+        teich.position.set(S.x, .012, S.z); s.add(teich); z.seeKarte = teich; }
+      /* Seerosenblätter auf dem Teich */
+      if(!winter) [[2.0, -1.45, 1], [-.3, -2.25, 0], [1.2, -2.5, 1]].forEach(p => { const k = popKarte(.45, 200, 120, (g, W, H) => { PM.el(g, W / 2, H / 2, W / 2 - 14, H / 2 - 14, herbst ? '#7a9a3a' : '#4f9a3a'); PM.po(g, [[W / 2, H / 2], [W - 14, H / 2 - 10], [W - 14, H / 2 + 10]], '#3a8fcc'); if(p[2] && bluehen){ PM.kr(g, W / 2 - 22, H / 2 - 6, 15, '#ffb0d0'); PM.kr(g, W / 2 - 22, H / 2 - 6, 6, '#ffd23c'); } }, { liegend: true }); k.position.set(p[0], .03, p[1]); s.add(k); });
+      /* Holzsteg in den Teich */
+      const steg = popKarte(1.6, 300, 690, (g, W, H) => { for(let i = 0; i < 7; i++){ PM.rr(g, 14, 12 + i * 96, W - 28, 88, 10, i % 2 ? '#b98552' : '#c9965f'); PM.li(g, [[40, 56 + i * 96], [W - 40, 56 + i * 96]], 'rgba(90,60,30,.3)', 3); } if(winter) for(let i = 0; i < 7; i++) PM.rr(g, 30, 18 + i * 96, W - 60, 40, 14, schnee); }, { liegend: true });
+      steg.position.set(.25, .09, -1.3); s.add(steg);
+      [[-.06, -.55], [.56, -.55], [-.06, -2.05], [.56, -2.05]].forEach(p => stell(popKarte(.3, 60, 110, g => PM.rr(g, 10, 10, 40, 90, 10, '#8a5c34')), p[0], p[1]));
+      /* Schilf und Rohrkolben am Teich */
+      const schilfKarte = (h, n) => popKarte(h, 300, 320, (g, W, H) => { schilf(g, 24, H - 6, n, H * .85); rohrkolben(g, W - 90, H - 6, 3, H * .7); });
+      stell(schilfKarte(1.25, 9), -1.75, -2.3, .15); stell(schilfKarte(1.1, 8), 2.75, -2.45, -.2); stell(schilfKarte(.85, 6), -.95, -2.75, .1);
+      /* Steine am Ufer */
+      stell(popStein(.4), 2.45, -1.15); stell(popStein(.32), -.75, -1.05); stell(popStein(.28), 1.9, -2.75);
+      /* Infotafel nur mit Bildern: Entwicklung vom Frosch, Libelle, Fisch, Seerose */
+      const tafel = stell(popKarte(1.45, 340, 330, (g, W, H) => { PM.rr(g, 40, 150, 18, H - 150, 6, '#6e4526'); PM.rr(g, W - 58, 150, 18, H - 150, 6, '#6e4526');
+        PM.rr(g, 8, 8, W - 16, 196, 16, '#7a4e2c'); PM.rr(g, 20, 20, W - 40, 172, 10, '#fbf4e2'); if(winter) PM.rr(g, 6, 0, W - 12, 16, 8, schnee);
+        const cx = 110, cy = 104, r = 56; g.strokeStyle = '#7a9a5a'; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, r, 0, PI * 2); g.stroke();
+        [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach((d, i) => { const x = cx + d[0] * r, y = cy + d[1] * r; PM.kr(g, x, y, 22, '#fbf4e2');
+          if(i === 0){ [[-8, -4], [6, -6], [0, 6], [10, 6], [-10, 8]].forEach(q => { PM.kr(g, x + q[0], y + q[1], 6, '#d4e6ec'); PM.kr(g, x + q[0], y + q[1], 2.5, '#1a1a1a'); }); }
+          if(i === 1){ PM.el(g, x + 4, y, 10, 8, '#3a3430'); PM.li(g, [[x - 4, y], [x - 18, y - 4]], '#5a4a40', 5); }
+          if(i === 2){ PM.el(g, x + 2, y, 12, 8, '#6ab848'); PM.li(g, [[x - 8, y], [x - 20, y - 2]], '#6ab848', 4); PM.li(g, [[x - 4, y + 6], [x - 10, y + 14]], '#6ab848', 4); }
+          if(i === 3){ PM.el(g, x, y + 4, 16, 10, '#5cb848'); PM.kr(g, x - 6, y - 6, 6, '#5cb848'); PM.kr(g, x + 6, y - 6, 6, '#5cb848'); PM.kr(g, x - 6, y - 7, 3, '#1a1a1a'); PM.kr(g, x + 6, y - 7, 3, '#1a1a1a'); } });
+        PM.po(g, [[cx + 40, cy - 46], [cx + 50, cy - 40], [cx + 38, cy - 34]], '#7a9a5a'); PM.po(g, [[cx - 40, cy + 46], [cx - 50, cy + 40], [cx - 38, cy + 34]], '#7a9a5a');
+        PM.li(g, [[214, 60], [276, 60]], '#2a7ad0', 7); PM.el(g, 240, 50, 22, 6, '#bfe0f0', -.3); PM.el(g, 240, 70, 22, 6, '#bfe0f0', .3); PM.kr(g, 282, 60, 8, '#2a7ad0');
+        PM.po(g, [[214, 110], [202, 100], [202, 120]], '#d76a1a'); PM.el(g, 244, 110, 32, 14, '#f08a2a'); PM.kr(g, 264, 106, 3, '#1a1a1a');
+        PM.el(g, 246, 162, 40, 8, '#4f9a3a'); PM.kr(g, 240, 152, 10, '#f49ac0'); PM.kr(g, 252, 150, 8, '#ffc4da'); }, { rand: 4 }), -2.75, -.55, .3);
+      z.antippen.push({ o: tafel });
+      /* Bank mit Kescher und Becherlupe */
+      stell(popKarte(.92, 350, 230, (g, W, H) => { PM.rr(g, 10, 10, W - 20, 34, 10, '#a86e3c'); PM.rr(g, 10, 56, W - 20, 34, 10, '#9a6236'); PM.rr(g, 40, 10, 26, H - 10, 6, '#6e4222'); PM.rr(g, W - 66, 10, 26, H - 10, 6, '#6e4222'); if(winter) PM.rr(g, 10, 2, W - 20, 16, 8, schnee); }), 2.75, .15);
+      stell(popKarte(.45, 350, 110, (g, W, H) => { PM.rr(g, 0, 0, W, 34, 10, '#b07443'); PM.rr(g, 34, 30, 26, H - 30, 6, '#6e4222'); PM.rr(g, W - 60, 30, 26, H - 30, 6, '#6e4222'); if(winter) PM.rr(g, 0, 0, W, 12, 6, schnee); }), 2.75, .57);
+      const lupe = stell(popKarte(.2, 120, 130, (g, W, H) => { PM.rr(g, 14, 30, W - 28, H - 36, 10, 'rgba(190,230,246,1)'); PM.rr(g, 22, 60, W - 44, H - 72, 8, '#8fd0f0'); PM.rr(g, 8, 14, W - 16, 26, 8, '#e8433a'); PM.kr(g, W / 2, 27, 8, '#ffffff');
+        PM.li(g, [[40, 90], [56, 86], [70, 92]], '#3a3430', 5); PM.el(g, 74, 92, 8, 6, '#3a3430'); }, { rand: 3 }), 3.2, .61, -.1, .44);
+      z.antippen.push({ o: lupe });
+      stell(popKarte(1.05, 200, 420, (g, W, H) => { PM.li(g, [[W / 2 + 30, H - 8], [W / 2 - 10, 130]], '#8a5c34', 10); g.strokeStyle = '#3b6a3a'; g.lineWidth = 9; g.beginPath(); g.ellipse(W / 2 - 22, 72, 60, 64, -.2, 0, PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(80,110,80,.55)'; g.lineWidth = 3; for(let i = -48; i <= 48; i += 16){ g.beginPath(); g.moveTo(W / 2 - 22 + i, 14); g.lineTo(W / 2 - 22 + i, 132); g.stroke(); g.beginPath(); g.moveTo(W / 2 - 80, 72 + i); g.lineTo(W / 2 + 36, 72 + i); g.stroke(); } }, { rand: 4 }), 3.65, .62, -.15);
+      stell(popKarte(.32, 120, 130, (g, W, H) => { PM.po(g, [[14, 20], [W - 14, 20], [W - 26, H - 6], [26, H - 6]], '#2f8ae0'); PM.rr(g, 10, 14, W - 20, 14, 6, '#2470c0'); PM.bo(g, W / 2, 24, 40, PI, 2 * PI, '#5a5a64', 5); PM.el(g, W / 2, 26, 40, 6, '#8fd0f0'); }), .95, .45);
+      /* ---------- Waldrand, Büsche, Blumen ---------- */
+      popBaeume(z, cfg, [[-4.5, -4.3, 3.1, 'l'], [4.7, -4.2, 3.0, 'l'], [-5.9, -2.3, 2.7, 't'], [6.0, -2.1, 2.7, 't'], [-6.8, -6.2, 3.4, 't'], [6.8, -6.2, 3.3, 't'], [-2.6, -7.4, 3.4, 't'], [-.6, -7.8, 3.5, 'l'], [1.6, -7.6, 3.3, 't'], [3.4, -7.3, 3.4, 't'], [-4.9, 1.6, 2.3, 'l'], [5.1, 1.5, 2.2, 'l']], stell);
+      popDeko(z, cfg, stell, [[-3.7, -4.4, 'busch'], [3.8, -4.5, 'busch'], [-3.6, -2.4, 'busch'], [-3.4, 1.0, 'blume'], [-1.0, 1.1, 'blume'], [.9, 1.2, 'blume'], [3.6, 1.4, 'blume'], [-1.1, 3.0, 'blume'], [1.3, 3.2, 'blume'], [4.2, -.6, 'pilz'], [-3.9, 2.8, 'stein'], [3.9, 2.6, 'busch'], [-.3, -3.9, 'blume'], [.9, -4.0, 'blume']]);
     } };
 })();
 
@@ -24054,6 +25411,174 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
             PM.po(g, [[W * .2, H * .55], [W * .02, H * .45], [W * .1, H * .7]], '#4a6aa8'); PM.po(g, [[W * .35, H * .5], [W * .55, H * .05], [W * .6, H * .5]], '#4a6aa8'); }, { mitte: true, ohneSchatten: true, rand: 3 });
         vogel.visible = false; zz.szene.add(vogel); const a = gebuesch.position.clone().add(new T.Vector3(0, .5, .1));
         popTween(zz, 2000, p => { vogel.visible = true; vogel.position.set(a.x + p * 2.2, a.y + p * 2.6 + Math.sin(p * Math.PI * 6) * .1, a.z - p * 1.5); vogel.rotation.z = Math.sin(p * Math.PI * 12) * .2; vogel.scale.set(1, .7 + Math.abs(Math.sin(p * Math.PI * 10)) * .5, 1); }, () => zz.szene.remove(vogel), (w || 0) + 300); } });
+    } };
+})();
+
+/* Papier-Bühne: Wasserkreislauf (Sach-Schaubild auf einer Wiese am Ufer)
+   Hinten ein großer Aufsteller auf Holzbeinen, ohne Wörter: links das Meer mit Wellen und Segelboot, darüber die Sonne,
+   vom Meer steigen Dampf-Schlängel auf, oben drei Wolken, die nach rechts ziehen und dunkler werden, rechts ein Berg
+   mit Schnee, auf den Regen fällt (im Winter Schnee), ein Fluss läuft vom Berg am Dorf vorbei zurück ins Meer,
+   vier orange Kreislauf-Pfeile. Dahinter ein See am Ufer.
+   Vorn Wiese mit Kiesweg, Pfütze, Regenmesser, Wetterstation mit Thermometer und Windmesser, Bank mit Laterne,
+   Bach mit kleinem Steg und Schilf, Bäume, Büsche, Blumen und Steine.
+   Antippen: Wolken (regnen, im Winter schneien), Sonne (Dampf steigt auf), Fluss (Wellen laufen ins Meer),
+   Pfeile oder Schaubild (ein Tropfen läuft den ganzen Kreislauf, die Pfeile hüpfen nacheinander),
+   Pfütze (spritzt, Wellenringe). */
+(function(){
+  POP_BUEHNEN.wasserkreislauf = {
+    titel: 'Wasserkreislauf: großes Schaubild ohne Wörter mit Meer, Sonne, aufsteigendem Wasserdampf, Wolken, Regen über dem Berg, Fluss zurück ins Meer und Kreislauf-Pfeilen; davor eine Wiese am Ufer mit Pfütze, Regenmesser, Wetterstation mit Thermometer, Bank und Bach mit Steg (passt für Sachtexte über Wasserkreislauf, Verdunstung, Wolken, Regen, Schnee, Wetter, Flüsse und Wasser)',
+    plaetze: { 1: 'links vor dem Schaubild', 2: 'rechts vor dem Schaubild', 3: 'auf der Bank (Figuren sitzen)', 4: 'am Regenmesser', 5: 'an der Wetterstation', 6: 'an der Pfütze', 7: 'am Bach beim Steg', 8: 'vorn links', 9: 'vorn rechts', 10: 'Mitte vorn' },
+    bauen(z, cfg){ const T = POP.T, s = z.szene, j = jz(cfg), winter = !!j.schnee, nacht = cfg.zeit === 'nacht', schnee = '#f6f9fc', PI = Math.PI;
+      const stell = (k, x, zz, dreh, y) => { k.position.set(x, y || 0, zz); if(dreh) k.rotation.y = dreh; s.add(k); z.aufsteller.push(k); return k; };
+      const P = (n, x, zz, y) => { z.plaetze[n] = { x, z: zz, y: y || 0 }; };
+      P(1, -1.4, -3.1); P(2, 1.4, -3.1); P(3, -1.75, -1.4); P(4, 1.75, -1.35); P(5, 2.0, .55); P(6, .6, -.3); P(7, -2.15, .55); P(8, -1.35, 1.95); P(9, 1.7, 1.9); P(10, 0, 2.15);
+      popBoden(z, cfg); popHimmel(z, cfg); popHuegel(z, cfg); z.sonne.position.x = -7.4; /* echte Sonne neben das Schaubild */
+      const glanz = (k, st) => { const m = k.children[0].material; m.emissive = new T.Color(0xffffff); m.emissiveMap = m.map; m.emissiveIntensity = st; m.needsUpdate = true; return m; };
+      /* ---------- Das Schaubild: große Tafel auf Holzbeinen ---------- */
+      const TW = 1024, TH = 527, PH = 452, ZS = -5.2;
+      const land = winter ? '#eef3f8' : (cfg.jahreszeit === 'herbst' ? '#b4b45a' : '#86c050'), land2 = winter ? '#dfe8f0' : (cfg.jahreszeit === 'herbst' ? '#a09a4c' : '#6fae42');
+      const flussPx = [[735, 338], [700, 356], [640, 350], [585, 372], [520, 392], [460, 400], [415, 412], [372, 420]];
+      const tafel = popKarte(3.5, TW, TH, (g, W, H) => {
+        /* Beine und Rahmen */
+        PM.rr(g, 150, 380, 36, H - 380, 8, '#6e4222'); PM.rr(g, 838, 380, 36, H - 380, 8, '#6e4222'); PM.rr(g, 140, H - 14, 56, 14, 5, '#5a3418'); PM.rr(g, 828, H - 14, 56, 14, 5, '#5a3418');
+        PM.rr(g, 0, 0, W, PH, 24, '#a86e3c'); PM.rr(g, 10, 10, W - 20, PH - 20, 18, '#b97c46');
+        g.save(); g.beginPath(); g.rect(26, 26, W - 52, PH - 52); g.clip();
+        /* Himmel */
+        g.fillStyle = '#c4e8fa'; g.fillRect(0, 0, W, PH); PM.el(g, 140, 120, 220, 160, 'rgba(255,250,210,.45)');
+        /* Meer links mit Wellen */
+        g.fillStyle = winter ? '#5d9fd4' : '#3f8fd8'; g.fillRect(0, 320, 480, PH); g.fillStyle = winter ? '#7ab4e0' : '#5aa8ec'; g.fillRect(0, 320, 480, 16);
+        for(let i = 0; i < 9; i++){ const x = 50 + (i % 3) * 120 + (i > 2 ? 50 : 0), y = 352 + Math.floor(i / 3) * 26; PM.bo(g, x, y, 14, PI * 1.1, PI * 1.9, 'rgba(255,255,255,.8)', 5); PM.bo(g, x + 26, y, 14, PI * 1.1, PI * 1.9, 'rgba(255,255,255,.8)', 5); }
+        /* Segelboot */
+        PM.po(g, [[70, 318], [150, 318], [138, 334], [82, 334]], '#e8433a'); PM.rr(g, 108, 252, 6, 68, 3, '#6e4526'); PM.po(g, [[116, 256], [116, 312], [156, 312]], '#ffffff'); PM.po(g, [[104, 266], [104, 312], [74, 312]], '#ffe07a');
+        /* Land mit Küste */
+        g.fillStyle = land; g.beginPath(); g.moveTo(350, PH); g.quadraticCurveTo(370, 340, 470, 330); g.lineTo(W, 322); g.lineTo(W, PH); g.closePath(); g.fill();
+        g.fillStyle = winter ? '#e8ddc0' : '#e8c878'; g.beginPath(); g.moveTo(340, PH); g.quadraticCurveTo(360, 336, 470, 326); g.lineTo(470, 334); g.quadraticCurveTo(378, 344, 362, PH); g.closePath(); g.fill();
+        PM.el(g, 820, 420, 200, 30, land2); PM.el(g, 520, 440, 140, 20, land2);
+        /* Berg rechts mit Schnee */
+        const berg = [[600, 336], [690, 228], [790, 104], [862, 196], [918, 150], [W, 250], [W, 336]];
+        PM.po(g, berg, '#8a7a6c'); PM.po(g, [[790, 104], [862, 196], [918, 150], [W, 250], [W, 336], [800, 336]], '#74665a');
+        PM.po(g, winter ? [[790, 104], [726, 186], [752, 178], [774, 196], [800, 176], [826, 192], [862, 196]] : [[790, 104], [752, 152], [772, 146], [790, 162], [810, 144], [830, 150]], '#ffffff');
+        PM.po(g, winter ? [[918, 150], [878, 196], [902, 188], [922, 202], [946, 188], [970, 196]] : [[918, 150], [896, 176], [914, 172], [930, 182], [946, 170]], '#ffffff');
+        if(winter) PM.po(g, [[600, 336], [690, 228], [700, 250], [660, 300], [640, 336]], '#f2f6fa');
+        /* Bäume am Berghang und Dorf am Fluss */
+        [[880, 330], [918, 336], [955, 330], [990, 338], [660, 334], [690, 336]].forEach((b, i) => { PM.rr(g, b[0] - 3, b[1] - 8, 6, 10, 2, '#6e4526'); PM.po(g, [[b[0] - 14, b[1] - 6], [b[0] + 14, b[1] - 6], [b[0], b[1] - 40]], winter ? (i % 2 ? '#5a8a6a' : '#4a7a5a') : (i % 2 ? '#3f8a44' : '#2f7a3c')); if(winter) PM.po(g, [[b[0] - 6, b[1] - 26], [b[0] + 6, b[1] - 26], [b[0], b[1] - 40]], '#ffffff'); });
+        [[520, 356, '#f4e0b0'], [568, 350, '#f8ecd0'], [462, 372, '#f0c890']].forEach(h => { PM.rr(g, h[0] - 16, h[1] - 26, 32, 26, 3, h[2]); PM.po(g, [[h[0] - 21, h[1] - 24], [h[0] + 21, h[1] - 24], [h[0], h[1] - 44]], '#c8442e');
+          if(winter) PM.po(g, [[h[0] - 21, h[1] - 24], [h[0] - 12, h[1] - 32], [h[0] + 12, h[1] - 32], [h[0] + 21, h[1] - 24]], '#ffffff');
+          PM.rr(g, h[0] - 9, h[1] - 18, 8, 8, 2, nacht ? '#ffd86a' : '#7ab8e0'); PM.rr(g, h[0] + 3, h[1] - 14, 8, 14, 2, '#7a4a24'); });
+        /* Regen (im Winter Schnee) unter der dunklen Wolke */
+        for(let i = 0; i < 16; i++){ const x = 718 + (i % 6) * 26 + (i % 2) * 8, y = 140 + Math.floor(i / 6) * 34 + (i % 3) * 8;
+          if(winter){ PM.kr(g, x, y, 7, 'rgba(90,130,180,.5)'); PM.kr(g, x, y, 5, '#ffffff'); } else PM.li(g, [[x, y], [x - 5, y + 16]], '#3f7fd0', 5); }
+        g.restore(); }, { rand: 6 });
+      const schau = new T.Group(); schau.position.set(0, 0, ZS); s.add(schau); z.aufsteller.push(schau); schau.add(tafel);
+      const tafelStoff = glanz(tafel, nacht ? .3 : 0); void tafelStoff;
+      /* Blickpunkte für die Kamera beim Antippen: ganzes Schaubild und Fluss */
+      const blick = new T.Object3D(); blick.position.set(0, -.42, ZS); blick.userData.h = 4.4; s.add(blick);
+      const an = (k, px, py, dz) => { const p = tafel.userData.punkt(px, py); k.position.set(p.x, p.y, dz); tafel.add(k); if(nacht) glanz(k, .3); return k; };
+      /* Fluss als eigene Karte (zum Antippen) */
+      const FX = 360, FY = 300, FW = 390, FH = 140;
+      const fluss = an(popKarte(FH * 3.5 / TH, FW, FH, (g) => { const pts = flussPx.map(q => [q[0] - FX, q[1] - FY]);
+        PM.li(g, pts, winter ? '#8cc0e6' : '#3f8fd8', 24); PM.li(g, pts, winter ? '#b4d8f0' : '#5aa8ec', 12); PM.li(g, pts.slice(1, 6), 'rgba(255,255,255,.55)', 3); }, { rand: 3, ohneSchatten: true }), FX + FW / 2, FY + FH, .02);
+      const flussPunkt = (q) => fluss.userData.punkt(q[0] - FX, q[1] - FY).add(fluss.position);
+      /* Sonne */
+      const sonne = an(popKarte(1.0, 220, 220, (g, W, H) => { for(let i = 0; i < 12; i++){ const w = i / 12 * PI * 2; PM.po(g, [[W / 2 + Math.cos(w - .14) * 62, H / 2 + Math.sin(w - .14) * 62], [W / 2 + Math.cos(w) * 104, H / 2 + Math.sin(w) * 104], [W / 2 + Math.cos(w + .14) * 62, H / 2 + Math.sin(w + .14) * 62]], i % 2 ? '#ffb53a' : '#ffd54a'); }
+        PM.kr(g, W / 2, H / 2, 66, '#ffd54a'); PM.kr(g, W / 2 - 16, H / 2 - 16, 28, 'rgba(255,255,255,.3)'); }, { mitte: true, ohneSchatten: true, rand: 4 }), 120, 100, .03);
+      /* Dampf-Schlängel über dem Meer */
+      const dampf = [[200, 312, .85], [278, 318, 1.0], [356, 314, .8]].map((d, i) => { const k = popKarte(d[2], 70, 190, (g, W, H) => { const pts = []; for(let y = H - 10; y > 14; y -= 8) pts.push([W / 2 + Math.sin(y / 22 + i) * 16, y]); PM.li(g, pts, '#7aa8c8', 18); PM.li(g, pts, '#ffffff', 11); }, { ohneSchatten: true, rand: 3 });
+        an(k, d[0], d[1], .03); popBasis(k); return k; });
+      /* Wolken: nach rechts dunkler */
+      const wolkeMalen = (f1, f2) => (g, W, H) => { PM.kr(g, 60, 72, 38, f1); PM.kr(g, 110, 52, 48, f1); PM.kr(g, 162, 70, 40, f1); PM.rr(g, 30, 70, 170, 40, 20, f1); PM.kr(g, 96, 44, 22, f2); PM.rr(g, 40, 96, 150, 14, 7, 'rgba(0,0,0,.08)'); };
+      const wolken = [[320, 96, '#ffffff', '#ffffff', .62], [548, 78, '#e2e7ee', '#f2f5f8', .68], [792, 92, '#98a2b4', '#b4bccb', .78]].map(w => { const k = an(popKarte(w[4], 230, 130, wolkeMalen(w[2], w[3]), { mitte: true, ohneSchatten: true, rand: 4 }), w[0], w[1], .04); popBasis(k); return k; });
+      /* Kreislauf-Pfeile: hoch, nach rechts, runter, nach links (zurück ins Meer) */
+      const pfeil = (px, py, dreh) => { const k = an(popKarte(.42, 150, 90, (g, W, H) => { PM.rr(g, 10, 32, 90, 26, 12, '#f08a2a'); PM.po(g, [[86, 10], [140, 45], [86, 80]], '#f08a2a'); PM.rr(g, 16, 38, 70, 8, 4, 'rgba(255,255,255,.35)'); }, { mitte: true, ohneSchatten: true, rand: 5 }), px, py, .06);
+        k.rotation.z = dreh; k.userData.dreh = dreh; return k; };
+      const pfeile = [pfeil(420, 232, PI / 2), pfeil(668, 160, 0), pfeil(968, 96, -PI / 2), pfeil(250, 410, PI)];
+      /* ---------- Antippen am Schaubild ---------- */
+      const linie = (pts, p) => { const l = []; let summe = 0; for(let i = 1; i < pts.length; i++){ const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); l.push(d); summe += d; }
+        let r = p * summe; for(let i = 0; i < l.length; i++){ if(r <= l[i] || i === l.length - 1){ const q = Math.min(1, r / l[i]); return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * q, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * q]; } r -= l[i]; } return pts[pts.length - 1]; };
+      const blickFluss = new T.Object3D(); { const q = tafel.userData.punkt(560, 380); blickFluss.position.set(q.x, q.y - 1.1, ZS); blickFluss.userData.h = 2.2; s.add(blickFluss); }
+      const tropfenKarte = (h, f) => popKarte(h, 40, 56, g => { PM.kr(g, 20, 38, 15, f); PM.po(g, [[20, 4], [34, 34], [6, 34]], f); PM.kr(g, 15, 35, 4, 'rgba(255,255,255,.7)'); }, { mitte: true, ohneSchatten: true, rand: 3 });
+      const flockeKarte = h => popKarte(h, 48, 48, g => { [0, 1, 2].forEach(i => { const w = i * PI / 3; PM.li(g, [[24 + Math.cos(w) * 18, 24 + Math.sin(w) * 18], [24 - Math.cos(w) * 18, 24 - Math.sin(w) * 18]], '#ffffff', 6); }); PM.kr(g, 24, 24, 5, '#dbe8f4'); }, { mitte: true, ohneSchatten: true, rand: 2 });
+      /* Wolken regnen (im Winter schneit es) */
+      const regnen = (zz, w) => { const b = wolken.map(k => popBasis(k)), st = wolken.map(k => k.children[0].material);
+        popTween(zz, 3800, p => { const e = Math.sin(Math.min(1, p * 1.3) * PI);
+          wolken.forEach((k, i) => { const x0 = tafel.userData.punkt([320, 548, 792][i], 0).x; k.position.x = x0 + e * .18 * (2 - i); k.scale.setScalar(1 + e * (i === 2 ? .18 : .06)); st[i].color.setScalar(1 - e * (i === 2 ? .3 : .12)); }); },
+          () => { wolken.forEach((k, i) => { k.position.x = tafel.userData.punkt([320, 548, 792][i], 0).x; k.scale.setScalar(1); st[i].color.setScalar(1); }); void b; }, w);
+        for(let i = 0; i < 18; i++){ const d = winter ? flockeKarte(.12) : tropfenKarte(.13, '#3f8fe0'); d.visible = false; tafel.add(d); if(nacht) glanz(d, .3);
+          const x0 = 716 + Math.random() * 160, y1 = 220 + Math.random() * 90, dauer = winter ? 1500 : 800;
+          popTween(zz, dauer, p => { d.visible = true; const q = tafel.userData.punkt(x0 - p * (winter ? 0 : 14) + (winter ? Math.sin(p * 9 + i) * 10 : 0), 130 + (y1 - 130) * p); d.position.set(q.x, q.y, .07); d.scale.setScalar(p > .85 ? (1 - p) / .15 + .001 : 1); }, () => tafel.remove(d), (w || 0) + 500 + (i % 9) * 260 + Math.floor(i / 9) * 130); } };
+      wolken.forEach(k => z.antippen.push({ o: k, tu: regnen, fokus: blick }));
+      /* Sonne: strahlt, Dampf steigt auf */
+      z.antippen.push({ o: sonne, fokus: blick, tu: (zz, w) => { const st = sonne.children[0].material, e0 = nacht ? .3 : 0;
+        if(!st.emissive || !st.emissiveMap) glanz(sonne, e0);
+        popTween(zz, 3200, p => { sonne.rotation.z = -p * PI; sonne.scale.setScalar(1 + Math.sin(p * PI) * .22); st.emissiveIntensity = e0 + Math.sin(p * PI) * .5; }, () => { sonne.rotation.z = 0; sonne.scale.setScalar(1); st.emissiveIntensity = e0; }, w);
+        dampf.forEach((k, i) => { const b = popBasis(k);
+          popTween(zz, 2800, p => { if(p < .75){ const q = p / .75; k.position.y = b.y + q * 1.1; k.scale.set(1 + Math.sin(q * PI * 4) * .15, 1 + q * .3, 1); if(q > .8){ const s2 = (1 - q) / .2 + .001; k.scale.set(s2, s2, 1); } }
+            else { const q = (p - .75) / .25; k.position.y = b.y; k.scale.set(q + .001, q + .001, 1); } }, () => { k.position.y = b.y; k.scale.set(1, 1, 1); }, (w || 0) + 300 + i * 260); });
+        for(let i = 0; i < 6; i++){ const r = popKarte(.2, 60, 50, g => { PM.kr(g, 22, 28, 18, '#ffffff'); PM.kr(g, 38, 22, 18, '#f2f7fb'); }, { mitte: true, ohneSchatten: true, rand: 0 }); r.visible = false; tafel.add(r);
+          const x0 = 180 + i * 34; popTween(zz, 1800, p => { r.visible = true; const q = tafel.userData.punkt(x0 + Math.sin(p * 6 + i) * 10, 320 - p * 200); r.position.set(q.x, q.y, .05); r.scale.setScalar(Math.sin(p * PI) + .001); }, () => tafel.remove(r), (w || 0) + 500 + i * 220); } } });
+      /* Fluss: Wellen laufen vom Berg ins Meer */
+      z.antippen.push({ o: fluss, fokus: blickFluss, tu: (zz, w) => {
+        for(let i = 0; i < 8; i++){ const k = popKarte(.09, 60, 26, g => { PM.bo(g, 18, 22, 12, PI * 1.1, PI * 1.9, '#ffffff', 6); PM.bo(g, 42, 22, 12, PI * 1.1, PI * 1.9, '#ffffff', 6); }, { mitte: true, ohneSchatten: true, rand: 0 }); k.visible = false; tafel.add(k);
+          popTween(zz, 2000, p => { k.visible = true; const q = flussPunkt(linie(flussPx, p)); k.position.set(q.x, q.y + .01, .035); k.scale.setScalar(Math.min(1, p * 6, (1 - p) * 6) + .001); }, () => tafel.remove(k), (w || 0) + i * 260); }
+        const b = fluss.scale.clone(); popTween(zz, 2600, p => { fluss.scale.y = b.y * (1 + Math.sin(p * PI * 6) * .05 * (1 - p)); }, () => fluss.scale.copy(b), w); } });
+      /* Pfeile und Schaubild: ein Tropfen läuft den ganzen Kreislauf */
+      const runde = [[340, 330], [420, 290], [420, 170], [520, 150], [668, 150], [870, 110], [968, 140], [940, 250], [850, 300], [735, 338], [640, 350], [520, 392], [372, 420], [250, 405], [200, 370], [340, 330]];
+      const kreis = (zz, w) => { const d = tropfenKarte(.48, '#2f7fd8'); d.visible = false; tafel.add(d); if(nacht) glanz(d, .4);
+        popTween(zz, 6000, p => { d.visible = true; const q = tafel.userData.punkt.apply(null, linie(runde, p)); d.position.set(q.x, q.y, .09); d.scale.setScalar(Math.min(1, p * 10, (1 - p) * 10) + .001); }, () => tafel.remove(d), w);
+        pfeile.forEach((k, i) => { const t0 = [.12, .3, .5, .8][i];
+          popTween(zz, 900, p => { k.scale.setScalar(1 + Math.sin(p * PI) * .45); k.rotation.z = k.userData.dreh + Math.sin(p * PI * 2) * .12; }, () => { k.scale.setScalar(1); k.rotation.z = k.userData.dreh; }, (w || 0) + t0 * 6000 - 250); }); };
+      pfeile.forEach(k => z.antippen.push({ o: k, tu: kreis, fokus: blick }));
+      z.antippen.push({ o: tafel, tu: kreis, fokus: blick });
+      /* ---------- See am Ufer hinter dem Schaubild ---------- */
+      { const see = popKarte(3.2, 1024, 160, (g, W, H) => { PM.rr(g, 0, 10, W, H - 20, 60, winter ? '#e8eef4' : '#efd9a0'); PM.rr(g, 14, 22, W - 28, H - 44, 50, winter ? '#a8d0ea' : '#3a95d4'); PM.rr(g, 60, 40, W - 160, H - 90, 30, winter ? '#c4e2f4' : '#4aa7e0');
+          for(let i = 0; i < 16; i++){ const x = 60 + Math.random() * (W - 140), y = 40 + Math.random() * (H - 80); PM.li(g, [[x, y], [x + 14, y - 6], [x + 28, y], [x + 42, y - 6]], 'rgba(255,255,255,.7)', 4); } }, { liegend: true, rand: 0 });
+        see.position.set(0, .01, -7.0); s.add(see); }
+      stell(popKarte(.9, 200, 180, (g, W, H) => { PM.po(g, [[20, 140], [W - 20, 140], [W - 46, 172], [46, 172]], '#2f6fb7'); PM.rr(g, 98, 20, 8, 122, 3, '#6e4526'); PM.po(g, [[110, 26], [110, 130], [176, 130]], '#ffffff'); PM.po(g, [[94, 40], [94, 130], [40, 130]], '#f4c430'); }), 4.2, -6.8);
+      /* ---------- Wiese davor ---------- */
+      popBaeume(z, cfg, [[-4.6, -4.7, 3.2, 'l'], [-5.9, -2.6, 2.7, 't'], [4.6, -4.8, 3.1, 'l'], [5.7, -2.6, 2.8, 't'], [-6.8, -6.0, 3.4, 't'], [6.9, -6.1, 3.3, 't'], [-5.7, 1.9, 2.2, 'l'], [5.3, 1.8, 2.3, 'l']], stell);
+      popDeko(z, cfg, stell, [[-3.4, -4.4, 'busch'], [3.6, -4.5, 'busch'], [4.3, -1.0, 'busch'], [-.9, 1.4, 'blume'], [1.0, 1.25, 'blume'], [3.4, 1.15, 'blume'], [-1.0, 3.0, 'blume'], [1.2, 3.2, 'blume'], [4.4, 2.6, 'pilz'], [-2.0, 3.0, 'stein'], [.7, -4.3, 'blume'], [-.7, -4.4, 'blume'], [3.6, 3.2, 'stein']]);
+      /* Kiesweg zum Schaubild */
+      { const weg = popKarte(6.6, 140, 760, (g, W, H) => { PM.rr(g, 8, 0, W - 16, H, 30, winter ? '#e6ebf0' : '#e0cfa8'); for(let i = 0; i < 140; i++) PM.el(g, 14 + Math.random() * (W - 28), Math.random() * H, 4 + Math.random() * 4, 3 + Math.random() * 3, (winter ? ['#d8dee6', '#ffffff', '#c8d0da'] : ['#c8b48a', '#f0e4c8', '#b8a47c'])[i % 3]); }, { liegend: true, rand: 0, flach: true });
+        weg.position.set(0, .008, -1.2); s.add(weg); }
+      /* Pfütze auf dem Weg (im Winter gefroren) */
+      const pfuetze = popKarte(.85, 300, 170, (g, W, H) => { g.fillStyle = winter ? '#bcdcf0' : '#4f8fc8'; g.beginPath(); g.moveTo(30, 90); g.quadraticCurveTo(40, 14, 150, 22); g.quadraticCurveTo(W - 10, 20, W - 24, 92); g.quadraticCurveTo(W - 50, H - 10, 150, H - 16); g.quadraticCurveTo(14, H - 14, 30, 90); g.closePath(); g.fill();
+        PM.el(g, 140, 70, 80, 26, winter ? '#e4f2fb' : '#7ab4e4'); PM.el(g, 110, 60, 30, 8, 'rgba(255,255,255,.7)'); if(winter){ PM.li(g, [[90, 100], [140, 80], [200, 110]], 'rgba(255,255,255,.9)', 4); PM.li(g, [[140, 80], [160, 50]], 'rgba(255,255,255,.9)', 4); } }, { liegend: true, rand: 4 });
+      pfuetze.position.set(-.3, .02, -.4); s.add(pfuetze);
+      z.antippen.push({ o: pfuetze, tu: (zz, w) => { const m = pfuetze.position.clone(); popWelle(zz, m, w);
+        for(let i = 0; i < 10; i++){ const d = winter ? flockeKarte(.12) : tropfenKarte(.12, '#5aa0e0'); d.visible = false; zz.szene.add(d); const wn = i / 10 * PI * 2, weit = .35 + (i % 3) * .12;
+          popTween(zz, 900, p => { d.visible = true; d.position.set(m.x + Math.cos(wn) * weit * p, .05 + Math.sin(p * PI) * (.35 + (i % 2) * .15), m.z + Math.sin(wn) * weit * p * .6 + .05); }, () => zz.szene.remove(d), (w || 0) + 60 + (i % 3) * 60); }
+        const b = pfuetze.scale.clone(); popTween(zz, 1200, p => { const e = 1 + Math.sin(p * PI * 5) * .06 * (1 - p); pfuetze.scale.set(b.x * e, b.y * e, 1); }, () => pfuetze.scale.copy(b), w); } });
+      /* Regenmesser auf einem Pfahl */
+      stell(popKarte(1.15, 120, 360, (g, W, H) => { PM.rr(g, W / 2 - 9, 150, 18, H - 150, 5, '#8a5a30'); PM.rr(g, W / 2 - 30, 196, 60, 14, 5, '#6e4222');
+        PM.po(g, [[18, 16], [W - 18, 16], [W - 36, 46], [36, 46]], '#d84a3a'); PM.rr(g, 34, 44, W - 68, 154, 10, '#e6f4fb'); PM.rr(g, 34, 120, W - 68, 78, 10, '#4f9ee8'); PM.rr(g, 40, 120, W - 80, 8, 4, '#8cc4f0');
+        for(let i = 0; i < 6; i++) PM.rr(g, 36, 60 + i * 22, i % 2 ? 12 : 22, 4, 2, '#3a4a5a'); PM.rr(g, W - 52, 54, 8, 120, 4, 'rgba(255,255,255,.7)'); if(winter) PM.el(g, W / 2, 16, 44, 10, schnee); }, { rand: 4 }), 2.35, -1.8);
+      /* Wetterstation: weißes Hüttchen mit Lamellen und Thermometer, Windmesser obendrauf */
+      stell(popKarte(2.1, 260, 560, (g, W, H) => { PM.rr(g, 50, 260, 14, H - 260, 5, '#8a5a30'); PM.rr(g, W - 64, 260, 14, H - 260, 5, '#8a5a30'); PM.rr(g, W / 2 - 6, 30, 12, 100, 4, '#7a7a84');
+        PM.li(g, [[W / 2 - 60, 34], [W / 2 + 60, 34]], '#5a5a64', 6); PM.li(g, [[W / 2, 4], [W / 2, 64]], '#5a5a64', 6); [[W / 2 - 64, 34], [W / 2 + 64, 34], [W / 2, 0], [W / 2, 64]].forEach((p, i) => { g.fillStyle = '#e8433a'; g.beginPath(); g.arc(p[0], p[1] + (i === 3 ? 6 : 0), 14, 0, PI); g.fill(); });
+        PM.po(g, [[20, 140], [W / 2, 104], [W - 20, 140]], '#d8d8de'); PM.rr(g, 30, 136, W - 60, 140, 8, '#ffffff');
+        for(let i = 0; i < 6; i++) PM.rr(g, 40, 150 + i * 20, W - 80, 8, 3, '#dcdde4'); PM.rr(g, 34, 270, W - 68, 12, 4, '#cfd0d8'); if(winter) PM.po(g, [[20, 140], [W / 2, 104], [W - 20, 140], [W / 2, 124]], schnee);
+        /* großes Thermometer am Pfosten */
+        PM.rr(g, W / 2 - 22, 300, 44, 190, 20, '#ffffff'); PM.rr(g, W / 2 - 8, 314, 16, 150, 8, '#f0f0f4'); const rot = winter ? 430 : (cfg.jahreszeit === 'sommer' ? 340 : 390); PM.rr(g, W / 2 - 8, rot, 16, 470 - rot, 8, '#e0392a'); PM.kr(g, W / 2, 470, 16, '#e0392a');
+        for(let i = 0; i < 7; i++) PM.rr(g, W / 2 + 10, 322 + i * 20, 8, 4, 2, '#3a4a5a'); }, { rand: 5 }), 2.75, -.15, -.35);
+      /* Bank mit Laterne */
+      stell(popKarte(.95, 420, 230, (g, W, H) => { PM.rr(g, 10, 10, W - 20, 34, 10, '#a86e3c'); PM.rr(g, 10, 56, W - 20, 34, 10, '#9a6236'); PM.rr(g, 40, 10, 26, H - 10, 6, '#6e4222'); PM.rr(g, W - 66, 10, 26, H - 10, 6, '#6e4222'); if(winter) PM.rr(g, 10, 2, W - 20, 16, 8, schnee); }), -1.75, -1.62);
+      stell(popKarte(.45, 420, 110, (g, W, H) => { PM.rr(g, 0, 0, W, 34, 10, '#b07443'); PM.rr(g, 34, 30, 26, H - 30, 6, '#6e4222'); PM.rr(g, W - 60, 30, 26, H - 30, 6, '#6e4222'); if(winter) PM.rr(g, 0, 0, W, 12, 6, schnee); }), -1.75, -1.18);
+      const lat = stell(popKarte(2.2, 120, 520, (g, W, H) => { PM.rr(g, W / 2 - 8, 120, 16, H - 120, 5, '#3a4a4a'); PM.rr(g, W / 2 - 24, H - 20, 48, 20, 6, '#2a3a3a'); PM.po(g, [[W / 2 - 40, 40], [W / 2 + 40, 40], [W / 2 + 30, 10], [W / 2 - 30, 10]], '#3a4a4a');
+        PM.rr(g, W / 2 - 32, 40, 64, 70, 8, nacht ? '#ffe07a' : '#e6eef0'); PM.rr(g, W / 2 - 34, 106, 68, 14, 5, '#3a4a4a'); if(winter) PM.el(g, W / 2, 10, 38, 8, schnee); }, { rand: 4 }), 3.0, -2.9);
+      if(nacht){ glanz(lat, .35); const l = new T.PointLight(popFarbe('#ffd680'), .9, 5); l.position.set(3.0, 2.0, -2.6); s.add(l); }
+      /* Bach mit Steg und Schilf links */
+      { const bach = popKarte(7.2, 300, 1000, (g, W, H) => { g.fillStyle = winter ? '#e8eef4' : '#c8b07a'; g.beginPath(); g.moveTo(W * .2, 0);
+          for(let y = 0; y <= H; y += 40) g.lineTo(W * .5 + Math.sin(y / 170) * W * .24 - 70, y); for(let y = H; y >= 0; y -= 40) g.lineTo(W * .5 + Math.sin(y / 170) * W * .24 + 70, y); g.closePath(); g.fill();
+          g.fillStyle = winter ? '#a8d0ea' : '#3a95d4'; g.beginPath(); for(let y = 0; y <= H; y += 40) g.lineTo(W * .5 + Math.sin(y / 170) * W * .24 - 52, y); for(let y = H; y >= 0; y -= 40) g.lineTo(W * .5 + Math.sin(y / 170) * W * .24 + 52, y); g.closePath(); g.fill();
+          for(let i = 0; i < 14; i++){ const y = 40 + i * 68, x = W * .5 + Math.sin(y / 170) * W * .24 - 14; PM.li(g, [[x, y], [x + 10, y - 6], [x + 20, y], [x + 30, y - 6]], 'rgba(255,255,255,.7)', 4); }
+          [[60, 220], [250, 520], [70, 760]].forEach(p => PM.el(g, p[0], p[1], 22, 14, '#9d9a92')); }, { liegend: true, rand: 0 });
+        bach.position.set(-3.2, .012, -.7); s.add(bach); }
+      { const steg = popKarte(.9, 520, 200, (g, W, H) => { for(let i = 0; i < 6; i++){ PM.rr(g, 10 + i * 84, 10, 78, H - 20, 8, i % 2 ? '#b98552' : '#c9965f'); PM.li(g, [[49 + i * 84, 30], [49 + i * 84, H - 30]], 'rgba(90,60,30,.3)', 3); } if(winter) for(let i = 0; i < 6; i++) PM.rr(g, 14 + i * 84, 14, 70, 40, 8, schnee); }, { liegend: true });
+        steg.position.set(-3.2, .07, .6); s.add(steg); }
+      [[-4.3, .27], [-4.3, .93], [-2.1, .27], [-2.1, .93]].forEach(p => stell(popKarte(.32, 60, 120, g => PM.rr(g, 10, 10, 40, 100, 10, '#8a5c34')), p[0], p[1]));
+      const schilf = h => popKarte(h, 260, 300, (g, W, H) => { for(let i = 0; i < 9; i++){ const x = 30 + i * 25, tt = 30 + (i % 3) * 30; PM.li(g, [[x, H - 8], [x + (i % 2 ? 6 : -6), tt]], winter ? '#a8a070' : '#5d8a3a', 7); PM.el(g, x + (i % 2 ? 6 : -6), tt + 20, 8, 22, '#6b4224'); } });
+      stell(schilf(1.1), -4.2, -2.5, .2); stell(schilf(.9), -2.95, 2.6, -.2);
+      stell(popStein(.5), -4.6, 2.8);
     } };
 })();
 
