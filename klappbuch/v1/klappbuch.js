@@ -7774,10 +7774,10 @@ function popPerson(z, t, artName){ const T = POP.T, A = Object.assign({}, POP_AR
   ['brille', 'bart'].forEach(k => { if(k in t) A[k] = !!t[k]; });
   A.haut = popFarbName(A.haut, POP_HAUT); A.haar = popFarbName(A.haar, POP_HAAR); A.farbe = popFarbName(A.farbe, POP_KLEID); A.hose = popFarbName(A.hose, POP_KLEID); A.schuh = popFarbName(A.schuh, POP_KLEID);
   if(t.kopftuch){ A.frisur = 'kopftuch'; A.tuch = popFarbName(t.kopftuch === true ? 'blau' : t.kopftuch, POP_KLEID); }
-  const HALT = { froh: 'jubeln', aengstlich: 'frieren', hueften: 'hueften', traurig: 'traurig', fahren: 'sitzen', reiten: 'sitzen', radfahren: 'sitzen', knien: 'hocken', zaubern: 'zeigen', tanzen: 'jubeln', fliegen: 'jubeln', helfen: 'zeigen', laufen: 'rennen', weglaufen: 'rennen', trinken: 'essen', haendehoch: 'jubeln', schlafen: 'liegen', weinen: 'traurig', malen: 'schreiben', rechnen: 'schreiben', huepfen: 'springen', tauchen: 'schwimmen', putzen: 'fegen', pflanzen: 'hocken', gitarre: 'musizieren', rollstuhl: 'sitzen' };
+  const HALT = { froh: 'jubeln', aengstlich: 'frieren', hueften: 'hueften', traurig: 'traurig', fahren: 'sitzen', reiten: 'sitzen', radfahren: 'sitzen', knien: 'hocken', zaubern: 'zeigen', tanzen: 'jubeln', fliegen: 'jubeln', helfen: 'zeigen', laufen: 'rennen', weglaufen: 'rennen', trinken: 'essen', haendehoch: 'jubeln', schlafen: 'liegen', weinen: 'traurig', malen: 'schreiben', rechnen: 'schreiben', huepfen: 'springen', tauchen: 'schwimmen', putzen: 'fegen', pflanzen: 'hocken', gitarre: 'musizieren', rollstuhl: 'sitzen', verletzt: 'humpeln', kruecke: 'humpeln' };
   const halt0 = A.immerHaltung || t.haltung || A.haltung || (t.haelt === 'angel' ? 'angeln' : 'stehen'); let haltung = HALT[halt0] || halt0;
   const rolli = !!t.rollstuhl || halt0 === 'rollstuhl'; if(haltung === 'stehen' && (t.haelt === 'besen' || t.haelt === 'gitarre')) haltung = t.haelt === 'besen' ? 'fegen' : 'musizieren';
-  if(rolli && ['stehen', 'liegen', 'rennen', 'springen', 'schwimmen', 'hocken', 'klettern'].indexOf(haltung) >= 0) haltung = 'sitzen';
+  if(rolli && ['stehen', 'liegen', 'rennen', 'springen', 'schwimmen', 'hocken', 'klettern', 'humpeln'].indexOf(haltung) >= 0) haltung = 'sitzen';
   const winter = t.kleidung === 'winter' && !A.keinWinter, sitzt = haltung === 'sitzen' || haltung === 'hocken' || haltung === 'schreiben' || rolli, kind = !!A.kind, rennt = haltung === 'rennen';
   const gesicht = t.gesicht || (halt0 === 'weinen' ? 'weinen' : halt0 === 'rufen' || haltung === 'singen' ? 'rufen' : haltung === 'frieren' ? 'staunen' : haltung === 'liegen' && halt0 !== 'liegen' ? 'schlafen' : haltung === 'traurig' ? 'traurig' : 'froh');
   const jacke = A.farbe, jackeD = popDunkler(jacke), hose = winter && !t.hose ? '#2c3448' : A.hose, schuh = winter ? '#4a2e1e' : A.schuh;
@@ -7805,6 +7805,13 @@ function popPerson(z, t, artName){ const T = POP.T, A = Object.assign({}, POP_AR
     if(haltung === 'hocken' || sitzt){ }
     else if(rennt){ const kn = hue + (fuss - hue) * .5; PM.li(g, [[m - sb * .18, hue - 10], [m - sb * .42, kn], [m - sb * .78, fuss - 30]], hose, bb); PM.li(g, [[m + sb * .18, hue - 10], [m + sb * .5, kn + 10], [m + sb * .52, fuss - 12]], hose, bb);
       PM.el(g, m - sb * .86, fuss - 24, bb * .72, 12, schuh, .5); PM.el(g, m + sb * .6, fuss - 9, bb * .72, 12, schuh); }
+    else if(haltung === 'humpeln'){ /* Humpeln: das Bein rechts im Bild steht, das linke ist hochgezogen und trägt einen Verband */
+      const hoch = (fuss - hue) * .2, vx = m - sb * .22, vu = fuss - hoch, vh = (fuss - hue) * .46;
+      PM.rr(g, m + sb * .2 - bb / 2, hue - 14, bb, fuss - hue, 12, hose); if(winter) PM.rr(g, m + sb * .2 - bb * .6, fuss - (fuss - hue) * .42, bb * 1.2, (fuss - hue) * .42, 10, schuh); PM.el(g, m + sb * .24, fuss - 9, bb * .72, 12, schuh);
+      PM.rr(g, vx - bb / 2, hue - 14, bb, vu - hue, 12, hose);
+      PM.rr(g, vx - bb * .62, vu - vh, bb * 1.24, vh + 4, 14, '#f6f4ee'); /* Verband */
+      for(let i = 1; i < 6; i++){ const y = vu - vh + vh * i / 6; PM.li(g, [[vx - bb * .58, y + 6], [vx + bb * .58, y - 6]], '#d6d2c8', 3); }
+      PM.el(g, vx - 4, vu - 4, bb * .66, 11, '#f6f4ee'); PM.el(g, vx - 6, vu + 2, bb * .5, 7, '#e2ded4'); }
     else { [-1, 1].forEach(s => { PM.rr(g, m + s * sb * .2 - bb / 2, hue - 14, bb, fuss - hue, 12, hose); });
     if(winter) [-1, 1].forEach(s => PM.rr(g, m + s * sb * .2 - bb * .6, fuss - (fuss - hue) * .42, bb * 1.2, (fuss - hue) * .42, 10, schuh));
     [-1, 1].forEach(s => PM.el(g, m + s * sb * .24, fuss - 9, bb * .72, 12, schuh)); } }
@@ -7820,6 +7827,11 @@ function popPerson(z, t, artName){ const T = POP.T, A = Object.assign({}, POP_AR
     if(winter){ const schal = t.schal || '#f0f0f0'; PM.rr(g, m - sb * .3, sch - 12, sb * .6, 30, 14, schal); PM.rr(g, m + sb * .05, sch + 6, 22, 60, 8, schal); PM.li(g, [[m - sb * .25, sch + 3], [m + sb * .25, sch + 3]], '#d8402a', 4); }
     else PM.el(g, m, sch + 6, sb * .24, 12, jackeD);
     if(A.vorn) A.vorn(g, M); /* Rolle: Schürze, Uniform, Kleid ... */
+    if(haltung === 'humpeln'){ /* Krücke rechts im Bild unter der Schulter, die Hand hält den Griff */
+      const aL = (hue - sch) * .92 - 14, aW = (winter ? .17 : .14) * sb + 8, r = .2, ox = m + sb / 2 - aW * .45 + 8, oy = sch + 30, hx = m + sb / 2 - aW * .45 + Math.sin(r) * aL, hy = sch + 14 + Math.cos(r) * aL;
+      const ux = Math.min(W - 18, ox + (hx - ox) * (fuss - oy) / (hy - oy)), x = y => ox + (ux - ox) * (y - oy) / (fuss - oy), grau = '#9aa4ae';
+      PM.li(g, [[ox, oy], [ux, fuss - 6]], grau, 16); PM.li(g, [[ox + 3, oy + 10], [ux + 2, fuss - 14]], '#c4ccd4', 4); PM.li(g, [[x(hy - 40), hy - 40], [x(hy + 30), hy + 30]], '#7e8994', 13);
+      PM.rr(g, ox - 26, oy - 14, 52, 18, 9, '#3a3f46'); PM.rr(g, hx - 20, hy - 7, 40, 14, 7, '#3a3f46'); PM.el(g, ux, fuss - 6, 10, 8, '#2a2d32'); }
     /* Haare hinten */
     if(A.frisur === 'lang'){ PM.rr(g, m - k * 1.1, ky - k * .4, k * 2.2, k * 1.25, k * .8, A.haar); [-1, 1].forEach(s => PM.rr(g, m + s * k * .82 - k * .34, ky - k * .2, k * .68, k * 1.8, k * .34, A.haar)); } /* nur seitliche Strähnen unter dem Kinn, sonst wirkt es wie ein Bart */
     if(A.frisur === 'zoepfe') [-1, 1].forEach(s => { PM.el(g, m + s * k * 1.15, ky + k * .5, k * .28, k * .55, A.haar); PM.kr(g, m + s * k * 1.15, ky + k * 1.05, k * .14, '#e8433a'); });
@@ -7855,7 +7867,7 @@ function popPerson(z, t, artName){ const T = POP.T, A = Object.assign({}, POP_AR
   const arm = s => { const a = popKarte((armL + 40) * f, 90, Math.round(armL + 40), (q, Wc) => { PM.li(q, [[Wc / 2, 18], [Wc / 2, armL - 4]], s > 0 ? jacke : popDunkler(jacke, .12), aw); PM.kr(q, Wc / 2, armL + 4, aw * .5, A.haut); }, { oben: true, ohneSchatten: false });
     const p = new T.Group(); p.add(a); a.position.y = 18 * f; p.position.set(s * (sb / 2 - aw * .45) * f, (Hc - sch - 14) * f, s > 0 ? .03 : -.03); g.add(p); p.userData.lang = (armL + 4) * f; return p; };
   const links = arm(-1), rechts = arm(1); g.userData.arme = { links, rechts };
-  const pose = { stehen: [.14, .14], angeln: [.14, 1.2], winken: [.14, 2.7], frieren: [-.75, -.75], sitzen: [-.12, -.12, 1.12, 1.12], hocken: [.3, .3], liegen: [.12, .12], jubeln: [2.6, 2.6], zeigen: [.14, 1.5], hueften: [.7, .7], traurig: [.05, .05],
+  const pose = { stehen: [.14, .14], angeln: [.14, 1.2], winken: [.14, 2.7], frieren: [-.75, -.75], sitzen: [-.12, -.12, 1.12, 1.12], humpeln: [.14, .2], hocken: [.3, .3], liegen: [.12, .12], jubeln: [2.6, 2.6], zeigen: [.14, 1.5], hueften: [.7, .7], traurig: [.05, .05],
     rennen: [1.0, .7], umarmen: [1.1, 1.1], essen: [.14, -2.2, 1, .42], rufen: [.14, -2.55, 1, .45], schreiben: [.25, -.55, 1, .8], lesen: [-.75, -.75, .75, .75], tragen: [-.55, -.55, .8, .8], werfen: [.4, 2.35], klettern: [2.9, 2.5], streicheln: [.14, .6], schwimmen: [2.15, 1.75], springen: [2.3, 2.3], melden: [.14, 3.02], giessen: [.14, 1.15], fegen: [.45, .85], telefonieren: [.14, -2.75, 1, .5], kochen: [.62, .62, .85, .85], singen: [.55, .55], musizieren: [-.55, -.55, .8, .8] }[haltung] || [.14, .14];
   if(halt0 === 'haendehoch') pose[0] = pose[1] = 2.95;
   links.rotation.z = -pose[0]; rechts.rotation.z = pose[1]; if(pose[2]) links.scale.y = pose[2]; if(pose[3]) rechts.scale.y = pose[3];
@@ -8168,7 +8180,8 @@ POP_AKTION.nicken = (z, e, w) => { const o = e.o, b = popBasis(o); popTween(z, 1
 POP_AKTION.frieren = (z, e, w) => { const o = e.o, b = popBasis(o); popTween(z, 1600, p => { o.rotation.z = b.rz + Math.sin(p * Math.PI * 30) * .035 * (1 - p); o.position.x = b.x !== undefined ? b.x : o.position.x; }, () => { o.rotation.z = b.rz; }, w); };
 POP_AKTION.jubeln = (z, e, w) => { const a = e.o.userData.arme; POP_AKTION.huepfen(z, e, w); if(!a) return; const r0 = e.o.userData.armRuhe;
   popTween(z, 1000, p => { const h = Math.min(1, p * 5, (1 - p) * 5); a.links.rotation.z = r0[0] + (-2.6 - r0[0]) * h; a.rechts.rotation.z = r0[1] + (2.6 - r0[1]) * h; }, () => { a.links.rotation.z = r0[0]; a.rechts.rotation.z = r0[1]; }, w); };
-POP_AKTION.figur = (z, e, w) => { const h = e.o.userData.haltung || e.t.haltung; if(h === 'frieren') return POP_AKTION.frieren(z, e, w); if(['sitzen', 'schlafen', 'liegen', 'hocken', 'schreiben', 'lesen', 'tragen', 'essen', 'schwimmen', 'musizieren', 'telefonieren', 'kochen', 'giessen', 'fegen'].indexOf(h) >= 0 || e.o.userData.angel) return POP_AKTION.nicken(z, e, w); POP_AKTION.winken(z, e, w); POP_AKTION.huepfen(z, e, (w || 0) + 200); };
+POP_AKTION.humpeln = (z, e, w) => { const o = e.o, b = popBasis(o); popTween(z, 1500, p => { const h = Math.abs(Math.sin(p * Math.PI * 3)); o.position.y = b.y + h * .07; o.rotation.z = b.rz - Math.sin(p * Math.PI * 3) * .06; }, () => { o.position.y = b.y; o.rotation.z = b.rz; }, w); };
+POP_AKTION.figur = (z, e, w) => { const h = e.o.userData.haltung || e.t.haltung; if(h === 'frieren') return POP_AKTION.frieren(z, e, w); if(h === 'humpeln') return POP_AKTION.humpeln(z, e, w); if(['sitzen', 'schlafen', 'liegen', 'hocken', 'schreiben', 'lesen', 'tragen', 'essen', 'schwimmen', 'musizieren', 'telefonieren', 'kochen', 'giessen', 'fegen'].indexOf(h) >= 0 || e.o.userData.angel) return POP_AKTION.nicken(z, e, w); POP_AKTION.winken(z, e, w); POP_AKTION.huepfen(z, e, (w || 0) + 200); };
 POP_AKTION.sonnenaufgang = (z, e, w) => { if(!z.tag) return; popTween(z, 3200, p => z.tag(.05 + .95 * (p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2)), null, w); };
 POP_AKTION.fisch = (z, e, w) => { const T = POP.T; if(!z.fisch){ z.fisch = POP_TEILE.fisch.bauen({}); z.fisch.children[0].geometry.translate(0, -.2, 0); z.szene.add(z.fisch); }
   const f = z.fisch, schw = Object.values(z.teile).map(v => v.o.userData.angel).find(a => a && a.zustand === 'schwimmt');
