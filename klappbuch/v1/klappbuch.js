@@ -27825,6 +27825,14 @@ function satzZeigen(begriffe, nr){ const lt = L_.querySelector('.lesetext'), tex
   if(erste && (erste.offsetTop < lt.scrollTop || erste.offsetTop > lt.scrollTop + lt.clientHeight - 40)) lt.scrollTop = Math.max(0, erste.offsetTop - lt.clientHeight / 3);
   clearTimeout(satzZeigen.uhr); satzZeigen.uhr = setTimeout(() => lt.querySelectorAll('.wort.antipp').forEach(w => w.classList.remove('antipp')), 4000);
   return true; }
+/* Lesefinger: Kind fährt mit dem Finger (oder gedrückter Maus) über den Text, das berührte Wort wird markiert; nach dem Loslassen verschwindet die Markierung kurz danach */
+function lesefinger(lt){ let an=false, zuletzt=null, aus=0;
+  const setze=w=>{ if(w===zuletzt) return; if(zuletzt) zuletzt.classList.remove('finger'); zuletzt=w; if(w) w.classList.add('finger'); };
+  const unter=e=>{ const x=document.elementFromPoint(e.clientX,e.clientY); const w=x && x.closest ? x.closest('.wort') : null; return w && lt.contains(w) ? w : null; };
+  lt.addEventListener('pointerdown',e=>{ an=true; clearTimeout(aus); setze(unter(e)); });
+  lt.addEventListener('pointermove',e=>{ if(!an) return; const w=unter(e); if(w) setze(w); });
+  const ende=()=>{ if(!an) return; an=false; clearTimeout(aus); aus=setTimeout(()=>setze(null),900); };
+  ['pointerup','pointercancel','pointerleave'].forEach(n=>lt.addEventListener(n,ende)); }
 function wortHtml(text){ let out='', i=0; text.split(' ').forEach((w,k)=>{ if(k) { out+=' '; i++; } out+=`<span class="wort" data-a="${i}" data-e="${i+w.length}">${silben?silbenHtml(w):esc(w)}</span>`; i+=w.length; }); return out; }
 function bauLinks(el, sp){
   el.innerHTML=''; el.className='seite links';
@@ -27841,6 +27849,7 @@ function bauLinks(el, sp){
     const beimLesen=i=>{ markiere(i); const k=wl.findIndex(r=>i>=r.a && i<r.e); if(k>=0 && !ausgeloest.has(k)){ ausgeloest.add(k); wortTipp(k,true); } };
     if(vb) vb.onclick=()=>{ if(vb.classList.contains('an')){ stumm(); vb.classList.remove('an'); markiere(-1); return; } vb.classList.add('an'); ausgeloest=new Set(); sprich(sp.text, beimLesen, ()=>{ vb.classList.remove('an'); markiere(-1); }); };
     lt.querySelectorAll('.wort').forEach(w=>w.onclick=()=>{ if(w.dataset.wl!==undefined){ markiere(wl[+w.dataset.wl].a); wortTipp(+w.dataset.wl); return; } const t=w.textContent; let s=t; while(s && '.,!?;:'.includes(s.slice(-1))) s=s.slice(0,-1); markiere(+w.dataset.a); sprich(s,null,()=>markiere(-1)); });
+    lesefinger(lt);
     el.querySelector('.silb').onclick=()=>{ silben=!silben; bauLinks(el,sp); };
     const st=STELLEN[SP.indexOf(sp)]; let erste=null;
     (st||[]).forEach(t=>{ const a=sp.text.indexOf(t); if(a<0) return; lt.querySelectorAll('.wort').forEach(w=>{ if(+w.dataset.a<a+t.length && +w.dataset.e>a){ w.classList.add('stelle'); if(!erste) erste=w; } }); });
