@@ -12,7 +12,7 @@ let silben = !!C.silbenschrift;
 /* Schriftgröße des Lesetexts: 3 Stufen, gemerkt für alle Bücher auf diesem Gerät */
 const SCHRIFT=[27,32,38]; let schrift=0; try{ schrift=(+(localStorage.getItem('klappbuch-schrift')||0)||0)%3; }catch(e){}
 
-/* ---------- Sprachen (seit 11.12.2026): Deutsch ist Standard, CONFIG.sprachen nennt höchstens 2 weitere (tr, ar, uk, ru).
+/* ---------- Sprachen (seit 11.12.2026): Deutsch ist Standard, CONFIG.sprachen nennt weitere (tr, ar, uk, ru).
    Die Übersetzung steht im CONFIG: Buch C.tr = { titel, untertitel }, Seite a.tr = { text, fragen }, Teil sagt_tr.
    Das Kind wählt auf dem Deckel; die Wahl wird gemerkt und das Buch neu geladen. Auf der Leseseite zeigt der Knopf DE den deutschen Text. ---------- */
 const SPR = {
@@ -21,14 +21,14 @@ const SPR = {
   ar:{ name:'العربية', kurz:'عربي', code:'ar-SA', rtl:true, t:{ oeffnen:'افتح الكتاب', tippe:'المس الصورة. ماذا يحدث؟', vorlesen:'استمع', ok:'حسنًا', seite:n=>'صفحة '+n, fragenZu:n=>'أسئلة عن الصفحة '+n, richtig:'صحيح', falsch:'خطأ', pruefen:'تحقّق', weiterSeite:n=>'إلى الصفحة '+n, weiterEnde:'إلى النهاية', allesRichtig:'كل الإجابات صحيحة! قراءة رائعة.', zuerst:'أجب عن كل الأسئلة أولًا.', einiges:'بعض الإجابات صحيحة. ', nochNicht:'هذا ليس صحيحًا بعد.', blau:'اقرأ الصفحة مرة أخرى. الأماكن المهمة ملوّنة بالأزرق.', nochmalLesen:'اقرأ الصفحة مرة أخرى', superGelesen:'قراءة رائعة!', bisEnde:t=>'لقد قرأت كتاب <b>'+t+'</b> حتى النهاية.', alleFragen:'أجبت عن كل الأسئلة بشكل صحيح.', laden:'جارٍ تحميل الصورة ...' } },
   uk:{ name:'Українська', kurz:'УКР', code:'uk-UA', t:{ oeffnen:'Відкрити книжку', tippe:'Торкнися малюнка. Що там відбувається?', vorlesen:'Слухати', ok:'Добре', seite:n=>'Сторінка '+n, fragenZu:n=>'Питання до сторінки '+n, richtig:'правильно', falsch:'неправильно', pruefen:'Перевірити', weiterSeite:n=>'Далі: сторінка '+n, weiterEnde:'Далі до кінця', allesRichtig:'Усе правильно! Чудово прочитано.', zuerst:'Спочатку дай відповідь на всі питання.', einiges:'Дещо вже правильно. ', nochNicht:'Це ще не правильно.', blau:'Прочитай сторінку ще раз. Важливі місця позначені синім.', nochmalLesen:'Прочитати сторінку ще раз', superGelesen:'Чудово прочитано!', bisEnde:t=>'Книжку <b>'+t+'</b> прочитано до кінця.', alleFragen:'Усі відповіді правильні.', laden:'Малюнок завантажується ...' } },
   ru:{ name:'Русский', kurz:'РУС', code:'ru-RU', t:{ oeffnen:'Открыть книгу', tippe:'Нажми на картинку. Что там происходит?', vorlesen:'Слушать', ok:'Хорошо', seite:n=>'Страница '+n, fragenZu:n=>'Вопросы к странице '+n, richtig:'верно', falsch:'неверно', pruefen:'Проверить', weiterSeite:n=>'Дальше: страница '+n, weiterEnde:'Дальше к концу', allesRichtig:'Всё правильно! Отлично прочитано.', zuerst:'Сначала ответь на все вопросы.', einiges:'Кое-что уже правильно. ', nochNicht:'Это ещё не правильно.', blau:'Прочитай страницу ещё раз. Важные места отмечены синим.', nochmalLesen:'Прочитать страницу ещё раз', superGelesen:'Отлично прочитано!', bisEnde:t=>'Книга <b>'+t+'</b> прочитана до конца.', alleFragen:'Все ответы правильные.', laden:'Картинка загружается ...' } } };
-const SPRACHEN = (C.sprachen||[]).filter(k=>SPR[k] && k!=='de').slice(0,2);
+const SPRACHEN = (C.sprachen||[]).filter((k,i,l)=>SPR[k] && k!=='de' && l.indexOf(k)===i);
 const SPRKEY = 'klappbuch-sprache:'+C.titel;
 let sprache='de'; try{ const h=String(location.hash||'').split('sprache=')[1]; const g=h||localStorage.getItem(SPRKEY)||'de'; if(SPRACHEN.indexOf(g)>=0) sprache=g; }catch(e){}
 const TX = SPR[sprache].t, RTL = !!SPR[sprache].rtl;
 let zeigDe = false; /* Knopf DE auf der Leseseite: kurz den deutschen Text zeigen */
 let TITEL = C.titel, UNTERTITEL = C.untertitel;
 if(sprache!=='de'){ const b=C[sprache]||{}; if(b.titel) TITEL=b.titel; if(b.untertitel) UNTERTITEL=b.untertitel;
-  C.ablauf.forEach(a=>{ a._de=a.text; const u=a[sprache]; if(u){ if(u.text) a.text=u.text; if(u.fragen && u.fragen.length) a.fragen=u.fragen; } ((a.buehne&&a.buehne.teile)||[]).forEach(t=>{ const x=t['sagt_'+sprache]; if(x) t.sagt=x; }); }); }
+  C.ablauf.forEach(a=>{ const u=a[sprache]; if(u){ if(u.text){ a._de=a.text; a.text=u.text; } if(u.fragen && u.fragen.length) a.fragen=u.fragen; } ((a.buehne&&a.buehne.teile)||[]).forEach(t=>{ const x=t['sagt_'+sprache]; if(x) t.sagt=x; }); }); }
 function sprachWahl(k){ try{ localStorage.setItem(SPRKEY,k); }catch(e){} location.hash='sprache='+k; location.reload(); }
 
 /* ---------- Ablauf: Deckel, Doppelseiten, Ende ---------- */
@@ -27900,8 +27900,8 @@ function bauLinks(el, sp){
   el.innerHTML=''; el.className='seite links';
   if(sp.typ==='deckel'){ el.classList.add('leer'); return; }
   if(sp.typ==='lesen'){
-    const deu=zeigDe && sp.textDe, txt=deu ? sp.textDe : sp.text, deutsch=sprache==='de' || !!deu, alt=silben; if(!deutsch) silben=false;
-    el.innerHTML=`<div class="text"${RTL && !deu?' dir="rtl"':''}><div class="kopf"><div class="titel">${esc(TITEL)}</div>${C.vorlesen!==false?'<button class="knopf vor" aria-label="Vorlesen">🔊</button>':''}${sprache!=='de' && sp.textDe?`<button class="knopf dewahl${deu?' an':''}" aria-label="Deutsch">${deu?SPR[sprache].kurz:'DE'}</button>`:''}${deutsch?`<button class="knopf silb${silben?' an':''}">Silben</button>`:''}<button class="knopf groesse${schrift?' an':''}" aria-label="Schriftgröße"><small>A</small>a${schrift===2?'+':''}</button></div>
+    const fremd=sprache!=='de' && !!sp.textDe, deu=zeigDe && fremd, txt=deu ? sp.textDe : sp.text, deutsch=!fremd || deu, alt=silben; if(!deutsch) silben=false;
+    el.innerHTML=`<div class="text"${RTL && fremd && !deu?' dir="rtl"':''}><div class="kopf"><div class="titel">${esc(TITEL)}</div>${C.vorlesen!==false?'<button class="knopf vor" aria-label="Vorlesen">🔊</button>':''}${fremd?`<button class="knopf dewahl${deu?' an':''}" aria-label="Deutsch">${deu?SPR[sprache].kurz:'DE'}</button>`:''}${deutsch?`<button class="knopf silb${silben?' an':''}">Silben</button>`:''}<button class="knopf groesse${schrift?' an':''}" aria-label="Schriftgröße"><small>A</small>a${schrift===2?'+':''}</button></div>
       <div class="lesetext" style="font-size:${SCHRIFT[schrift]}px"${deu?' lang="de"':''}>${wortHtml(txt)}</div><div class="fuss">${TX.seite(sp.seite)}</div></div>`;
     silben=alt;
     const lt=el.querySelector('.lesetext'); lt.kbText=txt;
