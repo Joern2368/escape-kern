@@ -360,6 +360,26 @@ BPTS.forEach(p=>{if(Math.abs(p[0])<3)p[0]=wegX(p[1])});
 if(/pruefung/.test(location.search)){scene.updateMatrixWorld(true);const L=window.__statisch=[];scene.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.visible)return;const g=m.geometry;if(!/^(Box|Cylinder)(Buffer)?Geometry$/.test(g.type))return;for(let o=m;o;o=o.parent){if(o.userData&&(o.userData.anim||o.userData.keep))return}
   g.computeBoundingBox();const bb=g.boundingBox,w=bb.clone().applyMatrix4(m.matrixWorld);if(w.max.y<.23||w.min.y>1.2||w.max.x-w.min.x>30||w.max.z-w.min.z>30)return;L.push({w,bb:bb.clone(),inv:new THREE.Matrix4().copy(m.matrixWorld).invert(),farbe:m.material.color?m.material.color.getHexString():''})})}
 verschmelzen();
+/* Wasser-Sperre (gemeinsam fuer alle Welten, ab 12.12.2026): Beim Start wird ein Raster angelegt, wo Wasser offen zu sehen ist (Farbe WASSER, wahlweise weitere in WASSERFARBEN). Liegt eine Bruecke, ein Steg oder Land darueber, bleibt die Stelle frei. Die Spielfigur betritt keine nasse Stelle. So schliessen sich auch die Luecken neben den Bruecken, ohne die Bruecken zu verengen. */
+const NASS_H=.25;let nassR=null,nassW=0,nassT=0;
+function wasserRaster(){const F=new Set();if(typeof WASSER!=='undefined'&&WASSER!=null)F.add(typeof WASSER==='number'?WASSER:WASSER.color.getHex());if(typeof WASSERFARBEN!=='undefined')WASSERFARBEN.forEach(f=>F.add(f));if(!F.size)return;
+  const h=NASS_H,X=GRENZE.x0,Z=GRENZE.z0,W=Math.ceil((GRENZE.x1-X)/h)+1,T=Math.ceil((GRENZE.z1-Z)/h)+1,N=new Uint8Array(W*T),D=new Uint8Array(W*T);let ymin=9;scene.updateMatrixWorld(true);
+  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),M=new THREE.Matrix4(),I=new THREE.Matrix4(),col=new THREE.Color(),c2=new THREE.Color(),L=[];
+  const ohne=m=>{for(let o=m;o;o=o.parent)if(o===himmel||o.userData.person)return true;return false};
+  scene.traverse(m=>{if(!m.isMesh||!m.geometry.attributes.position)return;const mt=Array.isArray(m.material)?m.material[0]:m.material;if(!mt||!mt.color||ohne(m))return;if(!m.isInstancedMesh){if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();const k=m.geometry.boundingSphere;a.copy(k.center).applyMatrix4(m.matrixWorld);if(a.y-k.radius*m.matrixWorld.getMaxScaleOnAxis()>1.3)return}L.push([m,mt])});
+  /* Durchgang 0: Wasserflaechen eintragen (Hoehe in Hundertstel), Durchgang 1: alles, was darueber liegt, macht die Stelle wieder frei */
+  for(let d=0;d<2;d++){if(d&&ymin>1)return;L.forEach(e=>{const m=e[0],mt=e[1],g=m.geometry,P=g.attributes.position,C=mt.vertexColors?g.attributes.color:null,ix=g.index,n=ix?ix.count:P.count;if(!d&&!C&&!F.has(mt.color.getHex()))return;
+    for(let k=0,z=m.isInstancedMesh?m.count:1;k<z;k++){M.copy(m.matrixWorld);if(m.isInstancedMesh){m.getMatrixAt(k,I);M.multiply(I)}
+      for(let t=0;t+2<n;t+=3){const i0=ix?ix.getX(t):t,i1=ix?ix.getX(t+1):t+1,i2=ix?ix.getX(t+2):t+2;let f=-1;const farbe=()=>{if(f<0){col.copy(mt.color);if(C)col.multiply(c2.setRGB(C.getX(i0),C.getY(i0),C.getZ(i0)));f=col.getHex()}return f};if(!d&&!F.has(farbe()))continue;
+        a.fromBufferAttribute(P,i0).applyMatrix4(M);b.fromBufferAttribute(P,i1).applyMatrix4(M);c.fromBufferAttribute(P,i2).applyMatrix4(M);const yl=Math.min(a.y,b.y,c.y),yh=Math.max(a.y,b.y,c.y);if(d?(yl>1.3||yh<=ymin):(yh>.4||yh-yl>.02||yl<-.2))continue;
+        const q=(b.z-c.z)*(a.x-c.x)+(c.x-b.x)*(a.z-c.z);if(Math.abs(q)<1e-7)continue;
+        const u0=Math.max(0,Math.ceil((Math.min(a.x,b.x,c.x)-X)/h)),u1=Math.min(W-1,Math.floor((Math.max(a.x,b.x,c.x)-X)/h)),v0=Math.max(0,Math.ceil((Math.min(a.z,b.z,c.z)-Z)/h)),v1=Math.min(T-1,Math.floor((Math.max(a.z,b.z,c.z)-Z)/h));
+        for(let v=v0;v<=v1;v++)for(let u=u0;u<=u1;u++){const o=v*W+u;if(d&&!N[o])continue;const x=X+u*h,zz=Z+v*h,l1=((b.z-c.z)*(x-c.x)+(c.x-b.x)*(zz-c.z))/q,l2=((c.z-a.z)*(x-c.x)+(a.x-c.x)*(zz-c.z))/q;if(l1<0||l2<0||l1+l2>1)continue;const y=l1*a.y+l2*b.y+(1-l1-l2)*c.y,w=Math.round((y+.2)*200)+1;
+          if(!d){if(w>N[o])N[o]=w;if(y<ymin)ymin=y}else if(y<=1.3&&w>N[o]){const r=farbe()>>16,gg=f>>8&255,bl=f&255;if(w>N[o]+7||!F.has(f)&&!(bl>r+25&&bl>=gg&&gg>r))D[o]=1}}}}})}
+  /* Uferrand: eine Rasterbreite Abstand zum offenen Wasser, Bruecken und Stege (D) bleiben in voller Breite frei */
+  nassR=new Uint8Array(W*T);nassW=W;nassT=T;for(let v=0;v<T;v++)for(let u=0;u<W;u++){const o=v*W+u;if(!N[o]||D[o])continue;nassR[o]=1;for(let dv=-1;dv<=1;dv++)for(let du=-1;du<=1;du++){const i=u+du,j=v+dv;if(i>=0&&j>=0&&i<W&&j<T&&!D[j*W+i])nassR[j*W+i]=1}}}
+function wasserSperre(x,z){if(!nassR)return false;const u=Math.round((x-GRENZE.x0)/NASS_H),v=Math.round((z-GRENZE.z0)/NASS_H);return u>=0&&v>=0&&u<nassW&&v<nassT&&nassR[v*nassW+u]===1}
+{const t0=performance.now();try{wasserRaster()}catch(e){nassR=null;console.warn("Wasser-Sperre: "+e)}window.__wasserZeit=Math.round(performance.now()-t0)}
 
 /* ---------- Stationen (Rätsel) und Wissenskarten ---------- */
 function marke(txt,bg){const c=document.createElement('canvas');c.width=c.height=128;const t=c.getContext('2d');t.fillStyle=bg;t.beginPath();t.arc(64,64,58,0,6.3);t.fill();t.strokeStyle='#fff';t.lineWidth=8;t.stroke();t.fillStyle='#fff';t.font='bold '+(String(txt).length>2?46:String(txt).length>1?64:80)+'px Andika,Arial,sans-serif';t.textAlign='center';t.textBaseline='middle';t.fillText(txt,64,70);const tx=new THREE.CanvasTexture(c);return tx}
@@ -376,7 +396,7 @@ const SPOTS=(function(){const X0=GRENZE.x0+14,Z0=TORZ+12,ST=5,nx=Math.floor((GRE
   /* Zusammenhangskomponenten der freien Rasterpunkte; nur die groesste zaehlt (Stellen in abgeschlossenen Ecken faellen weg) */
   let nk=0;const gr=[];cand.forEach(c=>{if(c.k>=0)return;c.k=nk;let n=0;const st=[c];while(st.length){const a=st.pop();n++;for(let di=-2;di<=2;di++)for(let dj=-2;dj<=2;dj++){const b=a.i+di>=0&&a.i+di<nx&&a.j+dj>=0&&a.j+dj<nz?grid[(a.i+di)*nz+a.j+dj]:null;if(b&&b.k<0){b.k=nk;st.push(b)}}}gr.push(n);nk++});
   let bk=0;gr.forEach((n,k)=>{if(n>gr[bk])bk=k});let pool=cand.filter(c=>c.k===bk);if(pool.length<2*N||pool.length<cand.length*.8)pool=cand;
-  const inP=new Set(pool),H=(a,b,c,d)=>Math.hypot(a-c,b-d),n=Math.max(1,Math.min(N,pool.length>>1));
+  const trocken=c=>{if(wasserSperre(c.x,c.z))return false;for(let a=0;a<8;a++)if(wasserSperre(c.x+1.6*Math.cos(a*.785),c.z+1.6*Math.sin(a*.785)))return false;return true},tp=pool.filter(trocken),inP=new Set(tp.length>=2*N?tp:pool),H=(a,b,c,d)=>Math.hypot(a-c,b-d),n=Math.max(1,Math.min(N,pool.length>>1));
   /* Gebiete: Startpunkte weit auseinander, danach k-means (Lloyd) */
   const cs=[];{const dm=pool.map(c=>H(c.x,c.z,START.x,START.z));for(let k=0;k<n;k++){let b=0;for(let j=1;j<pool.length;j++)if(dm[j]>dm[b])b=j;cs.push([pool[b].x,pool[b].z]);for(let j=0;j<pool.length;j++){const d=H(pool[j].x,pool[j].z,pool[b].x,pool[b].z);if(d<dm[j])dm[j]=d}}}
   for(let it=0;it<14;it++){const sm=cs.map(()=>[0,0,0]);pool.forEach(p=>{let b=0,bd=1e9;for(let k=0;k<n;k++){const d=H(p.x,p.z,cs[k][0],cs[k][1]);if(d<bd){bd=d;b=k}}sm[b][0]+=p.x;sm[b][1]+=p.z;sm[b][2]++});sm.forEach((s,k)=>{if(s[2]){cs[k][0]=s[0]/s[2];cs[k][1]=s[1]/s[2]}})}
@@ -389,7 +409,7 @@ const SPOTS=(function(){const X0=GRENZE.x0+14,Z0=TORZ+12,ST=5,nx=Math.floor((GRE
     for(let a=0;a<16;a++){const ang=a*Math.PI/8+t*.9,dx=Math.cos(ang)*dp/2,dz=Math.sin(ang)*dp/2,p=near(c[0]-dx,c[1]-dz,7),q=near(c[0]+dx,c[1]+dz,7);if(!p||!q||p===q)continue;const dpq=H(p.x,p.z,q.x,q.z);if(dpq<dp*.75)continue;
       let m=1e9;for(const o of placed)m=Math.min(m,H(p.x,p.z,o[0],o[1]),H(q.x,q.z,o[0],o[1]));for(let u=0;u<n;u++)if(u!==k)m=Math.min(m,H(p.x,p.z,cs[u][0],cs[u][1])-dp/2,H(q.x,q.z,cs[u][0],cs[u][1])-dp/2);
       const s=m-Math.abs(dpq-dp)*.5;if(s>bs){bs=s;best=[p,q]}}
-    if(!best){let p=near(c[0],c[1],40)||pool[0],q=null,qs=-1e9;pool.forEach(r=>{const d=H(r.x,r.z,p.x,p.z);if(d<dp*.5||d>dp*1.6)return;let m=1e9;for(const o of placed)m=Math.min(m,H(r.x,r.z,o[0],o[1]));if(m>qs){qs=m;q=r}});if(!q)q=pool.find(r=>r!==p)||p;best=[p,q]}
+    if(!best){let p=near(c[0],c[1],40)||[...inP][0],q=null,qs=-1e9;inP.forEach(r=>{const d=H(r.x,r.z,p.x,p.z);if(d<dp*.5||d>dp*1.6)return;let m=1e9;for(const o of placed)m=Math.min(m,H(r.x,r.z,o[0],o[1]));if(m>qs){qs=m;q=r}});if(!q)q=pool.find(r=>r!==p)||p;best=[p,q]}
     placed.push([best[0].x,best[0].z],[best[1].x,best[1].z]);out.push(t%2?[[best[1].x,best[1].z],[best[0].x,best[0].z]]:[[best[0].x,best[0].z],[best[1].x,best[1].z]])});
   const pick=[];out.forEach(pq=>{pick.push(pq[0],pq[1])});pick.info={cand:cand.length,pool:pool.length,komp:gr.slice().sort((a,b)=>b-a).slice(0,6)};return pick})();
 CONFIG.auftraege.forEach((a,i)=>{
@@ -437,6 +457,8 @@ function hindernisse(x,z){const R=.55;
   for(const k of sperrKaesten){const wx=x-k.x,wz=z-k.z,lx=wx*k.c-wz*k.s,lz=wx*k.s+wz*k.c,hb=k.hb+R,ht=k.ht+R;
     if(Math.abs(lx)<hb&&Math.abs(lz)<ht){let ax=lx,az=lz;if(hb-Math.abs(lx)<ht-Math.abs(lz))ax=(lx<0?-hb:hb);else az=(lz<0?-ht:ht);x=k.x+ax*k.c+az*k.s;z=k.z-ax*k.s+az*k.c}}
   return[x,z]}
+/* Schritt von (ax,az) nach (nx,nz), der nicht ins Wasser fuehrt: sonst am Ufer entlang (nur, wenn es dem Ziel naeher kommt), sonst stehen bleiben */
+function uferSchritt(ax,az,nx,nz){if(!wasserSperre(nx,nz)||wasserSperre(ax,az))return[nx,nz];const dx=nx-ax,dz=nz-az;for(const w of [.4,-.4,.8,-.8,1.2,-1.2]){const c=Math.cos(w),s=Math.sin(w),p=hindernisse(ax+(dx*c-dz*s)*c,az+(dx*s+dz*c)*c);if(wasserSperre(p[0],p[1]))continue;if((p[0]-ax)*dx+(p[1]-az)*dz<=0)continue;if(ziel&&Math.hypot(ziel.x-p[0],ziel.z-p[1])>Math.hypot(ziel.x-ax,ziel.z-az)-.002)continue;return p}return[ax,az]}
 function bewegen(dt){
   let ix=joy.x,iy=joy.y;if(tasten['arrowleft']||tasten['a'])ix-=1;if(tasten['arrowright']||tasten['d'])ix+=1;if(tasten['arrowup']||tasten['w'])iy+=1;if(tasten['arrowdown']||tasten['s'])iy-=1;
   let dx=0,dz=0;const sy=Math.sin(yaw),cy=Math.cos(yaw);
@@ -448,8 +470,8 @@ function bewegen(dt){
     /* Tor-Wand */
     if(oz>TORZ&&nz<=TORZ&&(ausgang.offen<.9||Math.abs(nx)>2.6))nz=oz;
     if(oz<=TORZ&&nz>TORZ&&Math.abs(nx)>2.6)nz=oz;
-    const gx=nx,gz=nz;nx=ox;nz=oz;const sl=Math.hypot(gx-ox,gz-oz),sn=Math.max(1,Math.ceil(sl/.25));
-    for(let k=1;k<=sn;k++){nx=ox+(gx-ox)*k/sn;nz=oz+(gz-oz)*k/sn;const p=hindernisse(nx,nz);nx=p[0];nz=p[1]}
+    const gx=nx,gz=nz;nx=ox;nz=oz;const sl=Math.hypot(gx-ox,gz-oz),sn=Math.max(1,Math.ceil(sl/.25));let lx=ox,lz=oz;
+    for(let k=1;k<=sn;k++){nx=ox+(gx-ox)*k/sn;nz=oz+(gz-oz)*k/sn;const vx=k===1?ox:lx,vz=k===1?oz:lz,h=hindernisse(nx,nz),p=uferSchritt(vx,vz,h[0],h[1]);nx=lx=p[0];nz=lz=p[1]}
     const bew=Math.hypot(nx-ox,nz-oz);if(ziel&&bew<SPEED*dt*.25){haengt+=dt;if(haengt>.5){ziel=null;zielMarke.visible=false;haengt=0}}else haengt=0;
     spieler.position.x=nx;spieler.position.z=nz;
     const w=Math.atan2(dx,dz);let dw=w-blickWinkel;dw=Math.atan2(Math.sin(dw),Math.cos(dw));blickWinkel+=dw*Math.min(1,dt*12);spieler.rotation.y=blickWinkel;

@@ -916,6 +916,9 @@ function ort1(){const bx=gx(-96),zz=-96;
   {const x1=gx(-85),z1=-85,x2=bx,z2=-96,Ln=Math.hypot(x2-x1,z2-z1),rt=Math.atan2(x2-x1,z2-z1),B=LG((x1+x2)/2,(z1+z2)/2,rt);B.b(0,.17,0,6.8,.34,Ln+.6,0x7a5230);for(let k=-Ln/2;k<Ln/2;k+=1.1)B.b(0,.36,k,6.8,.05,.18,0x4a3220);
     [-1,1].forEach(sg=>{B.b(sg*3.4,.95,0,.14,.14,Ln,0x6a4220);for(let k=-Ln/2;k<=Ln/2+.1;k+=2.2)B.b(sg*3.4,.5,k,.16,1,.16,0x7a5230);const p=B.P(sg*3.4,-Ln/2),q=B.P(sg*3.4,Ln/2);sperrLinie(p[0],p[1],q[0],q[1],.15)});
     [-1,1].forEach(sg=>{inst('box',x2+sg*3.7,3.5,z2+5.5,.14,.14,12,0x4a4a52,0,.58);inst('cyl',x2+sg*3.7,6.9,z2-.2,.22,.22,.22,0x4a4a52)})}
+  /* Holzbrücke am Hintertor über den Graben zum Ausgang */
+  {const B=LG(0,-181.1,0),Ln=9.4;B.b(0,.17,0,6,.34,Ln,0x7a5230);for(let k=-Ln/2+.3;k<Ln/2;k+=1.1)B.b(0,.36,k,6,.05,.18,0x4a3220);
+    [-1,1].forEach(sg=>{B.b(sg*3,.95,0,.14,.14,Ln,0x6a4220);for(let k=-Ln/2+.1;k<=Ln/2;k+=2.3)B.b(sg*3,.5,k,.16,1,.16,0x7a5230);sperrLinie(sg*3,-176.4,sg*3,-185.8,.15)})}
   for(let i=-3;i<=3;i++)inst('cyl',bx+i*.85,5.2,zz+1.2,.07,2.6,.07,0x4a4a52);inst('box',bx,6.4,zz+1.2,6,.12,.12,0x4a4a52);inst('box',bx,4.4,zz+1.2,6,.12,.12,0x4a4a52);inst('box',bx,5.4,zz+1.2,6,.1,.1,0x4a4a52);
   [-1,1].forEach(s=>flagge(bx+s*8.9,11.9,zz,4.2,s>0?0xc03a3a:0x3a5ea8,0xf2f2ea,1.4));
   [[-1,0xc03a3a],[1,0x3a5ea8]].forEach(p=>ritterFig(bx+p[0]*5.9,zz-6,Math.PI,6,p[1],0xf2f2ea));
