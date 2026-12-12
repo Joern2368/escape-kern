@@ -1,4 +1,4 @@
-document.body.insertAdjacentHTML('afterbegin', "<div id=\"fehler\"></div>\n<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-hidden=\"true\"><defs id=\"stildefs\"></defs></svg>\n<div id=\"altbuch\"><div id=\"buch\"><div id=\"L\"></div><div id=\"R\"></div></div></div>\n<div id=\"comic\">\n <div id=\"tisch\"><div id=\"heft\"></div></div>\n <div id=\"leiste\">\n  <button class=\"rund\" id=\"czurueck\" aria-label=\"Zurück\"><svg viewBox=\"0 0 24 24\"><path d=\"M16 3L6 12L16 21Z\"/></svg></button>\n  <button id=\"clies\">Vorlesen</button>\n  <button id=\"ceinzeln\">Bild für Bild</button>\n  <button class=\"rund\" id=\"cweiter\" aria-label=\"Weiter\"><svg viewBox=\"0 0 24 24\"><path d=\"M8 3L18 12L8 21Z\"/></svg></button>\n </div>\n</div>\n");
+document.body.insertAdjacentHTML('afterbegin', "<div id=\"fehler\"></div>\n<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-hidden=\"true\"><defs id=\"stildefs\"></defs></svg>\n<div id=\"altbuch\"><div id=\"buch\"><div id=\"L\"></div><div id=\"R\"></div></div></div>\n<div id=\"comic\">\n <div id=\"tisch\"><div id=\"heft\"></div></div>\n <div id=\"cwahl\"></div>\n <div id=\"leiste\">\n  <button class=\"rund\" id=\"czurueck\" aria-label=\"Zurück\"><svg viewBox=\"0 0 24 24\"><path d=\"M16 3L6 12L16 21Z\"/></svg></button>\n  <button id=\"clies\">Vorlesen</button>\n  <button id=\"ceinzeln\">Bild für Bild</button>\n  <button id=\"csprache\" aria-label=\"Sprache\"></button>\n  <button class=\"rund\" id=\"cweiter\" aria-label=\"Weiter\"><svg viewBox=\"0 0 24 24\"><path d=\"M8 3L18 12L8 21Z\"/></svg></button>\n </div>\n</div>\n");
 (function(){
 CONFIG.ablauf = CONFIG.ablauf || []; CONFIG.stil = 'popup'; const C = CONFIG;
 const $ = s => document.querySelector(s);
@@ -34718,10 +34718,24 @@ POP_TEILE.igelhaus = { text: 'Igelhaus aus einem Karton mit Tür und Laub', baue
     g.restore(); g.strokeStyle = '#1d1512'; g.lineWidth = 7; g.beginPath(); g.moveTo(98, H - 18); g.lineTo(98, 236); g.arc(200, 236, 102, Math.PI, 0); g.lineTo(302, H - 18); g.stroke(); });
   o.userData.h = h; o.userData.b = h * 440 / 360; return o; } };
 
+/* ---------- Weitere Sprachen: CONFIG.sprachen: [`tr`], je Sprache tr: { titel }, an jedem Text das Feld mit Kürzel (text_tr, erzaehl_tr, unten_tr, laut_tr) ----------
+   Tabelle SPR, Flaggen und Stimmen kommen aus der Klappbuch-Engine; umgeschaltet wird ohne Neuladen (cSprache). */
+const CW = { de: ['Ende', 'Stopp', 'Bild für Bild', 'Ganze Seite', 'Die Seite wird gezeichnet …'], tr: ['Son', 'Durdur', 'Resim resim', 'Tüm sayfa', 'Sayfa çiziliyor …'], ar: ['النهاية', 'إيقاف', 'صورة صورة', 'الصفحة كاملة', 'يتم رسم الصفحة …'], uk: ['Кінець', 'Стоп', 'Кадр за кадром', 'Уся сторінка', 'Сторінка малюється …'],
+  ru: ['Конец', 'Стоп', 'Кадр за кадром', 'Вся страница', 'Страница рисуется …'], ku: ['Dawî', 'Bisekine', 'Wêne bi wêne', 'Hemû rûpel', 'Rûpel tê xêzkirin …'], pl: ['Koniec', 'Stop', 'Obrazek po obrazku', 'Cała strona', 'Strona się rysuje …'], sq: ['Fund', 'Ndalo', 'Figurë pas figure', 'E gjithë faqja', 'Faqja po vizatohet …'], bg: ['Край', 'Стоп', 'Кадър по кадър', 'Цялата страница', 'Страницата се рисува …'],
+  en: ['The End', 'Stop', 'Picture by picture', 'Whole page', 'Drawing the page …'], fa: ['پایان', 'توقف', 'تصویر به تصویر', 'همهٔ صفحه', 'صفحه کشیده می‌شود …'], prs: ['پایان', 'توقف', 'تصویر به تصویر', 'تمام صفحه', 'صفحه رسم می‌شود …'], sr: ['Kraj', 'Stop', 'Slika po slika', 'Cela strana', 'Strana se crta …'], zh: ['完', '停止', '逐格看', '整页', '正在画这一页…'] };
+const cWort = i => (CW[sprache] || CW.de)[i], cRtl = () => !!SPR[sprache].rtl, cZeichen = () => !!SPR[sprache].zeichen;
+const cTitelText = () => String((sprache !== 'de' && C[sprache] && C[sprache].titel) || C.titel || '');
+const cL = (o, feld) => sprache === 'de' ? o[feld] : (o[feld + '_' + sprache] || (o[sprache] && o[sprache][feld]) || o[feld]);
+/* Kopie eines Bildes mit den Texten der gewählten Sprache (fehlt eine Übersetzung, bleibt Deutsch stehen) */
+function cUebersetzt(b){ const n = Object.assign({}, b); if(sprache === 'de') return n; ['erzaehl', 'unten', 'laut'].forEach(f => { if(b[f]) n[f] = cL(b, f); });
+  if(b.laut && typeof b.laut === 'object') n.laut = Object.assign({}, b.laut, { text: typeof n.laut === 'string' ? n.laut : b.laut.text === 'Ende' ? cWort(0) : cL(b.laut, 'text') });
+  n.sagt = typeof b.sagt === 'string' ? cL(b, 'sagt') : (b.sagt || []).map(t => Object.assign({}, t, { text: t['text_' + sprache] || t['sagt_' + sprache] || (typeof t[sprache] === 'string' ? t[sprache] : 0) || t.text })); return n; }
+const cSeiteL = s => Array.isArray(s) ? s.map(x => x.bilder ? Object.assign({}, x, { bilder: x.bilder.map(cUebersetzt) }) : cUebersetzt(x)) : Object.assign({}, s, { bilder: (s.bilder || []).map(cUebersetzt) });
+
 /* ---------- Einfache Schreibweise (Assistent): CONFIG.personen einmal, je Seite nur eine Liste von Bildern ----------
    personen: [{ name, teil, haut, haar ... }]; in buehne.teile genügt dann { name, platz, haltung ... }.
    seiten: [{ bilder: [ ... ] }]; die Aufteilung der Seite (Reihen, Höhen, Breiten) wird ausgerechnet. ende ist freiwillig. */
-const cLaenge = b => [b.erzaehl, b.unten].concat((b.sagt || []).map(s => s.text)).reduce((a, t) => a + String(t || '').length, 0);
+const cLaenge = b => [b.erzaehl, b.unten].concat((b.sagt || []).map(s => s.text)).reduce((a, t) => a + String(t || '').length, 0) * (cZeichen() ? 1.8 : 1);
 const cArt = t => (POP_TEILE[t.teil] || {}).art || '';
 function cTeile(b){ const P = C.personen || [], T = ((b.buehne || {}).teile || []).map(t => { const p = P.find(x => t.name && String(x.name).toLowerCase() === String(t.name).toLowerCase()); return Object.assign({}, p || {}, t); });
   b.buehne = Object.assign({}, b.buehne, { teile: T }); if(typeof b.sagt === 'string') b.sagt = [{ wer: (T[0] || {}).name, text: b.sagt }]; b.sagt = (b.sagt || []).filter(s => s && s.text);
@@ -34739,12 +34753,14 @@ function cReihen(bilder){ const B = bilder.map(cTeile), n = B.length, alle = [];
     suche(i + 1, reihen.concat([[B[i]]]), c + Math.max(0, 1.1 - cBreit(B[i])));
     if(i + 1 < n) suche(i + 2, reihen.concat([[B[i], B[i + 1]]]), c + Math.max(0, cBreit(B[i])) * 1.3 + Math.max(0, cBreit(B[i + 1])) * 1.3); };
   suche(0, [], 0);
-  return alle.sort((a, b) => a.c - b.c).slice(0, 4).map(a => a.reihen.map((g, i) => ({ hoehe: hoehe(g), bilder: g.map(b => Object.assign({}, b, { breite: b.breite ? b.breite / 50 : 1 + Math.max(-.15, Math.min(.5, cBreit(b) * .25)) + (g.length > 1 && cBreit(g[0]) === cBreit(g[1]) && b === g[i % 2] ? .12 : 0) })) }))); }
+  /* zuletzt jedes Bild in voller Breite: nur für den Fall, dass eine Sprechblase (langes Wort) sonst nirgends passt */
+  alle.sort((a, b) => a.c - b.c); const wahl = alle.slice(0, 4), breit = alle.find(a => a.reihen.length === n); if(breit && wahl.indexOf(breit) < 0) wahl.push(breit); return wahl.map(a => a.reihen.map((g, i) => ({ hoehe: hoehe(g), bilder: g.map(b => Object.assign({}, b, { breite: b.breite ? b.breite / 50 : 1 + Math.max(-.15, Math.min(.5, cBreit(b) * .25)) + (g.length > 1 && cBreit(g[0]) === cBreit(g[1]) && b === g[i % 2] ? .12 : 0) })) }))); }
 const cSeite = s => Array.isArray(s) && s[0] && s[0].bilder ? [s] : cReihen((Array.isArray(s) ? s : s.bilder) || []);
 const cOhneText = b => ({ art: 'halb', wer: b.wer, buehne: b.buehne });
 
 /* ---------- Kästen auf der Seite verteilen ---------- */
-function cKaesten(reihen, nr){ const aus = [], frei = CH - CRAND - 52 - CLUECKE * (reihen.length - 1), summe = reihen.reduce((a, r) => a + (r.hoehe || 1), 0); let y = CRAND;
+const cWahlReihen = () => SPRACHEN.length ? Math.ceil((SPRACHEN.length + 1) / 3) : 0;
+function cKaesten(reihen, nr){ const aus = [], frei = CH - CRAND - 52 - (nr === 0 && SPRACHEN.length ? cWahlReihen() * 82 - 14 : 0) - CLUECKE * (reihen.length - 1), summe = reihen.reduce((a, r) => a + (r.hoehe || 1), 0); let y = CRAND;
   reihen.forEach((r, ri) => { const h = Math.round(frei * (r.hoehe || 1) / summe), n = r.bilder.length, bs = r.bilder.reduce((a, b) => a + (b.breite || 1), 0), W = CB - 2 * CRAND - CLUECKE * (n - 1); let x = CRAND;
     const s = (ri + nr) % 2 ? 13 : -13; /* schräge Trennung, je Reihe andersherum */
     r.bilder.forEach((b, i) => { const w = Math.round(W * (b.breite || 1) / bs), l = i > 0 ? Math.abs(s) : 0, re = i < n - 1 ? Math.abs(s) : 0;
@@ -34757,8 +34773,10 @@ function cKaesten(reihen, nr){ const aus = [], frei = CH - CRAND - 52 - CLUECKE 
 
 /* ---------- Text messen und umbrechen ---------- */
 const cMess = document.createElement('canvas').getContext('2d');
-function cBreite(t, px){ cMess.font = '700 ' + (px || 30) + 'px ' + CSCHRIFT; return cMess.measureText(t).width; }
-function cZeilen(t, max){ const z = []; let l = ''; String(t).split(' ').forEach(w => { const n = l ? l + ' ' + w : w; if(l && cBreite(n) > max){ z.push(l); l = w; } else l = n; }); if(l) z.push(l); return z; }
+function cBreite(t, px){ cMess.font = '700 ' + (px || (cRtl() ? 35 : 30)) + 'px ' + CSCHRIFT; return cMess.measureText(t).width; }
+/* Wörter, bei Schrift ohne Leerzeichen einzelne Zeichen (Satzzeichen bleiben am Zeichen davor) */
+function cWorte(t){ if(!cZeichen()) return String(t).split(' '); const l = []; Array.from(String(t)).forEach(c => { if(l.length && ('，。！？、：；）》…!?,.:; '.indexOf(c) >= 0 || /[a-z0-9]/i.test(c) && /[a-z0-9]$/i.test(l[l.length - 1]))) l[l.length - 1] += c; else l.push(c); }); return l; }
+function cZeilen(t, max, px){ const z = [], luft = cZeichen() ? '' : ' '; let l = ''; cWorte(t).forEach(w => { const n = l ? l + luft + w : w; if(l && cBreite(n, px) > max){ z.push(l); l = w; } else l = n; }); if(l) z.push(l); return z; }
 function cErzaehler(k){ const aus = [], p = 12; [['erzaehl', 0], ['unten', 1]].forEach(a => { const t = k.b[a[0]]; if(!t) return; let z = cZeilen(t, k.w - 70); for(let m = k.w - 90; m > 120; m -= 20){ const q = cZeilen(t, m); if(q.length > z.length) break; z = q; } /* Zeilen etwa gleich lang */ const w = Math.max(...z.map(s => cBreite(s))) + 2 * p + 8, h = z.length * 36 + 14;
     const li = Math.max(k.ecken[0][0], k.ecken[3][0]), re = Math.min(k.ecken[1][0], k.ecken[2][0]); aus.push({ text: t, z, w, h, x: a[1] ? re - w : li, y: a[1] ? k.h - h : 0 }); }); return aus; }
 
@@ -34817,14 +34835,17 @@ function cSzene(k){ const T = POP.T, b = k.b; (b.buehne.teile || []).forEach(t =
   z.szene.updateMatrixWorld(true); alle.forEach(e => { if(e.d.art === 'figur') cNachVorn(z, e); });
   const messen = () => { z.szene.updateMatrixWorld(true); alle.forEach(e => { e.kasten = new T.Box3().setFromObject(e.o); }); }; messen();
   /* Wer zusammen im Bild ist, steht auch nah beisammen (sonst würden die Figuren winzig) */
-  const steht = figs.filter(e => !cSitzt(e) && !e.t.auf);
-  if(steht.length > 1 && steht.length === figs.length && art !== 'weit' && b.zusammen !== false){ const br = steht.map(e => e.kasten.max.x - e.kasten.min.x), l = b.abstand === undefined ? .16 : b.abstand, g = br.reduce((a, c) => a + c, 0) + l * (br.length - 1);
+  const frei = figs.filter(e => !cSitzt(e) && !e.t.auf), nass = e => !!(z.plaetze[e.t.platz] || {}).wasser, imSee = frei.filter(nass), land = frei.filter(e => !nass(e));
+  /* Was im Wasser schwimmt (Ball, Ente), bleibt dort; die anderen stehen am Ufer daneben, nicht mit im Teich */
+  const ufer = imSee.length > 0 && land.length > 0 && !!z.see, steht = ufer ? land : frei;
+  const teich = p => { const w = z.see; return !!w && land.length > 0 && w.rx < 3 && p.y < .08 && Math.pow((p.x - w.x) / (w.rx + .1), 2) + Math.pow((p.z - w.z) / (w.rz + .1), 2) < 1; };
+  if((steht.length > 1 || ufer) && frei.length === figs.length && art !== 'weit' && b.zusammen !== false){ const br = steht.map(e => e.kasten.max.x - e.kasten.min.x), l = b.abstand === undefined ? .16 : b.abstand, g = br.reduce((a, c) => a + c, 0) + l * (br.length - 1);
     /* stehen sie verschieden hoch (Baumhaus, Podest), zählt die Stelle der untersten Figur */
     const y = Math.min(...steht.map(e => e.o.position.y)), hoch = steht.some(e => e.o.position.y > y + .12), basis = hoch ? steht.filter(e => e.o.position.y < y + .12) : steht;
-    const mitte = basis.reduce((a, e) => a + e.o.position.x, 0) / basis.length - g / 2, zz = Math.max(...basis.map(e => e.o.position.z));
+    const mitte = ufer ? Math.min(...imSee.map(e => e.kasten.min.x)) - .12 - g : basis.reduce((a, e) => a + e.o.position.x, 0) / basis.length - g / 2, zz = ufer ? z.see.z + z.see.rz + .3 : Math.max(...basis.map(e => e.o.position.z));
     const lege = (dx, dz) => { let x = mitte + dx; return steht.map((e, i) => { const m = (e.kasten.min.x + e.kasten.max.x) / 2 - e.o.position.x, p = new T.Vector3(x + br[i] / 2 - m, y, zz + dz - i * .04); x += br[i] + l; return p; }); };
     /* eine Stelle suchen, an der niemand in einem Brunnen oder Möbel steht */
-    let wahl = null; kinoAufrecht(z, () => { const liste = kinoKulisse(z).concat(alle.filter(e => figs.indexOf(e) < 0).map(e => e.o)); [0, .35, .7].forEach(dz => [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.5, -1.5].forEach(dx => { if(wahl && !wahl.n) return; const p = lege(dx, dz), n = steht.filter((e, i) => kinoBesetzt(z, e, p[i], liste)).length; if(!wahl || n < wahl.n) wahl = { n, p }; })); });
+    let wahl = null; kinoAufrecht(z, () => { const liste = kinoKulisse(z).concat(alle.filter(e => figs.indexOf(e) < 0).map(e => e.o)); [0, .35, .7].forEach(dz => [0, .35, -.35, .7, -.7, 1.1, -1.1, 1.5, -1.5].forEach(dx => { if(wahl && !wahl.n) return; const p = lege(dx, dz), n = steht.filter((e, i) => kinoBesetzt(z, e, p[i], liste) || teich(p[i])).length; if(!wahl || n < wahl.n) wahl = { n, p }; })); });
     steht.forEach((e, i) => { e.o.position.copy(wahl.p[i]); }); messen(); }
   const kam = z.kamera, erz = cErzaehler(k); k.erz = erz; kam.fov = 36; kam.aspect = k.w / k.h; kam.updateProjectionMatrix();
   const liegt = figs.some(e => ['liegen', 'schlafen'].indexOf(e.o.userData.haltung) >= 0);
@@ -34921,8 +34942,8 @@ function cBlaseSvg(k, B, i){ const x = k.x + B.x, y = k.y + B.y, rx = Math.min(B
   const R = 'x="' + x + '" y="' + y + '" width="' + B.w + '" height="' + B.h + '" rx="' + rx + '"', Z = L > 14 ? '<path class="fl" fill="#fff" d="M' + [ax + nx, ay + ny].map(Math.round) + 'Q' + [(ax + tx) / 2 + nx * .9, (ay + ty) / 2 + ny * .2, tx, ty].map(Math.round) + 'Q' + [(ax + tx) / 2, (ay + ty) / 2, ax - nx, ay - ny].map(Math.round) + 'Z"' : '';
   return '<g class="blase" data-k="' + k.nr + '" data-t="' + i + '"><rect ' + R + ' fill="#fff" stroke="' + CTINTE + '" stroke-width="9"/>' + (Z ? Z + ' stroke="' + CTINTE + '" stroke-width="9" stroke-linejoin="round"/>' : '') + '<rect class="fl" ' + R + ' fill="#fff"/>' + (Z ? Z + '/>' : '')
     + B.z.map((t, j) => '<text text-anchor="middle" x="' + mx + '" y="' + (y + 12 + 27 + j * 36) + '">' + esc(t) + '</text>').join('') + '</g>'; }
-function cSeiteHtml(s, seite){ const d = document.createElement('div'); d.className = 'seite ' + seite; d.dataset.nr = s.nr;
-  if(!s.fertig){ d.innerHTML = '<div class="warte">Die Seite wird gezeichnet …</div>'; return d; }
+function cSeiteHtml(s, seite){ const d = document.createElement('div'); d.className = 'seite ' + seite + (cRtl() ? ' rtl' : ''); d.dataset.nr = s.nr;
+  if(!s.fertig){ d.innerHTML = '<div class="warte">' + cWort(4) + '</div>'; return d; }
   let t = '', svg = '', raus = '';
   const bild = f => '<img alt="" data-n="' + esc(f.name) + '" src="' + f.url + '" style="left:' + f.x + 'px;top:' + f.y + 'px;width:' + f.w + 'px;height:' + f.h + 'px">';
   s.kaesten.forEach(k => { const p = k.ecken.map(e => e[0] + 'px ' + e[1] + 'px').join(',');
@@ -34931,33 +34952,39 @@ function cSeiteHtml(s, seite){ const d = document.createElement('div'); d.classN
     svg += '<g data-k="' + k.nr + '"><polygon points="' + k.ecken.map(e => (k.x + e[0]) + ',' + (k.y + e[1])).join(' ') + '" fill="none" stroke="' + CTINTE + '" stroke-width="6" stroke-linejoin="round"/></g>'; });
   let ob = ''; s.kaesten.forEach(k => { ob += '<g data-k="' + k.nr + '">';
     if(k.laut){ const l = k.laut, cx = k.x + l.x + l.w / 2, cy = k.y + l.y + l.h / 2; ob += '<text text-anchor="middle" transform="rotate(-8 ' + cx + ' ' + cy + ')" x="' + cx + '" y="' + (cy + l.px * .34) + '" style="font:700 ' + l.px + 'px ' + CSCHRIFT.split("'").join('') + ';fill:' + l.farbe + ';stroke:' + CTINTE + ';stroke-width:12px;paint-order:stroke;stroke-linejoin:round">' + esc(l.text) + '</text>'; }
-    k.erz.forEach((e, i) => { ob += '<g class="erz" data-k="' + k.nr + '" data-e="' + i + '"><rect class="fl" x="' + (k.x + e.x) + '" y="' + (k.y + e.y) + '" width="' + e.w + '" height="' + e.h + '" fill="#ffe17a" stroke="' + CTINTE + '" stroke-width="5"/>' + e.z.map((x, j) => '<text x="' + (k.x + e.x + 16) + '" y="' + (k.y + e.y + 34 + j * 36) + '">' + esc(x) + '</text>').join('') + '</g>'; });
+    k.erz.forEach((e, i) => { ob += '<g class="erz" data-k="' + k.nr + '" data-e="' + i + '"><rect class="fl" x="' + (k.x + e.x) + '" y="' + (k.y + e.y) + '" width="' + e.w + '" height="' + e.h + '" fill="#ffe17a" stroke="' + CTINTE + '" stroke-width="5"/>' + e.z.map((x, j) => '<text x="' + (k.x + e.x + (cRtl() ? e.w - 16 : 16)) + '" y="' + (k.y + e.y + 34 + j * 36) + '">' + esc(x) + '</text>').join('') + '</g>'; });
     k.blasen.forEach((B, i) => { ob += cBlaseSvg(k, B, i); }); ob += '</g>'; });
-  if(s.art === 'deckel'){ const z = cTitel(C.titel, 92); ob += z.z.map((x, i) => '<text text-anchor="middle" x="400" y="' + (128 + i * z.px * 1.12) + '" style="font:700 ' + z.px + 'px ' + CSCHRIFT.split("'").join('') + ';fill:#ffd02e;stroke:' + CTINTE + ';stroke-width:20px;paint-order:stroke;stroke-linejoin:round">' + esc(x) + '</text>').join(''); }
-  d.innerHTML = t + '<svg class="ueber" viewBox="0 0 800 1066">' + svg + '</svg>' + raus + '<svg class="ueber" viewBox="0 0 800 1066">' + ob + '</svg>' + (s.art ? '' : '<div class="nr">' + s.nr + '</div>');
+  if(s.art === 'deckel'){ const z = cTitel(cTitelText(), 92); ob += z.z.map((x, i) => '<text text-anchor="middle" x="400" y="' + (128 + i * z.px * 1.12) + '" style="font:700 ' + z.px + 'px ' + CSCHRIFT.split("'").join('') + ';fill:#ffd02e;stroke:' + CTINTE + ';stroke-width:20px;paint-order:stroke;stroke-linejoin:round">' + esc(x) + '</text>').join(''); }
+  d.innerHTML = t + '<svg class="ueber" viewBox="0 0 800 1066">' + svg + '</svg>' + raus + '<svg class="ueber" viewBox="0 0 800 1066">' + ob + '</svg>' + (s.art ? '' : '<div class="nr">' + s.nr + '</div>')
+    + (s.nr === 0 && SPRACHEN.length ? '<div class="sprachen" dir="ltr">' + ['de'].concat(SPRACHEN).map(k => '<button class="sprw' + (k === sprache ? ' an' : '') + '" data-s="' + k + '">' + flagge(k) + esc(SPR[k].name) + '</button>').join('') + '</div>' : '');
   return d; }
-function cTitel(t, px){ for(; px > 40; px -= 4){ const z = []; let l = ''; String(t).split(' ').forEach(w => { const n = l ? l + ' ' + w : w; if(l && cBreite(n, px) > 690){ z.push(l); l = w; } else l = n; }); z.push(l); if(z.length < 3 && Math.max(...z.map(x => cBreite(x, px))) < 700) return { z, px }; } return { z: [t], px: 40 }; }
+function cTitel(t, px){ for(; px > 40; px -= 4){ const z = cZeilen(t, 690, px); if(z.length < 3 && Math.max(...z.map(x => cBreite(x, px))) < 700) return { z, px }; } return { z: cZeilen(t, 690, 40), px: 40 }; }
 
 /* ---------- Seiten vorbereiten: eine nach der anderen, die sichtbaren zuerst ---------- */
-const CT = C.seiten.map(cSeite), CBILDER = [].concat(...[].concat(...CT.map(w => w[0])).map(r => r.bilder));
-const CDECKEL = cTeile(C.deckel || cOhneText(CBILDER[0])), CENDE = cTeile(C.ende || Object.assign(cOhneText(CBILDER[CBILDER.length - 1]), { laut: { text: 'Ende', gross: 120 } }));
-if(C.personen || !C.ende) CDECKEL.frei = 70 + cTitel(C.titel, 92).z.length * 100; if(C.quelle) CENDE.unten = C.quelle;
-CS.push({ nr: 0, art: 'deckel', reihen: [{ bilder: [CDECKEL] }] }); CT.forEach((w, i) => CS.push({ nr: i + 1, reihen: w[0], wahl: w })); CS.push({ nr: CS.length, art: 'ende', reihen: [{ bilder: [CENDE] }] });
-CS.forEach(s => { s.kaesten = cKaesten(s.reihen, s.nr); s.kaesten.forEach((k, i) => { k.nr = i; }); });
+function cAufbau(){ const L = [], CT = C.seiten.map(s => cSeite(cSeiteL(s))), B = [].concat(...[].concat(...CT.map(w => w[0])).map(r => r.bilder));
+  const deckel = cTeile(C.deckel ? cUebersetzt(C.deckel) : cOhneText(B[0])), ende = cTeile(C.ende ? cUebersetzt(C.ende) : Object.assign(cOhneText(B[B.length - 1]), { laut: { text: cWort(0), gross: 120 } }));
+  if(C.personen || !C.ende) deckel.frei = 70 + cTitel(cTitelText(), 92).z.length * 100; if(C.quelle) ende.unten = C.quelle;
+  L.push({ nr: 0, art: 'deckel', reihen: [{ bilder: [deckel] }] }); CT.forEach((w, i) => L.push({ nr: i + 1, reihen: w[0], wahl: w })); L.push({ nr: L.length, art: 'ende', reihen: [{ bilder: [ende] }] });
+  L.forEach(s => { s.kaesten = cKaesten(s.reihen, s.nr); s.kaesten.forEach((k, i) => { k.nr = i; }); }); return L; }
+const CFACH = {}; /* fertige Seiten je Sprache: Deutsch und die gewählte bleiben, damit das Umschalten schnell geht */
+const cWeg = s => s.kaesten.forEach(k => [k.grund].concat((k.figuren || []).map(x => x.url)).forEach(u => { if(u) URL.revokeObjectURL(u); }));
+CFACH[sprache] = cAufbau(); CS.push(...CFACH[sprache]);
+function cSprache(k){ if(!SPR[k] || k === sprache || K.dreht || (k !== 'de' && SPRACHEN.indexOf(k) < 0)) return; cStumm(); if(sprache !== 'de') K.fremd = sprache; sprache = SPRJETZT = k; try{ localStorage.setItem(SPRKEY, k); }catch(e){}
+  Object.keys(CFACH).forEach(a => { if(a !== 'de' && a !== k){ CFACH[a].filter(s => s.fertig).forEach(cWeg); delete CFACH[a]; } }); if(!CFACH[k]) CFACH[k] = cAufbau(); CS.length = 0; CS.push(...CFACH[k]); document.documentElement.lang = k; cZeige(); if(K.bereit) cLauf(); }
 async function cFertig(s){ if(s.fertig) return; if(s.baut) return s.baut; s.baut = (async () => { 
-  const alles = async () => { for(const k of s.kaesten){ await cZeichnen(k); await new Promise(r => setTimeout(r, 10)); } return s.kaesten.reduce((a, k) => a + k.blasen.reduce((c, b) => c + Math.max(0, b.kosten - 500), 0), 0); };
-  let best = { w: await alles(), kaesten: s.kaesten }; for(const w of (s.wahl || []).slice(1)){ if(best.w < 60) break; s.kaesten = cKaesten(w, s.nr); s.kaesten.forEach((k, i) => { k.nr = i; }); const q = await alles(), weg = q < best.w ? best.kaesten : s.kaesten; if(q < best.w) best = { w: q, kaesten: s.kaesten }; weg.forEach(k => [k.grund].concat(k.figuren.map(x => x.url)).forEach(u => URL.revokeObjectURL(u))); }
+  const alles = async () => { for(const k of s.kaesten){ await cZeichnen(k); await new Promise(r => setTimeout(r, 10)); } return s.kaesten.reduce((a, k) => a + k.blasen.reduce((c, b) => c + Math.max(0, b.kosten - 500), 0) + ((k.b.sagt || []).length - k.blasen.length) * 9000 /* fehlende Blase */, 0); };
+  let best = { w: await alles(), kaesten: s.kaesten }; let nr = 0; for(const w of (s.wahl || []).slice(1)){ if(best.w < 60 || (++nr > 3 && best.w < 9000)) break; s.kaesten = cKaesten(w, s.nr); s.kaesten.forEach((k, i) => { k.nr = i; }); const q = await alles(), weg = q < best.w ? best.kaesten : s.kaesten; if(q < best.w) best = { w: q, kaesten: s.kaesten }; weg.forEach(k => [k.grund].concat(k.figuren.map(x => x.url)).forEach(u => URL.revokeObjectURL(u))); }
   s.kaesten = best.kaesten; s.fertig = true; cFrisch(s); })(); return s.baut; }
 async function cStart(){ await popStart(); const T = POP.T; try{ await document.fonts.load('700 30px Andika'); }catch(e){}
   /* eigener Zeichner mit durchsichtigem Hintergrund */
-  const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.outputEncoding = T.sRGBEncoding; r.setClearColor(0x000000, 0); POP.R.dispose(); if(POP.R.forceContextLoss) POP.R.forceContextLoss(); POP.R = r;
-  for(;;){ const s = CS.filter(x => !x.fertig).sort((a, b) => cFern(a) - cFern(b))[0]; if(!s) break; await cFertig(s); } }
+  const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap; r.outputEncoding = T.sRGBEncoding; r.setClearColor(0x000000, 0); POP.R.dispose(); if(POP.R.forceContextLoss) POP.R.forceContextLoss(); POP.R = r; K.bereit = true; await cLauf(); }
+function cLauf(){ if(!K.zeichnet) K.zeichnet = (async () => { try{ for(;;){ const s = CS.filter(x => !x.fertig).sort((a, b) => cFern(a) - cFern(b))[0]; if(!s) break; await cFertig(s); } } finally { K.zeichnet = null; } })(); return K.zeichnet; }
 const cFern = s => { const d = s.nr - K.nr; return d >= 0 ? d : -d + 1.5; };
 
 /* ---------- Heft zeigen und umblättern ---------- */
 const cDoppel = () => innerWidth > innerHeight * 1.12;
 const cPaar = n => n <= 0 ? [null, CS[0]] : [CS[n % 2 ? n : n - 1], CS[n % 2 ? n + 1 : n] || null]; /* Deckel rechts allein; 1-2, 3-4 ...; Rückseite links allein */
-function cFrisch(s){ HEFT.querySelectorAll('.seite[data-nr="' + s.nr + '"]').forEach(a => { const n = cSeiteHtml(s, a.classList.contains('l') ? 'l' : 'r'); n.style.cssText = a.style.cssText; if(a.classList.contains('hinten')) n.classList.add('hinten'); a.replaceWith(n); }); if(K.einzeln >= 0) cEinzelnZeigen(); }
+function cFrisch(s){ if(CS.indexOf(s) < 0) return; HEFT.querySelectorAll('.seite[data-nr="' + s.nr + '"]').forEach(a => { const n = cSeiteHtml(s, a.classList.contains('l') ? 'l' : 'r'); n.style.cssText = a.style.cssText; if(a.classList.contains('hinten')) n.classList.add('hinten'); a.replaceWith(n); }); if(K.einzeln >= 0) cEinzelnZeigen(); }
 function cLege(s, seite, x){ if(!s) return; const e = cSeiteHtml(s, seite); e.style.left = x + 'px'; HEFT.appendChild(e); }
 function cZeige(){ HEFT.innerHTML = ''; if(cDoppel()){ const p = cPaar(K.nr); cLege(p[0], 'l', 0); cLege(p[1], 'r', CB); } else cLege(CS[K.nr], K.nr % 2 ? 'l' : 'r', 0); cPasse(); cKnoepfe(); }
 function cPasse(){ const W = TISCH.clientWidth, H = TISCH.clientHeight; if(K.einzeln >= 0) return cEinzelnZeigen(); HEFT.classList.remove('einzeln');
@@ -34970,7 +34997,12 @@ function cBlaettern(r){ if(K.dreht) return; if(K.einzeln >= 0) return cEinzelnWe
     bl.style.transform = 'rotateY(' + (v ? 0 : -180) + 'deg)'; HEFT.appendChild(bl); void bl.offsetWidth; cPasse(); bl.style.transform = 'rotateY(' + (v ? -180 : 0) + 'deg)'; }
   else { const v = r > 0, unten = v ? n : alt, oben = v ? alt : n; cLege(CS[unten], unten % 2 ? 'l' : 'r', 0); bl.style.left = 0; bl.style.transformOrigin = '0 50%'; bl.appendChild(cSeiteHtml(CS[oben], oben % 2 ? 'l' : 'r')); bl.style.transform = 'rotateY(' + (v ? 0 : -100) + 'deg)'; HEFT.appendChild(bl); void bl.offsetWidth; cPasse(); bl.style.transform = 'rotateY(' + (v ? -100 : 0) + 'deg)'; }
   setTimeout(() => { K.dreht = false; cZeige(); }, 790); cKnoepfe(); }
-function cKnoepfe(){ const e = K.einzeln >= 0; $('#czurueck').classList.toggle('aus', !e && K.nr <= 0); $('#cweiter').classList.toggle('aus', !e && (cNaechste(1) >= CS.length)); $('#ceinzeln').classList.toggle('an', e); $('#ceinzeln').textContent = e ? 'Ganze Seite' : 'Bild für Bild'; $('#clies').classList.toggle('an', K.liest); $('#clies').textContent = K.liest ? 'Stopp' : 'Vorlesen'; }
+function cKnoepfe(){ const e = K.einzeln >= 0; $('#czurueck').classList.toggle('aus', !e && K.nr <= 0); $('#cweiter').classList.toggle('aus', !e && (cNaechste(1) >= CS.length)); $('#ceinzeln').classList.toggle('an', e); $('#ceinzeln').textContent = e ? cWort(3) : cWort(2); $('#clies').classList.toggle('an', K.liest); $('#clies').textContent = K.liest ? cWort(1) : SPR[sprache].t.vorlesen;
+  const b = $('#csprache'); b.style.display = SPRACHEN.length ? '' : 'none'; b.innerHTML = flagge(sprache) + '<span>' + esc(SPR[sprache].name) + '</span>'; }
+/* Sprachknopf in der Leiste: bei einer Zusatzsprache gleich umschalten, sonst Auswahl zeigen */
+function cWahl(zu){ const w = $('#cwahl'); if(zu || w.innerHTML){ w.innerHTML = ''; return; } w.innerHTML = ['de'].concat(SPRACHEN).map(k => '<button class="sprw' + (k === sprache ? ' an' : '') + '" data-s="' + k + '">' + flagge(k) + esc(SPR[k].name) + '</button>').join(''); }
+$('#csprache').onclick = () => { if(SPRACHEN.length === 1) cSprache(sprache === 'de' ? SPRACHEN[0] : 'de'); else cWahl(); };
+$('#comic').addEventListener('click', e => { const b = e.target.closest && e.target.closest('.sprw'); if(b){ cSprache(b.dataset.s); cWahl(true); } else if(!(e.target.closest && e.target.closest('#csprache'))) cWahl(true); });
 
 /* ---------- Bild für Bild: ein Kasten groß (für Tafel und Beamer) ---------- */
 function cSichtbar(){ return (cDoppel() ? cPaar(K.nr).filter(Boolean) : [CS[K.nr]]); }
@@ -34987,35 +35019,35 @@ function cTexte(s, nur){ const l = []; s.kaesten.forEach(k => { if(nur !== undef
 function cLies(liste){ cStumm(); if(!liste.length) return; const lauf = { aus: false }; K.lauf = lauf; K.liest = true; cKnoepfe(); let i = -1;
   const naechster = () => { if(lauf.aus) return; HEFT.querySelectorAll('.jetzt').forEach(e => e.classList.remove('jetzt')); i++; if(i >= liste.length){ cStumm(); return; } const t = liste[i], e = HEFT.querySelector('.seite[data-nr="' + t.s.nr + '"] ' + t.sel); if(e) e.classList.add('jetzt'); let dran = false; sprich(t.text, null, () => { if(dran) return; dran = true; setTimeout(naechster, 260); }); };
   naechster(); }
-$('#clies').onclick = () => { if(K.liest) return cStumm(); if(K.einzeln >= 0) return cLies(cTexte(CS[K.nr], K.einzeln)); cLies(K.nr === 0 ? [{ s: CS[0], k: null, sel: 'text', text: C.titel }] : [].concat(...cSichtbar().map(s => cTexte(s)))); };
+$('#clies').onclick = () => { if(K.liest) return cStumm(); if(K.einzeln >= 0) return cLies(cTexte(CS[K.nr], K.einzeln)); cLies(K.nr === 0 ? [{ s: CS[0], k: null, sel: 'text', text: cTitelText() }] : [].concat(...cSichtbar().map(s => cTexte(s)))); };
 
 /* ---------- Antippen und Wischen ---------- */
 let cTx = 0, cTy = 0, cTt = 0;
 TISCH.addEventListener('pointerdown', e => { cTx = e.clientX; cTy = e.clientY; cTt = performance.now(); });
 TISCH.addEventListener('pointerup', e => { const dx = e.clientX - cTx, dy = e.clientY - cTy; if(Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5){ cBlaettern(dx < 0 ? 1 : -1); return; } if(Math.abs(dx) > 14 || Math.abs(dy) > 14 || K.dreht) return;
-  const d = e.target.closest && e.target.closest('.seite'); if(!d){ return; } const s = CS[+d.dataset.nr], bl = e.target.closest('.blase'); if(!s || !s.fertig) return; if(bl){ const k = s.kaesten[+bl.dataset.k]; cLies([{ s, k, sel: '.blase[data-k="' + k.nr + '"][data-t="' + bl.dataset.t + '"]', text: k.blasen[+bl.dataset.t].text }]); return; }
+  if(e.target.closest && e.target.closest('.sprw')) return; const d = e.target.closest && e.target.closest('.seite'); if(!d){ return; } const s = CS[+d.dataset.nr], bl = e.target.closest('.blase'); if(!s || !s.fertig) return; if(bl){ const k = s.kaesten[+bl.dataset.k]; cLies([{ s, k, sel: '.blase[data-k="' + k.nr + '"][data-t="' + bl.dataset.t + '"]', text: k.blasen[+bl.dataset.t].text }]); return; }
   const r = d.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * CB, y = (e.clientY - r.top) / r.height * CH; if(s.nr === 0 && K.einzeln < 0){ cBlaettern(1); return; }
   const k = s.kaesten.find(q => x > q.x && x < q.x + q.w && y > q.y && y < q.y + q.h); if(!k) return; const i = k.erz.findIndex(t => x - k.x > t.x && x - k.x < t.x + t.w && y - k.y > t.y && y - k.y < t.y + t.h);
   if(i >= 0){ cLies([{ s, k, sel: '.erz[data-k="' + k.nr + '"][data-e="' + i + '"]', text: k.erz[i].text }]); return; }
   const f = k.figuren.slice().reverse().find(q => x - k.x > q.r.x0 && x - k.x < q.r.x1 && y - k.y > q.r.y0 && y - k.y < q.r.y1); if(!f) return; const b = d.querySelector((f.raus ? '.raus' : '.kasten') + '[data-k="' + k.nr + '"] img[data-n="' + f.name + '"]'); if(b){ b.classList.remove('huepf'); void b.offsetWidth; b.style.transformOrigin = '50% 100%'; b.classList.add('huepf'); } });
 $('#cweiter').onclick = () => cBlaettern(1); $('#czurueck').onclick = () => cBlaettern(-1);
-addEventListener('keydown', e => { if(e.ctrlKey || e.metaKey || e.altKey) return; if(['ArrowRight', 'PageDown', ' '].indexOf(e.key) >= 0){ e.preventDefault(); cBlaettern(1); } else if(['ArrowLeft', 'PageUp'].indexOf(e.key) >= 0){ e.preventDefault(); cBlaettern(-1); } });
+addEventListener('keydown', e => { if(e.key === ' ' && e.target.closest && e.target.closest('button')) return; if(e.ctrlKey || e.metaKey || e.altKey) return; if(['ArrowRight', 'PageDown', ' '].indexOf(e.key) >= 0){ e.preventDefault(); cBlaettern(1); } else if(['ArrowLeft', 'PageUp'].indexOf(e.key) >= 0){ e.preventDefault(); cBlaettern(-1); } });
 let cUhr = 0; addEventListener('resize', () => { clearTimeout(cUhr); cUhr = setTimeout(() => { if(!K.dreht) cZeige(); }, 150); });
 
 /* ---------- Vorschaubild für die App HTML-Klick (Name fest abgesprochen) ---------- */
 window.htmlKlickVorschau = async () => { const s = CS[0]; for(let i = 0; i < 200 && !POP.R; i++) await new Promise(r => setTimeout(r, 100)); await cFertig(s); const k = s.kaesten[0], c = popLein(600, 800), g = c.getContext('2d'), f = .75; g.fillStyle = '#fffdf6'; g.fillRect(0, 0, 600, 800); g.scale(f, f);
   const lade = u => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = u; }); g.drawImage(await lade(k.grund), k.x, k.y, k.w, k.h); for(const q of k.figuren) g.drawImage(await lade(q.url), k.x + q.x, k.y + q.y, q.w, q.h); g.lineWidth = 8; g.strokeStyle = CTINTE; g.strokeRect(k.x, k.y, k.w, k.h);
-  const z = cTitel(C.titel, 92); g.font = '700 ' + z.px + 'px ' + CSCHRIFT; g.textAlign = 'center'; g.lineJoin = 'round'; z.z.forEach((t, i) => { const y = 128 + i * z.px * 1.12; g.lineWidth = 20; g.strokeText(t, 400, y); g.fillStyle = '#ffd02e'; g.fillText(t, 400, y); });
+  const z = cTitel(cTitelText(), 92); g.font = '700 ' + z.px + 'px ' + CSCHRIFT; g.textAlign = 'center'; g.lineJoin = 'round'; z.z.forEach((t, i) => { const y = 128 + i * z.px * 1.12; g.lineWidth = 20; g.strokeText(t, 400, y); g.fillStyle = '#ffd02e'; g.fillText(t, 400, y); });
   return { bild: c.toDataURL('image/jpeg', .86), titel: String(C.titel || ''), art: 'comic', kategorie: 'buch' }; };
 
 /* Prüfhilfe: ?seite=3 schlägt gleich Seite 3 auf; __comic.warte() wartet, bis alle Seiten gezeichnet sind */
 { const n = parseInt(String(location.search || '').split('seite=')[1], 10); if(n > 0 && n < CS.length) K.nr = n; }
-document.title = C.titel; cZeige(); K.start = cStart(); K.start.catch(e => { const f = $('#fehler'); f.style.display = 'block'; f.textContent = 'Die Bilder konnten nicht gezeichnet werden. Ist das Gerät mit dem Internet verbunden? (' + e.message + ')'; });
+document.title = C.titel; document.documentElement.lang = sprache; cZeige(); K.start = cStart(); K.start.catch(e => { const f = $('#fehler'); f.style.display = 'block'; f.textContent = 'Die Bilder konnten nicht gezeichnet werden. Ist das Gerät mit dem Internet verbunden? (' + e.message + ')'; });
 /* Prüfhilfe: ein einzelnes Bild zeichnen, z. B. await __comic.probe({ buehne, wer, art, sagt }, 480, 400) -> Bild und Messwerte */
 async function cProbe(b, w, h){ const k = { b, x: 0, y: 0, w, h, nr: 0, ecken: [[0, 0], [w, 0], [w, h], [0, h]], messen: true }; await cZeichnen(k); const c = popLein(w, h), g = c.getContext('2d'), lade = (u, art) => new Promise((ja, nein) => { const i = new Image(); i.onload = () => ja(i); i.onerror = nein; i.src = u; });
   g.drawImage(await lade(k.grund), 0, 0, w, h); for(const q of k.figuren) g.drawImage(await lade(q.url), q.x, q.y, q.w, q.h);
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><style>text{font:700 30px Arial}</style>' + k.erz.map(e => '<rect x="' + e.x + '" y="' + e.y + '" width="' + e.w + '" height="' + e.h + '" fill="#ffe17a" stroke="#1d1512" stroke-width="5"/>').join('') + k.blasen.map((B, i) => cBlaseSvg(k, B, i)).join('') + '</svg>'; g.drawImage(await lade('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)), 0, 0);
   [k.grund].concat(k.figuren.map(q => q.url)).forEach(u => URL.revokeObjectURL(u));
   return { bild: c.toDataURL('image/jpeg', .8), figuren: k.figuren.map(q => ({ name: q.name, sicht: Math.round(q.sicht * 100), hoch: Math.round((q.r.y1 - q.r.y0) / h * 100), rand: Math.round(Math.max(-q.r.x0, q.r.x1 - w, -q.r.y0)) })), blasen: k.blasen.map(B => B.kosten), soll: (b.sagt || []).length }; }
-window.__comic = { probe: cProbe, katalog: () => ({ buehnen: Object.keys(POP_BUEHNEN).map(o => ({ ort: o, plaetze: POP_BUEHNEN[o].plaetze })), teile: Object.keys(POP_TEILE).map(t => ({ teil: t, art: POP_TEILE[t].art || '' })) }), K, CS, zeige: n => { K.nr = n; K.einzeln = -1; cZeige(); }, warte: () => K.start, blaettern: cBlaettern };
+window.__comic = { probe: cProbe, katalog: () => ({ buehnen: Object.keys(POP_BUEHNEN).map(o => ({ ort: o, plaetze: POP_BUEHNEN[o].plaetze })), teile: Object.keys(POP_TEILE).map(t => ({ teil: t, art: POP_TEILE[t].art || '' })) }), K, CS, zeige: n => { K.nr = n; K.einzeln = -1; cZeige(); }, sprache: cSprache, warte: async () => { await K.start; while(K.zeichnet) await K.zeichnet; }, blaettern: cBlaettern };
 })();
