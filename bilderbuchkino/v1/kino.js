@@ -7792,7 +7792,7 @@ const popHeller = (f, p) => popMix(f, '#ffffff', p || .25);
 
 /* ---------- Gesichter ---------- */
 function popGesicht(g, m, ky, k, art, haar){ const a = k * .36, d = '#2a1c14';
-  const brauen = (w1, hoch) => [-1, 1].forEach(s => PM.li(g, [[m + s * (a - k * .13), ky - k * (.27 + (hoch || 0)) + s * w1 * k], [m + s * (a + k * .13), ky - k * (.31 + (hoch || 0)) - s * w1 * k]], popDunkler(haar, .35), Math.max(3, k * .07)));
+  const brauen = (w1, hoch) => [-1, 1].forEach(s => PM.li(g, [[m + s * (a - k * .13), ky - k * (.33 + (hoch || 0)) + w1 * k], [m + s * (a + k * .13), ky - k * (.3 + (hoch || 0)) - w1 * k]], popDunkler(haar, .35), Math.max(3, k * .07)));
   if(art === 'boese') art = 'wuetend';
   if(art === 'schlafen'){ [-1, 1].forEach(s => PM.bo(g, m + s * a, ky + k * .02, k * .1, .15 * Math.PI, .85 * Math.PI, d, Math.max(3, k * .06))); }
   else if(art === 'muede'){ [-1, 1].forEach(s => { PM.el(g, m + s * a, ky + k * .08, k * .1, k * .08, d); PM.rr(g, m + s * a - k * .16, ky - k * .08, k * .32, k * .14, k * .05, 'rgba(110,70,45,.55)'); }); }
