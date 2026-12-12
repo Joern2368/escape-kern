@@ -55,7 +55,7 @@ button:focus{outline:none}button:focus-visible{outline:4px solid #1f5fbf;outline
 #schild .kvoll{position:absolute;right:3vh;bottom:3vh;font-size:max(18px,min(3.2vh,2.8vw));padding:1.2vh 2.4vh;border-radius:2vh;border:3px solid var(--tinte);background:var(--papier);box-shadow:0 4px 0 var(--tinte);display:flex;align-items:center;gap:.5em}
 #schild .kvoll svg{width:1.3em;height:1.3em}
 .flagge{display:inline-block;width:1.5em;height:1em;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
-#kino .popganz{position:absolute!important;z-index:9;left:auto!important;right:calc(var(--knopf)*1.25 + 19*var(--vh))!important;bottom:calc(2.4*var(--vh))!important;transform:none;font-size:calc(2.9*var(--vh))!important;height:calc(var(--knopf)*.86);padding:0 calc(2.4*var(--vh))!important;border-radius:calc(1.9*var(--vh))!important}
+#kino .popganz{display:none!important} /* dafür gibt es den Knopf in der Leiste */
 
 /* Vorhang: Anfang und Ende */
 #vorhang{position:absolute;inset:0;z-index:20;pointer-events:none}
@@ -74,5 +74,5 @@ button:focus{outline:none}button:focus-visible{outline:4px solid #1f5fbf;outline
 #schild .spr button{font-size:inherit;padding:1vh 2.2vh;border-radius:2vh;border:3px solid var(--tinte);background:var(--papier);display:flex;align-items:center;gap:.45em}
 #schild .spr button.an{background:var(--gelb)}
 #schild .quelle{font-size:min(2.2vh,2vw);color:#f0c9b8}
-@media (orientation:portrait){#kseite{bottom:auto;top:calc(2*var(--vh));right:calc(2.4*var(--vh))}#kino .popganz{right:calc(2.4*var(--vh))!important;bottom:calc(var(--knopf)*2.2 + 7*var(--vh))!important}#karte.oben,#karte.links,#karte.rechts{left:3vw;right:3vw;width:auto;max-width:none;transform:none;top:calc(9*var(--vh))}.werk button{padding:0 calc(1*var(--vh))}}
+@media (orientation:portrait){#kseite{bottom:auto;top:calc(2*var(--vh));right:calc(2.4*var(--vh))}#kweit span{display:none}#karte.oben,#karte.links,#karte.rechts{left:3vw;right:3vw;width:auto;max-width:none;transform:none;top:calc(9*var(--vh))}.werk button{padding:0 calc(1*var(--vh))}}
 @media (prefers-reduced-motion:reduce){#vorhang .bahn,#vorhang .kante,#blende{transition-duration:.01s}.kblase{animation:none}}
