@@ -1,0 +1,40 @@
+@font-face{font-family:'Andika';font-weight:400;font-display:swap;src:url('../../fonts/Andika-Regular.ttf') format('truetype')}@font-face{font-family:'Andika';font-weight:700;font-display:swap;src:url('../../fonts/Andika-Bold.ttf') format('truetype')}
+:root{--tinte:#1d1512;--papier:#fffdf6;--gelb:#ffe17a;--schrift:'Grundschrift','Andika','Trebuchet MS',Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#c99a68;color:var(--tinte);font-family:var(--schrift);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font-family:var(--schrift);color:var(--tinte);cursor:pointer;touch-action:manipulation}
+button:focus{outline:none}button:focus-visible{outline:4px solid #1f5fbf;outline-offset:3px}
+#fehler{position:fixed;left:0;right:0;top:0;z-index:999;background:#a8321f;color:#fff;padding:10px 16px;font-size:20px;display:none}
+#altbuch{display:none}
+#comic{position:fixed;inset:0;overflow:hidden}
+#tisch{position:absolute;left:0;right:0;top:0;bottom:72px;touch-action:pan-y}
+#heft{position:absolute;left:0;top:0;transform-origin:0 0;perspective:3600px;transition:transform .45s ease}
+#leiste{position:absolute;left:0;right:0;bottom:0;height:72px;display:flex;gap:14px;align-items:center;justify-content:center;background:#8d6138;z-index:30}
+#leiste button{height:54px;border:3px solid var(--tinte);border-radius:27px;background:var(--papier);font-size:21px;font-weight:700;padding:0 22px}
+#leiste .rund{width:74px;padding:0;display:flex;align-items:center;justify-content:center;background:var(--gelb)}
+#leiste .rund svg{width:30px;fill:var(--tinte)}
+#leiste .an{background:#bfe3ff}
+#leiste .aus{visibility:hidden}
+/* Seite: feste Größe 800 x 1066, das Heft wird als Ganzes skaliert */
+.seite{position:absolute;top:0;width:800px;height:1066px;background:var(--papier);overflow:hidden;box-shadow:0 10px 26px rgba(40,20,5,.4)}
+.seite.l{border-radius:14px 0 0 14px}.seite.r{border-radius:0 14px 14px 0}
+.seite.l:after,.seite.r:after{content:'';position:absolute;top:0;bottom:0;width:60px;pointer-events:none;z-index:9}
+.seite.l:after{right:0;background:linear-gradient(90deg,rgba(60,35,10,0),rgba(60,35,10,.28))}
+.seite.r:after{left:0;background:linear-gradient(90deg,rgba(60,35,10,.28),rgba(60,35,10,0))}
+.seite .nr{position:absolute;bottom:8px;font-size:22px;font-weight:700}.seite.l .nr{left:36px}.seite.r .nr{right:36px}
+.seite svg.ueber{position:absolute;left:0;top:0;width:800px;height:1066px;pointer-events:none}
+.kasten{position:absolute;background:#e9dfc8}
+.kasten img,.raus img{position:absolute;display:block;-webkit-user-drag:none;pointer-events:none}
+.kasten .grund{left:0;top:0;width:100%;height:100%}
+.raus{position:absolute;pointer-events:none}
+.blase{cursor:pointer;pointer-events:auto}
+.blase text,.erz text{font:700 30px var(--schrift);fill:var(--tinte)}
+.blase.jetzt .fl,.erz.jetzt .fl{fill:#fff3a6}.erz.jetzt .fl{fill:#ffc93d}
+.warte{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700}
+.blatt{position:absolute;top:0;width:800px;height:1066px;transform-style:preserve-3d;z-index:20;transition:transform .75s cubic-bezier(.45,.05,.4,1)}
+.blatt .seite{left:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.blatt .hinten{transform:rotateY(180deg)}
+.einzeln .kasten,.einzeln .raus,.einzeln .ueber g{transition:opacity .3s}
+.einzeln .blass{opacity:.1}
+.huepf{animation:huepf .62s ease}
+@keyframes huepf{0%,100%{transform:translateY(0)}25%{transform:translateY(-26px) rotate(-3deg)}50%{transform:translateY(0)}72%{transform:translateY(-12px) rotate(3deg)}}
