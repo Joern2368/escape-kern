@@ -34727,26 +34727,70 @@ function kinoEinpassen(z, boxen, feld, dmin, nah, stoer){ const T = POP.T, k = z
   const fx = feld ? (feld.x1 < .35 ? (feld.x1 + 1) / 2 : feld.x0 > -.35 ? (feld.x0 - 1) / 2 : 0) : 0, stell = (d, sx, sy) => { k.position.copy(mitte).addScaledVector(D, -d).addScaledVector(quer, -sx * tan * d * k.aspect).addScaledVector(hoch, -sy * tan * d); k.quaternion.setFromRotationMatrix(new T.Matrix4().lookAt(new T.Vector3(), D, new T.Vector3(0, 1, 0))); k.updateMatrixWorld(true); };
   const treffer = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0; let d = dmin, best = null;
   for(; d < 22 && !best; d *= 1.06) for(let sx = -.8; sx <= .81; sx += .1) for(let sy = -.7; sy <= .41; sy += .1){ stell(d, sx, sy); if(k.position.y < .4) continue;
-    let ok = true; const bilder = []; let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for(const b of boxen){ const a = v.set(b.x0, b.y0, b.z).project(k), q = { x0: a.x, y0: a.y }; const c = v.set(b.x1, b.y1, b.z).project(k); q.x1 = c.x; q.y1 = c.y;
+    let ok = true, halb = 0; const bilder = []; let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for(const b of boxen){ const a = v.set(b.x0, b.y0, b.z).project(k), q = { x0: a.x, y0: a.y }; const c = v.set(b.x1, b.y1, b.z).project(k); q.x1 = c.x; q.y1 = c.y;
       if(q.x0 < -.94 || q.x1 > .94 || q.y1 > .94 || q.y0 < unten || sperr.some(f => treffer(q, f))){ ok = false; break; } q.z = b.z; bilder.push(q); x0 = Math.min(x0, q.x0); x1 = Math.max(x1, q.x1); y0 = Math.min(y0, q.y0); y1 = Math.max(y1, q.y1); }
-    if(ok && stoer) for(const b of stoer){ if(b.z > k.position.z - .25) continue; const vorn = bilder.filter(q => q.z < b.z - .05); if(!vorn.length) continue; const a = v.set(b.x0, b.y0, b.z).project(k), q = { x0: a.x, y0: a.y }, c = v.set(b.x1, b.y1, b.z).project(k); q.x1 = c.x; q.y1 = c.y; if(vorn.some(f => treffer(q, f))){ ok = false; break; } }
-    if(!ok) continue; const wert = Math.abs((x0 + x1) / 2 - fx) + Math.abs(y0 - (nah ? -1 : -.72)) * .8; if(!best || wert < best.wert) best = { wert, sx, sy, d }; }
+    if(ok && stoer) for(const b of stoer){ if(b.z > k.position.z - .25) continue; const vorn = bilder.filter(q => q.z < b.z - .05), davor = bilder.filter(q => q.z >= b.z - .05); const a = v.set(b.x0, b.y0, b.z).project(k), q = { x0: a.x, y0: a.y }, c = v.set(b.x1, b.y1, b.z).project(k); q.x1 = c.x; q.y1 = c.y; if(vorn.some(f => treffer(q, f))){ ok = false; break; }
+      /* umgekehrt: die große Figur soll niemanden halb verdecken (Gesicht am oberen Ende zählt) */
+      const qb = Math.max(.01, q.x1 - q.x0), drin = Math.min(1, q.x1) - Math.max(-1, q.x0); if(drin > 0){ if(drin < qb * .95) halb += .6; /* am Rand angeschnitten */
+        if(feld && treffer(q, feld)) halb += .5 + 1.5 * Math.max(0, Math.min(feld.x1, q.x1) - Math.max(feld.x0, q.x0)) / qb; } /* unter dem Text */
+      if(drin > 0) davor.forEach(f => { halb += Math.max(0, Math.min(f.x1, q.x1) - Math.max(f.x0, q.x0)) / Math.max(.01, q.x1 - q.x0) * (f.y1 > (q.y0 + q.y1) / 2 ? 1 : .3); }); }
+    if(!ok) continue; const wert = Math.abs((x0 + x1) / 2 - fx) + Math.abs(y0 - (nah ? -1 : -.72)) * .8 + halb * 1.5; if(!best || wert < best.wert) best = { wert, sx, sy, d }; }
   if(!best && stoer) return kinoEinpassen(z, boxen.concat(stoer), feld, 3.2, false); /* geht es nur verdeckt: lieber alle zeigen */
   if(!best) best = { sx: 0, sy: -.3, d: 12 }; stell(best.d, best.sx, best.sy); const pos = k.position.clone(); return { pos, ziel: pos.clone().addScaledVector(D, best.d), d: best.d }; }
-popUebersicht = function(z, aspekt){
-  if(aspekt < 1.05){ z.kamera.clearViewOffset(); return popUebersichtHoch(z, aspekt); } /* läuft auch beim Vorbauen der nächsten Seite: hier nie den Text anfassen */
+/* ---------- Sichtprüfung: Kein Gegenstand der Bühne darf eine Figur verdecken ----------
+   Von der Kamera aus gehen Strahlen zu Punkten auf Kopf und Oberkörper. Trifft ein Strahl vorher ein Kulissenteil (durchsichtige Stellen
+   der Pappe zählen nicht), ist der Punkt verdeckt. Genutzt beim Laufziel (zu) und für das fertige Bild: Was dort noch eine Figur verdeckt,
+   wird auf dieser Seite ausgeblendet. Plätze zum Verstecken bleiben, wie sie sind. */
+const KALPHA = new WeakMap();
+function kinoDicht(h){ const m = [].concat(h.object.material)[0]; if(!m || !h.object.isMesh || m.opacity < .5 || m.visible === false) return false; const b = m.map && m.map.image; if(!b || !h.uv || !(m.alphaTest > 0 || m.transparent)) return true;
+  let a = KALPHA.get(b); if(!a){ const w = 96, hh = 96, c = popLein(w, hh), g = c.getContext('2d'); try{ g.drawImage(b, 0, 0, w, hh); a = { w, hh, d: g.getImageData(0, 0, w, hh).data }; }catch(x){ a = { w: 0 }; } KALPHA.set(b, a); } if(!a.w) return true;
+  const x = klemm(Math.floor(h.uv.x * a.w), 0, a.w - 1), y = klemm(Math.floor((1 - h.uv.y) * a.hh), 0, a.hh - 1); return a.d[(y * a.w + x) * 4 + 3] > 110; }
+/* Kulisse aufrecht stellen (auch mitten im Aufklappen), etwas ausrechnen, alles zurück */
+function kinoAufrecht(z, tun){ const alt = z.aufsteller.map(o => o.rotation.x); z.aufsteller.forEach(o => { o.rotation.x = 0; }); z.szene.updateMatrixWorld(true); try{ return tun(); } finally { z.aufsteller.forEach((o, i) => { o.rotation.x = alt[i]; }); z.szene.updateMatrixWorld(true); } }
+function kinoKulisse(z){ const t = Object.values(z.teile).map(e => e.o); return z.szene.children.filter(o => t.indexOf(o) < 0 && !o.isLight && !o.isPoints && !o.isLine && !o.isCamera && o.visible !== false); }
+const KSTRAHL = {}; function kinoStrahl(von, nach, liste, rand){ const T = POP.T, r = KSTRAHL.r || (KSTRAHL.r = new T.Raycaster()), w = new T.Vector3().subVectors(nach, von), l = w.length(); r.set(von, w.divideScalar(l)); r.near = .05; r.far = l - (rand || .06); r.params.Line = { threshold: 0 }; return r.intersectObjects(liste, true).filter(h => { for(let o = h.object; o; o = o.parent) if(o.visible === false) return false; return kinoDicht(h); }); }
+function kinoWurzel(z, o){ while(o.parent && o.parent !== z.szene) o = o.parent; return o; }
+/* Anteil der Figur, der an der Stelle p von der Kamera aus verdeckt ist, und wer ihn verdeckt */
+function kinoVerdeckt(z, e, p, von, liste){ const T = POP.T, u = e.o.userData, sitzt = ['sitzen', 'hocken', 'knien', 'schreiben'].indexOf(u.haltung) >= 0, liegt = ['liegen', 'schlafen'].indexOf(u.haltung) >= 0, h = (u.h || 1) * (sitzt ? .75 : liegt ? .35 : 1), b = (u.b || .6) * .3, wer = new Map(); let n = 0, zu = 0;
+  (h > .6 ? [.42, .58, .72, .86] : [.35, .6, .85]).forEach(fy => [-1, 0, 1].forEach(fx => { n++; const ziel = new T.Vector3(p.x + fx * b, p.y + h * fy, p.z + .03), t = kinoStrahl(von, ziel, liste); if(t.length){ zu++; new Set(t.map(x => kinoWurzel(z, x.object))).forEach(o => { const w = wer.get(o) || { n: 0, z: -99 }; w.n++; t.forEach(x => { if(kinoWurzel(z, x.object) === o) w.z = Math.max(w.z, x.point.z); }); wer.set(o, w); }); } }));
+  return { anteil: zu / n, wer, n }; }
+/* Steht an dieser Stelle ein Gegenstand (Tisch, Platte)? Strahlen von oben nach unten */
+function kinoBesetzt(z, e, p, liste){ const T = POP.T, b = (e.o.userData.b || .6) * .35, h = Math.max(.5, (e.o.userData.h || 1) * .9); return [-1, 0, 1].some(f => kinoStrahl(new T.Vector3(p.x + f * b, p.y + h, p.z), new T.Vector3(p.x + f * b, p.y, p.z), liste, .15).length > 0); }
+const KVERSTECK = /versteck/i, KFEST = /hinter|theke|tresen|sitzen|liegen|bett|becken|boot|wasser|kasten|tisch|pult|box|stall|tor/i;
+/* Fertiges Bild: verdeckende Kulissenteile ausblenden. feste Plätze (hinter der Theke, im Bett) behalten ihr eigenes Möbel */
+function kinoHebe(z, e, dy){ [e].concat(kinoMit(z, e)).forEach(v => { const u = v.o.userData; popBasis(v.o); v.o.position.y += dy; u.basis.y += dy; if(u.heim) u.heim.y += dy; v.gehoben = (v.gehoben || 0) + dy; }); }
+function kinoFreistellen(z, U, stellen){ stellen.forEach(s => { if(s.e.gehoben){ if(!s.laeuft) s.p.y -= s.e.gehoben; } }); Object.values(z.teile).forEach(e => { if(e.gehoben){ const d = -e.gehoben, u = e.o.userData; e.o.position.y += d; u.basis.y += d; if(u.heim) u.heim.y += d; e.gehoben = 0; } });
+  (z.kinoAus || []).forEach(o => { o.visible = true; }); z.kinoAus = []; if(!z.antippenAlle) z.antippenAlle = z.antippen.slice(); z.antippen = z.antippenAlle.slice();
+  const B = POP_BUEHNEN[z.cfg.ort]; kinoAufrecht(z, () => { const liste = kinoKulisse(z); stellen.forEach(s => { const pt = String((B && B.plaetze[s.e.t.platz]) || ''); if(KVERSTECK.test(pt)) return;
+      for(let runde = 0; runde < 4; runde++){ const v = kinoVerdeckt(z, s.e, s.p, U.pos, liste.filter(o => o.visible)); if(v.anteil <= .26) break; let weg = null;
+        v.wer.forEach((w, o) => { const eigen = !s.laeuft && KFEST.test(pt) && w.z - s.p.z < .9; if(!eigen && (!weg || w.n > weg.n)) weg = { o, n: w.n }; }); if(!weg) break; weg.o.visible = false; z.kinoAus.push(weg.o); }
+      /* eigenes Möbel verdeckt noch zu viel: Figur wie auf ein Podest stellen, bis Kopf und Oberkörper zu sehen sind; reicht das nicht, Möbel weglassen */
+      const ha = s.e.o.userData.haltung, sicht = () => kinoVerdeckt(z, s.e, s.p, U.pos, liste.filter(o => o.visible)); if(s.laeuft || ha === 'liegen' || ha === 'schlafen') return; let v = sicht(); if(v.anteil <= .26) return;
+      if(!stellen.some(t => t.laeuft && t.e === s.e)){ const y0 = s.p.y, drin = /^(in|im) .*sitzen/i.test(pt), hoch = ha === 'sitzen' && !drin ? .3 : .56; let gut = 0, best = v.anteil; for(let dy = .08; dy <= hoch; dy += .08){ s.p.y = y0 + dy; const w = sicht().anteil; if(w < best - .01){ best = w; gut = dy; } if(w <= .26) break; } s.p.y = y0 + gut; if(gut) kinoHebe(z, s.e, gut); v = sicht(); }
+      if(/^(in|im) .*sitzen/i.test(pt)) return; /* Badewanne, Schlitten: bleibt immer stehen */
+      for(let runde = 0; runde < 3 && v.anteil > .45; runde++){ let weg = null; v.wer.forEach((w, o) => { if(!weg || w.n > weg.n) weg = { o, n: w.n }; }); if(!weg) break; weg.o.visible = false; z.kinoAus.push(weg.o); v = sicht(); } }); });
+  if(z.kinoAus.length) z.antippen = z.antippen.filter(a => z.kinoAus.indexOf(kinoWurzel(z, a.o)) < 0); }
+/* Wo stehen die Teile am Ende der Szene? */
+function kinoStellen(z, sp){ const film = (sp && sp.roh.film) || [], l = []; Object.values(z.teile).forEach(e => { if(e.sichtbar === false) return; const h = e.o.userData.heim || e.o.position, f = film.find(s => s.tut === 'zu' && popTeilVon(z, s.wer) === e), n = f ? kinoZuZiel(z, e, f) : null; l.push({ e, p: new POP.T.Vector3(h.x, h.y, h.z) }); if(n) l.push({ e, p: new POP.T.Vector3(n.x, h.y, n.z), laeuft: true }); }); return l; }
+popUebersicht = function(z, aspekt){ if(!z.fertig){ z.kamera.clearViewOffset(); return popUebersichtHoch(z, aspekt); } /* noch beim Aufbau (popAusweichen) */
+  const sp = KS[K.nr], U = kinoUebersicht(z, aspekt); if(sp && z.name === sp.szene) kinoFreistellen(z, U, kinoStellen(z, sp)); return U; };
+function kinoUebersicht(z, aspekt, ohneNah){
+  if(aspekt < 1.05){ z.kamera.clearViewOffset(); 
+    const s0 = KS[K.nr], am = []; if(s0 && s0.szene === z.name){ kinoHeim(z); kinoStellen(z, s0).filter(s => s.laeuft).forEach(s => { am.push([s.e.o, s.e.o.position.clone()]); s.e.o.position.copy(s.p); }); } /* wer läuft, muss am Ziel im Bild sein */
+    const U = popUebersichtHoch(z, aspekt); am.forEach(a => a[0].position.copy(a[1])); return U; } /* läuft auch beim Vorbauen der nächsten Seite: hier nie den Text anfassen */
   kinoHeim(z); kinoKamera(z.kamera, aspekt);
-  const alle = Object.values(z.teile).filter(e => e.sichtbar !== false), sp = KS[K.nr], nahTeile = sp && sp.roh.nah ? String(sp.roh.nah).split(',').map(n => popTeilVon(z, n.trim())).filter(Boolean) : [], nah = nahTeile.length > 0;
+  const alle = Object.values(z.teile).filter(e => e.sichtbar !== false), sp = KS[K.nr], nahTeile = sp && sp.roh.nah && !ohneNah ? String(sp.roh.nah).split(',').map(n => popTeilVon(z, n.trim())).filter(Boolean) : [], nah = nahTeile.length > 0;
   /* Wer im Film zu einem anderen Teil läuft, muss auch am Ziel zu sehen sein; bei Nahaufnahmen zählt nur das Ziel */
   const boxen = []; (nah ? nahTeile : alle).forEach(e => { const b = kinoBox(e, nah), f = sp && z.name === sp.szene ? (sp.roh.film || []).find(s => s.tut === 'zu' && popTeilVon(z, s.wer) === e) : null, n = f ? kinoZuZiel(z, e, f) : null;
     if(!n || !nah) boxen.push(b); if(n){ const h = e.o.userData.heim, dx = n.x - h.x; boxen.push(Object.assign({}, b, { x0: b.x0 + dx, x1: b.x1 + dx, z: n.z })); if(nah){ const u = popTeilVon(z, f.ziel); if(nahTeile.indexOf(u) < 0) boxen.push(kinoBox(u, false)); } } });
   const dmin = nah ? Math.max(1.5, Math.max(...nahTeile.map(e => e.o.userData.h || 1)) * 1.7) : 3.2; if(!boxen.length) boxen.push({ x0: -2, x1: 2, y0: 0, y1: 1.5, z: 0 });
   if(!sp || !K.text || (z.name !== sp.szene)) return kinoEinpassen(z, boxen, sp ? null : { x0: -.95, x1: -.1, y0: .2, y1: .95 }, dmin, nah);
   /* Bei Nahaufnahmen: Text möglichst auch nicht über die anderen Figuren legen */
-  const andere = nah ? alle.filter(e => nahTeile.indexOf(e) < 0).map(e => kinoBox(e, false)) : [], v = new POP.T.Vector3();
-  const verdeckt = f => andere.some(b => { const a = v.set(b.x0, b.y0, b.z).project(z.kamera), x0 = a.x, y0 = a.y, c = v.set(b.x1, b.y1, b.z).project(z.kamera); return x0 < f.x1 && c.x > f.x0 && y0 < f.y1 && c.y > f.y0; });
-  let wahl = null; KORTE.forEach(o => { kinoSetzen(o); const feld = kinoTextfeld(), f = kinoEinpassen(z, boxen, feld, dmin, nah, nah ? andere : null), w = f.d * (verdeckt(feld) ? 2 : 1) * (o === 'oben' ? 1.12 : 1) * (K.schriftgroesse < Math.min(innerWidth, innerHeight) * .055 ? 1.2 : 1) * (o === K.letzter ? (K.fest ? .75 : 1.03) : 1); if(!wahl || w < wahl.w) wahl = { o, f, w }; });
-  kinoSetzen(wahl.o); if(!K.fest) K.letzter = wahl.o; return wahl.f; };
+  const andere = nah ? alle.filter(e => nahTeile.indexOf(e) < 0).map(e => Object.assign(kinoBox(e, false), { figur: e.d.art === 'figur' })) : [], v = new POP.T.Vector3();
+  const verdeckt = (f, nurFigur) => andere.some(b => { if(nurFigur && !b.figur) return false; const a = v.set(b.x0, b.y0, b.z).project(z.kamera), x0 = a.x, y0 = a.y, c = v.set(b.x1, b.y1, b.z).project(z.kamera); return x0 < f.x1 && c.x > f.x0 && y0 < f.y1 && c.y > f.y0; });
+  let wahl = null; KORTE.forEach(o => { kinoSetzen(o); const feld = kinoTextfeld(), f = kinoEinpassen(z, boxen, feld, dmin, nah, nah ? andere : null), w = f.d * (verdeckt(feld) ? 3 : 1) * (o === 'oben' ? 1.12 : 1) * (K.schriftgroesse < Math.min(innerWidth, innerHeight) * .055 ? 1.2 : 1) * (o === K.letzter ? (K.fest ? .75 : 1.03) : 1); if(!wahl || w < wahl.w) wahl = { o, f, w, weg: verdeckt(feld, true) }; });
+  if(nah && wahl.weg) return kinoUebersicht(z, aspekt, true); /* Nahaufnahme würde eine Person unter dem Text verstecken: lieber alle zeigen */
+  kinoSetzen(wahl.o); if(!K.fest) K.letzter = wahl.o; return wahl.f; }
 /* Nahaufnahme beim Antippen: das Teil groß in die freie Fläche neben dem Text */
 popFokus = function(z, wer){ if(!wer || !wer.isObject3D || KBILD.clientWidth < KBILD.clientHeight * 1.05) return popFokusHoch(z, wer);
   const e = Object.values(z.teile).find(v => v.o === wer); if(!e) return popFokusHoch(z, wer);
@@ -34764,13 +34808,20 @@ popSagen = function(z, e, text, warte){ if(!text) return; setTimeout(() => { if(
   const d = document.createElement('div'); d.className = 'kblase oben'; const zw = K.zweit && e.t['sagt_' + K.zweit] && text === e.t.sagt ? e.t['sagt_' + K.zweit] : '';
   d.innerHTML = esc(text) + (zw ? '<span class="zw"' + (SPR[K.zweit].rtl ? ' dir="rtl"' : '') + '>' + esc(zw) + '</span>' : '') + '<i></i>'; KBILD.appendChild(d);
   const bw = d.offsetWidth, bh = d.offsetHeight, rand = H * .02, luft = H * .03;
-  /* drei Stellen: über dem Kopf, rechts, links; die erste, die ins Bild passt und den Text nicht verdeckt */
+  /* mehrere Stellen: über dem Kopf (auch seitlich verschoben), rechts, links; es gewinnt die, die ins Bild passt, nicht auf dem Text liegt und niemanden verdeckt */
+  const leute = Object.values(z.teile).filter(v => v.o.visible).map(v => { const u = v.o.userData, vh = u.h || 1, vb = (u.b || .6) * .5, vp = v.o.getWorldPosition(new T.Vector3()), figur = v.d.art === 'figur';
+    const bild = (x, y) => { const q = new T.Vector3(vp.x + x, vp.y + y, vp.z).project(z.kamera); return { x: (q.x + 1) / 2 * W, y: (1 - q.y) / 2 * H }; };
+    const teil = (y0, y1, g) => { const a = bild(-vb, y1), c = bild(vb, y0); return { x0: a.x, x1: c.x, y0: a.y, y1: c.y, g }; };
+    return figur ? [teil(vh * .55, vh, 6), teil(0, vh * .55, 1.5)] : [teil(0, vh, 1)]; }).reduce((a, c) => a.concat(c), []);
+  const deckt = (x, y) => leute.reduce((a, r) => a + r.g * Math.max(0, Math.min(x + bw, r.x1) - Math.max(x, r.x0)) * Math.max(0, Math.min(y + bh, r.y1) - Math.max(y, r.y0)) / Math.max(1, (r.x1 - r.x0) * (r.y1 - r.y0)), 0);
   const frei = (x, y) => x >= rand && y >= rand && x + bw <= W - rand && y + bh <= H * .84 && !(tr && x < tr.right + 8 && x + bw > tr.left - 8 && y < tr.bottom + 4 && y + bh > tr.top - 4);
   const kx = klemm(kopf.x - bw / 2, rand, W - bw - rand), unterText = x => tr && x < tr.right + 8 && x + bw > tr.left - 8 ? tr.bottom + H * .03 : rand;
   const rx = rechts.x + luft, lx = links.x - luft - bw, yy = x => Math.max(unterText(x), klemm(rechts.y - bh / 2, rand, H * .84 - bh));
-  const orte = [{ k: 'oben', x: kx, y: kopf.y - luft - bh }, { k: 'rechts', x: rx, y: yy(rx) }, { k: 'links', x: lx, y: yy(lx) }];
-  const o2 = orte.find(q => frei(q.x, q.y)) || { k: 'oben', x: kx, y: Math.max(unterText(kx), kopf.y - luft - bh) }, x = o2.x, y = o2.y;
-  d.className = 'kblase ' + o2.k; if(o2.k === 'oben') d.style.setProperty('--zx', klemm(kopf.x - x, bw * .12, bw * .88) + 'px');
+  const orte = [], ky = kopf.y - luft - bh, dazu = (k, x, y, preis) => orte.push({ k, x, y, w: preis + deckt(x, y) + (frei(x, y) ? 0 : 50) });
+  [0, -.3, .3, -.38, .38].forEach(a => { const x = klemm(kopf.x - bw / 2 + a * bw, rand, W - bw - rand); dazu('oben', x, ky, Math.abs(a) * .3); dazu('oben', x, Math.max(unterText(x), ky), .4 + Math.abs(a) * .3); });
+  [['rechts', rx], ['links', lx]].forEach(a => [0, -.3, .3].forEach(v => dazu(a[0], a[1], Math.max(unterText(a[1]), yy(a[1]) + v * bh), .25 + Math.abs(v) * .2)));
+  const o2 = orte.reduce((a, c) => c.w < a.w ? c : a), x = o2.x, y = o2.y;
+  d.className = 'kblase ' + o2.k; if(o2.k === 'oben') d.style.setProperty('--zx', klemm(kopf.x - x, bw * .12, bw * .88) + 'px'); else d.style.setProperty('--zy', klemm(rechts.y - y, bh * .2, bh * .8) + 'px');
   d.style.left = x + 'px'; d.style.top = y + 'px'; setTimeout(() => d.remove(), 4200); }, warte || 0); };
 
 /* ---------- Film: kleine Szene, die von selbst spielt ---------- */
@@ -34786,10 +34837,15 @@ function kinoLauf(z, e, von, nach, dauer, w, fertig){ const liste = [e].concat(k
 function kinoSeite(z, e, s){ const w = kinoWeite(z, e), seite = s.von === 'links' || s.nach === 'links' ? -1 : s.von === 'rechts' || s.nach === 'rechts' ? 1 : (e.o.userData.heim.x < w.mitte ? -1 : 1);
   return { x: w.mitte + seite * (w.halb + (e.o.userData.b || .6) + .3), z: e.o.userData.heim.z }; }
 /* Wo steht ein Teil nach dem Schritt zu? (auch die Kamera muss das wissen) */
-function kinoZuZiel(z, e, s){ const u = popTeilVon(z, s.ziel); if(!u || u === e) return null; const h = e.o.userData.heim, uh = u.o.userData.heim, seite = h.x < uh.x ? -1 : 1, ab = ((e.o.userData.b || .6) + (u.o.userData.b || .6)) * .5, zz = Math.max(h.z - 1.2, Math.min(h.z + 1.2, uh.z + .06));
-  /* Steht auf dieser Seite schon jemand (daneben oder davor), die andere Seite nehmen, wenn sie frei ist */
-  const voll = x => Object.values(z.teile).some(v => { if(v === e || v === u || v.sichtbar === false) return false; const q = v.o.userData.heim || v.o.position; return q.z > zz - .35 && Math.abs(q.x - x) < ((v.o.userData.b || .6) + (e.o.userData.b || .6)) * .5; });
-  const x1 = uh.x + seite * ab, x2 = uh.x - seite * ab; return { x: voll(x1) && !voll(x2) ? x2 : x1, z: zz }; }
+function kinoZuZiel(z, e, s){ const u = popTeilVon(z, s.ziel); if(!u || u === e) return null; const key = e.id + '>' + u.id; z.zuZiel = z.zuZiel || {}; if(z.zuZiel[key]) return z.zuZiel[key];
+  const T = POP.T, h = e.o.userData.heim, uh = u.o.userData.heim, seite = h.x < uh.x ? -1 : 1, ab = ((e.o.userData.b || .6) + (u.o.userData.b || .6)) * .5, nahZ = klemm(uh.z + .06, h.z - 1.2, h.z + 1.2);
+  /* Steht dort schon jemand (daneben oder davor)? */
+  const voll = (x, zz) => Object.values(z.teile).some(v => { if(v === e || v === u || v.sichtbar === false) return false; const q = v.o.userData.heim || v.o.position; return q.z > zz - .35 && Math.abs(q.x - x) < ((v.o.userData.b || .6) + (e.o.userData.b || .6)) * .5; });
+  /* beide Seiten und mehrere Tiefen ausprobieren: frei stehen (kein Tisch, keine andere Figur), gut zu sehen sein und dicht beim Ziel bleiben */
+  const D = POP_BLICK(); let best = null; kinoAufrecht(z, () => { const liste = kinoKulisse(z); [seite, -seite].forEach((sg, i) => [uh.z + .06, nahZ, uh.z + .4, uh.z + .8].forEach((zz, k) => [1, 1.35].forEach(weit => { const p = new T.Vector3(uh.x + sg * ab * weit, h.y, zz); let zu = 0;
+      [-1.6, 0, 1.6].forEach(dx => { zu += kinoVerdeckt(z, e, p, new T.Vector3((p.x + uh.x) / 2 + dx, .8, uh.z).addScaledVector(D, -5), liste).anteil / 3; });
+      const w = (voll(p.x, zz) ? 2 : 0) + (kinoBesetzt(z, e, p, liste) ? 2 : 0) + (zu > .12 ? 1 : 0) + zu * 3 + i * .3 + Math.abs(zz - uh.z) * .35 + (weit - 1) * .5; if(!best || w < best.w) best = { x: p.x, z: zz, w }; }))); });
+  return z.zuZiel[key] = best; }
 const KTUT = {
   kommen: (z, e, w, s) => { const a = kinoSeite(z, e, s), h = e.o.userData.heim, d = klemm(Math.abs(a.x - h.x) * 420, 1400, 3400); kinoLauf(z, e, a, h, d, w); return d; },
   gehen: (z, e, w, s) => { const a = kinoSeite(z, e, s), h = e.o.position, d = klemm(Math.abs(a.x - h.x) * 420, 1400, 3400); kinoLauf(z, e, { x: h.x, z: h.z }, a, d, w, () => { e.o.visible = false; kinoMit(z, e).forEach(v => { v.o.visible = false; }); }); return d; },
@@ -34871,7 +34927,7 @@ popSzene = function(sz, cfg){ const D = popSzeneBuch(sz, cfg), bauen = D.bauen; 
     (cfg.teile || []).forEach(t => { const d = POP_TEILE[t.teil]; if(!d || d.art !== 'tier' || t.groesse || t.auf || t._kino) return; t._kino = true;
       if(KHOEHE[t.teil] === undefined){ try{ KHOEHE[t.teil] = d.bauen({ teil: t.teil }, { cfg }).userData.h || 1; }catch(e){ KHOEHE[t.teil] = 1; } }
       const h = KHOEHE[t.teil]; if(h < .55) t.groesse = Math.min(1.9, .55 / h); });
-    return bauen.call(D); }; return D; };
+    const z = bauen.call(D); z.fertig = true; return z; }; return D; };
 
 /* ---------- Vorlesen ----------
    Nur auf Knopfdruck, das gelesene Wort wird gelb. Ist eine zweite Sprache an, hat jede Sprache ihren eigenen Knopf.
@@ -34946,7 +35002,19 @@ let kGroesse = 0; addEventListener('resize', () => { clearTimeout(kGroesse); kGr
 lesefinger(KTEXT);
 document.title = C.titel; kinoSprachknopf(); kinoKnoepfe(false); kinoSchild('anfang');
 popStart().then(() => { kinoSparen(); kinoSchaerfe(1); setTimeout(() => { if(K.nr === -1) kinoVorbauen(0); }, 400); }).catch(() => {});
-window.__kino = { K, KS, POP, gehe: kinoGehe, zeige: kinoAuf, buehnen: () => Object.keys(POP_BUEHNEN),
+window.__kino = { K, KS, POP,
+  /* Prüfhilfe: Was ist auf der offenen Seite verdeckt? (Anteil je Teil durch Kulisse, durch andere Teile, ausgeblendete Kulissenteile) */
+  sicht(){ const z = POP.aktiv, sp = KS[K.nr], l = kinoStellen(z, sp), U = z.uebersicht; return kinoAufrecht(z, () => { const k = kinoKulisse(z); return { teile: l.map(s => (s.e.t.name || s.e.t.teil) + (s.laeuft ? ' am Ziel' : '') + ': ' + Math.round(kinoVerdeckt(z, s.e, s.p, U.pos, k).anteil * 100)), aus: (z.kinoAus || []).length }; }); },
+  /* Prüfhilfe: alle Bühnen mit immer neuen Figuren-Gruppen; meldet, was noch verdeckt ist und wie oft etwas ausgeblendet wird */
+  async verdeckung(a, n, aspekt){ await popStart(); const alt = POP.aktiv, aus = []; POP.aktiv = null; let gesamt = 0, weg = 0, vorher = 0, zuGesamt = 0, zuSchlecht = 0;
+    for(const ort of Object.keys(POP_BUEHNEN).sort().slice(a, a + n)){ const pl = Object.keys(POP_BUEHNEN[ort].plaetze).filter(k => !/nur für|versteck/i.test(POP_BUEHNEN[ort].plaetze[k]));
+      for(let i = 0; i < pl.length; i++){ const z = popSzene('probe', { ort, zeit: 'tag', jahreszeit: 'sommer', teile: [{ teil: 'maedchen', name: 'A', platz: +pl[i] }, { teil: 'junge', name: 'B', platz: +pl[(i + 1) % pl.length] }, { teil: 'frau', name: 'C', platz: +pl[(i + 3) % pl.length] }] }).bauen(); kinoHeim(z);
+        const A = popTeilVon(z, 'A'), n1 = kinoZuZiel(z, A, { ziel: 'B' }), hA = A.o.userData.heim, st = Object.values(z.teile).map(e => ({ e, p: e.o.position.clone() })); if(n1) st.push({ e: A, p: new POP.T.Vector3(n1.x, hA.y, n1.z), laeuft: true });
+        const boxen = st.map(s => { const b = kinoBox(s.e, false), dx = s.p.x - s.e.o.position.x; return Object.assign({}, b, { x0: b.x0 + dx, x1: b.x1 + dx, z: s.p.z }); }); kinoKamera(z.kamera, aspekt || 16 / 9); const U = kinoEinpassen(z, boxen, { x0: .1, x1: .95, y0: .2, y1: .95 }, 3.2, false);
+        const mess = () => kinoAufrecht(z, () => { const k = kinoKulisse(z); return st.map(s => kinoVerdeckt(z, s.e, s.p, U.pos, k).anteil); }), v1 = mess(); kinoFreistellen(z, U, st); const v2 = mess(); gesamt += st.length; vorher += v1.filter(x => x > .26).length; weg += z.kinoAus.length;
+        if(n1){ zuGesamt++; if(v1[v1.length - 1] > .26) zuSchlecht++; } v2.forEach((x, j) => { if(x > .26) aus.push(ort + ' Platz ' + st[j].e.t.platz + (st[j].laeuft ? ' am Ziel' : '') + ' (' + POP_BUEHNEN[ort].plaetze[st[j].e.t.platz] + ') ' + Math.round(x * 100)); });
+        z.szene.traverse(o => { if(o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { if(m.map) m.map.dispose(); m.dispose(); }); }); await new Promise(r => setTimeout(r)); } }
+    POP.aktiv = alt; return { gesamt, vorher, ausgeblendet: weg, zuGesamt, zuSchlecht, rest: [...new Set(aus)] }; }, gehe: kinoGehe, zeige: kinoAuf, buehnen: () => Object.keys(POP_BUEHNEN),
   /* Prüfhilfe: alle Bühnen im Breitbild auf einem Bogen, z. B. await __kino.bogen(0, 30) */
   async bogen(a, n, aspekt){ await popStart(); const as = aspekt || 16 / 9, bw = 384, bh = Math.round(bw / as), sp = 5, c = popLein(bw * sp, (bh + 4) * Math.ceil(n / sp)), g = c.getContext('2d'); POP.aktiv = null;
     POP.R.setPixelRatio(1); POP.R.setSize(bw * 2, bh * 2, false);

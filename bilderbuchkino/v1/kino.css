@@ -33,8 +33,8 @@ button:focus{outline:none}button:focus-visible{outline:4px solid #1f5fbf;outline
 .kblase .zw{display:block;font-size:.78em;color:#24558f}
 .kblase i{position:absolute;width:calc(2.6*var(--vh));height:calc(2.6*var(--vh));background:#fff;border:solid var(--tinte);border-width:0 calc(.45*var(--vh)) calc(.45*var(--vh)) 0}
 .kblase.oben i{left:var(--zx,50%);bottom:calc(-1.55*var(--vh));transform:translateX(-50%) rotate(45deg)}
-.kblase.rechts i{left:calc(-1.55*var(--vh));top:50%;transform:translateY(-50%) rotate(135deg)}
-.kblase.links i{right:calc(-1.55*var(--vh));top:50%;transform:translateY(-50%) rotate(-45deg)}
+.kblase.rechts i{left:calc(-1.55*var(--vh));top:var(--zy,50%);transform:translateY(-50%) rotate(135deg)}
+.kblase.links i{right:calc(-1.55*var(--vh));top:var(--zy,50%);transform:translateY(-50%) rotate(-45deg)}
 @keyframes blasein{from{transform:scale(.4);opacity:0}}
 
 /* Bedienung: unten, damit auch kleine Kinder an der Tafel herankommen */
