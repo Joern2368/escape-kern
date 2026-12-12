@@ -30,6 +30,31 @@ const SPR = {
   fa:{ name:'فارسی', kurz:'فا', code:'fa-IR', rtl:true, t:{ oeffnen:'کتاب را باز کن', tippe:'روی تصویر بزن. چه اتفاقی می‌افتد؟', vorlesen:'گوش کن', ok:'باشه', seite:n=>'صفحه '+n, fragenZu:n=>'سؤال‌های صفحه '+n, richtig:'درست', falsch:'نادرست', pruefen:'بررسی کن', weiterSeite:n=>'برو به صفحه '+n, weiterEnde:'برو به پایان', allesRichtig:'همه درست است! خیلی خوب خواندی.', zuerst:'اول به همه سؤال‌ها جواب بده.', einiges:'بعضی جواب‌ها درست است. ', nochNicht:'این هنوز درست نیست.', blau:'صفحه را یک بار دیگر بخوان. جاهای مهم آبی شده‌اند.', nochmalLesen:'صفحه را دوباره بخوان', superGelesen:'خیلی خوب خواندی!', bisEnde:t=>'کتاب <b>'+t+'</b> را تا آخر خواندی.', alleFragen:'به همه سؤال‌ها درست جواب دادی.', laden:'تصویر در حال بارگذاری است ...' } },
   prs:{ name:'دری', kurz:'دری', code:'fa-AF', ersatz:'fa-IR', rtl:true, t:{ oeffnen:'کتاب را باز کن', tippe:'به تصویر دست بزن. چه می‌شود؟', vorlesen:'گوش کن', ok:'خوب', seite:n=>'صفحه '+n, fragenZu:n=>'سوال‌های صفحه '+n, richtig:'درست', falsch:'نادرست', pruefen:'بررسی کن', weiterSeite:n=>'برو به صفحه '+n, weiterEnde:'برو به آخر', allesRichtig:'همه درست است! بسیار خوب خواندی.', zuerst:'اول به همه سوال‌ها جواب بده.', einiges:'بعضی جواب‌ها درست است. ', nochNicht:'این هنوز درست نیست.', blau:'صفحه را یک بار دیگر بخوان. جاهای مهم آبی شده‌اند.', nochmalLesen:'صفحه را دوباره بخوان', superGelesen:'بسیار خوب خواندی!', bisEnde:t=>'کتاب <b>'+t+'</b> را تا آخر خواندی.', alleFragen:'به همه سوال‌ها درست جواب دادی.', laden:'تصویر بار می‌شود ...' } },
   zh:{ name:'中文', kurz:'中', code:'zh-CN', zeichen:true, t:{ oeffnen:'打开书', tippe:'点一点图片。发生了什么？', vorlesen:'听', ok:'好的', seite:n=>'第'+n+'页', fragenZu:n=>'第'+n+'页的问题', richtig:'对', falsch:'错', pruefen:'检查', weiterSeite:n=>'去第'+n+'页', weiterEnde:'去结尾', allesRichtig:'全对了！读得真棒。', zuerst:'请先回答所有问题。', einiges:'有一些已经对了。', nochNicht:'这还不对。', blau:'请再读一遍这一页。重要的地方用蓝色标出来了。', nochmalLesen:'再读一遍这一页', superGelesen:'读得真棒！', bisEnde:t=>'你把《'+t+'》读完了。', alleFragen:'你答对了所有问题。', laden:'图片正在加载 ...' } } };
+/* Kleine Flagge je Sprache (seit 12.12.2026), 30 x 20, selbst gezeichnet: Flaggen-Emojis fehlen auf Windows, und für Kurdisch gibt es keins.
+   Arabisch: Syrien (häufigstes Herkunftsland; die saudische Flagge zeigt ein Schwert). Persisch: Farben ohne Wappen. Austauschen: nur die Zeile hier ändern. */
+const FLAGGE = (function(){
+  const R=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`, K=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+  const quer=(a,b,c)=>R(0,0,30,6.7,a)+R(0,6.7,30,6.6,b)+R(0,13.3,30,6.7,c), hoch=(a,b,c)=>R(0,0,10,20,a)+R(10,0,10,20,b)+R(20,0,10,20,c);
+  const stern=(x,y,r,f,n,innen,dreh)=>{ const z=n||5, p=[]; for(let i=0;i<z*2;i++){ const w=(dreh||0)-Math.PI/2+i*Math.PI/z, q=i%2?r*(innen||0.382):r; p.push((x+Math.cos(w)*q).toFixed(2)+','+(y+Math.sin(w)*q).toFixed(2)); } return `<polygon points="${p.join(' ')}" fill="${f}"/>`; };
+  const adler='<path d="M15 6L15.6 4.6Q16.2 3 17.6 3.2L19 4.2L17.6 4.6L17 5.4L17 6.6L19 5.8L22.5 5L21.6 6.6L23 7L21.6 8.2L22.6 9L20.8 9.8L21.4 11L18 11.2L20.6 13.4L19 13.6L19 15L17 13.4L16.6 15.2L15 17.5Z"/>';
+  return {
+    de: quer('#000','#d00','#ffce00'),
+    tr: R(0,0,30,20,'#e30a17')+K(10.5,10,5,'#fff')+K(11.8,10,4,'#e30a17')+stern(17.2,10,2.6,'#fff',5,0,-Math.PI/2),
+    ar: quer('#007a3d','#fff','#000')+stern(8,10,2.5,'#ce1126')+stern(15,10,2.5,'#ce1126')+stern(22,10,2.5,'#ce1126'),
+    uk: R(0,0,30,10,'#0057b7')+R(0,10,30,10,'#ffd700'),
+    ru: quer('#fff','#0039a6','#d52b1e'),
+    en: R(0,0,30,20,'#012169')+'<path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#c8102e" stroke-width="1.5"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6.6"/><path d="M15 0V20M0 10H30" stroke="#c8102e" stroke-width="4"/>',
+    pl: R(0,0,30,10,'#fff')+R(0,10,30,10,'#dc143c'),
+    bg: quer('#fff','#00966e','#d62612'),
+    sq: R(0,0,30,20,'#e41e20')+adler+'<g transform="translate(30 0) scale(-1 1)">'+adler+'</g>',
+    sr: quer('#c6363c','#0c4076','#fff')+'<path d="M7.5 5H14.5V10.5Q14.5 14 11 15.4Q7.5 14 7.5 10.5Z" fill="#c6363c" stroke="#fff" stroke-width=".7"/><path d="M11 6.6V13.4M8.8 9.6H13.2" stroke="#fff" stroke-width="1.5"/><path d="M8.2 4.6L7.9 2.2L9.6 3.3L11 1.7L12.4 3.3L14.1 2.2L13.8 4.6Z" fill="#edb92e"/>',
+    ku: quer('#ed2024','#fff','#278e43')+stern(15,10,4.9,'#febd11',21,0.62),
+    fa: quer('#239f40','#fff','#da0000'),
+    prs: hoch('#000','#be0000','#007a36')+'<circle cx="15" cy="10" r="3.4" fill="none" stroke="#fff" stroke-width=".8"/><path d="M13 12V9.6Q15 6.8 17 9.6V12Z" fill="#fff"/>',
+    zh: R(0,0,30,20,'#de2910')+stern(5.2,5.2,3,'#ffde00')+stern(10.2,2,1.1,'#ffde00')+stern(12.2,4.2,1.1,'#ffde00')+stern(12.2,7.2,1.1,'#ffde00')+stern(10.2,9.4,1.1,'#ffde00')
+  };
+})();
+function flagge(k){ return FLAGGE[k] ? `<svg class="flagge" viewBox="0 0 30 20" aria-hidden="true">${FLAGGE[k]}</svg>` : ''; }
 const SPRACHEN = (C.sprachen||[]).filter((k,i,l)=>SPR[k] && k!=='de' && l.indexOf(k)===i);
 const SPRKEY = 'klappbuch-sprache:'+C.titel;
 let sprache='de'; try{ const h=String(location.hash||'').split('sprache=')[1]; const g=h||localStorage.getItem(SPRKEY)||'de'; if(SPRACHEN.indexOf(g)>=0) sprache=g; }catch(e){}
@@ -34400,7 +34425,7 @@ function konfetti(bild){ const farben=['#e8433a','#f39a2a','#f7d33a','#5cb85c','
 function zaehlerText(sz){ const n=SZENEN[sz].funde, f=(funde[sz]||new Set()).size; return `★ ${f} von ${n}`; }
 function bauRechts(el, sp){
   el.innerHTML=''; el.className='seite rechts';
-  if(sp.typ==='deckel'){ const erste=SP.find(s=>s.buehne); el.innerHTML=`<div class="deckel${SPRACHEN.length?' mitsprachen':''}${SPRACHEN.length>4?' viele':''}${SPRACHEN.length>8?' sehrviele':''}"${RTL?' dir="rtl"':''}><h1>${esc(TITEL)}</h1><div class="unter">${esc(UNTERTITEL||'')}</div><div class="rahmen">${erste?'':DECKELBILD}</div>${SPRACHEN.length?`<div class="sprachwahl" dir="ltr">${['de'].concat(SPRACHEN).map(k=>`<button class="knopf spr${k===sprache?' an':''}" data-s="${k}" lang="${k}">${SPR[k].name}</button>`).join('')}</div>`:''}<div class="quelle">${esc(C.quelle||'')}</div></div>`; el.classList.add('statisch');
+  if(sp.typ==='deckel'){ const erste=SP.find(s=>s.buehne); el.innerHTML=`<div class="deckel${SPRACHEN.length?' mitsprachen':''}${SPRACHEN.length>4?' viele':''}${SPRACHEN.length>8?' sehrviele':''}"${RTL?' dir="rtl"':''}><h1>${esc(TITEL)}</h1><div class="unter">${esc(UNTERTITEL||'')}</div><div class="rahmen">${erste?'':DECKELBILD}</div>${SPRACHEN.length?`<div class="sprachwahl" dir="ltr">${['de'].concat(SPRACHEN).map(k=>`<button class="knopf spr${k===sprache?' an':''}" data-s="${k}" lang="${k}">${flagge(k)}${SPR[k].name}</button>`).join('')}</div>`:''}<div class="quelle">${esc(C.quelle||'')}</div></div>`; el.classList.add('statisch');
     el.querySelectorAll('.sprachwahl .spr').forEach(b=>b.onclick=e=>{ e.stopPropagation(); if(b.dataset.s!==sprache) sprachWahl(b.dataset.s); });
     if(erste && typeof deckelDrei!=='undefined'){ if(!SZENEN[erste.szene]){ SZENEN[erste.szene]={ funde:buehneFunde(erste.buehne), ebenen(){ return []; }, vorn(){ return buehneVorn(erste.buehne); } }; DREI[erste.szene]=buehneSzene(erste.szene, erste.buehne); } deckelDrei(el.querySelector('.rahmen'), erste.szene, erste.buehne); }
     return; }
@@ -34493,7 +34518,7 @@ function bauLinks(el, sp){
   if(sp.typ==='deckel'){ el.classList.add('leer'); return; }
   if(sp.typ==='lesen'){
     const fremd=sprache!=='de' && !!sp.textDe, deu=zeigDe && fremd, txt=deu ? sp.textDe : sp.text, deutsch=!fremd || deu, alt=silben; if(!deutsch) silben=false; SPRJETZT=deutsch?'de':sprache;
-    el.innerHTML=`<div class="text"${RTL && fremd && !deu?' dir="rtl"':''}><div class="kopf"><div class="titel">${esc(TITEL)}</div>${C.vorlesen!==false?'<button class="knopf vor" aria-label="Vorlesen">🔊</button>':''}${fremd?`<button class="knopf dewahl${deu?' an':''}" aria-label="Deutsch">${deu?SPR[sprache].kurz:'DE'}</button>`:''}${deutsch?`<button class="knopf silb${silben?' an':''}">Silben</button>`:''}<button class="knopf groesse${schrift?' an':''}" aria-label="Schriftgröße"><small>A</small>a${schrift===2?'+':''}</button></div>
+    el.innerHTML=`<div class="text"${RTL && fremd && !deu?' dir="rtl"':''}><div class="kopf"><div class="titel">${esc(TITEL)}</div>${C.vorlesen!==false?'<button class="knopf vor" aria-label="Vorlesen">🔊</button>':''}${fremd?`<button class="knopf dewahl${deu?' an':''}" aria-label="Deutsch">${flagge(deu?sprache:'de')}${deu?SPR[sprache].kurz:'DE'}</button>`:''}${deutsch?`<button class="knopf silb${silben?' an':''}">Silben</button>`:''}<button class="knopf groesse${schrift?' an':''}" aria-label="Schriftgröße"><small>A</small>a${schrift===2?'+':''}</button></div>
       <div class="lesetext" style="font-size:${SCHRIFT[schrift]}px"${deu?' lang="de"':''}>${wortHtml(txt, fremd && !deu && !!SPR[sprache].zeichen)}</div><div class="fuss">${TX.seite(sp.seite)}</div></div>`;
     silben=alt;
     const lt=el.querySelector('.lesetext'); lt.kbText=txt;
