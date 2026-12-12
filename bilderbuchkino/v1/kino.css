@@ -25,7 +25,7 @@ button:focus{outline:none}button:focus-visible{outline:4px solid #1f5fbf;outline
 #karte .satz{display:block;text-wrap:balance}#karte.oben .zweite{text-wrap:balance}
 #karte .zweite{margin-top:.5em;line-height:1.36;color:#173f73;text-shadow:0 0 .12em rgb(var(--schein)),0 0 .3em rgb(var(--schein))}
 #karte .wort{border-radius:.22em;padding:.02em .06em;margin:0 -.06em}
-#karte .wort.finger{background:var(--gelb)}
+#karte .wort.finger,#karte .wort.jetzt{background:var(--gelb)}
 .sb{color:#1f5fbf}.sr{color:#c8281c}
 
 /* Sprechblase */
@@ -48,9 +48,14 @@ button:focus{outline:none}button:focus-visible{outline:4px solid #1f5fbf;outline
 .werk button{height:calc(var(--knopf)*.86);min-width:calc(var(--knopf)*.86);padding:0 calc(1.5*var(--vh));border-radius:calc(1.9*var(--vh));border:3px solid var(--tinte);background:var(--papier);box-shadow:0 4px 0 var(--tinte);font-size:calc(2.9*var(--vh));display:flex;align-items:center;justify-content:center;gap:.4em;white-space:nowrap}
 .werk button.an{background:var(--gelb)}
 .werk button svg{width:calc(var(--knopf)*.46);height:calc(var(--knopf)*.46)}
-.werk .mehr{display:none;gap:calc(1.2*var(--vh))}.werk.auf .mehr{display:flex}
+/* weitere Werkzeuge klappen in einer zweiten Reihe nach oben auf */
+.werk .mehr{display:none;gap:calc(1.2*var(--vh));position:absolute;left:0;bottom:calc(100% + 1.8*var(--vh))}.werk.auf .mehr{display:flex}
+.werk .fl:empty{display:none}.werk .fl{display:flex}
+#khinweis{pointer-events:none;position:absolute;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(var(--knopf)*2.2 + 6*var(--vh));width:max-content;max-width:80vw;background:var(--papier);border:3px solid var(--tinte);border-radius:calc(1.9*var(--vh));padding:calc(1.4*var(--vh)) calc(2.4*var(--vh));font-size:max(18px,calc(2.9*var(--vh)));text-align:center;display:none}
+#schild .kvoll{position:absolute;right:3vh;bottom:3vh;font-size:max(18px,min(3.2vh,2.8vw));padding:1.2vh 2.4vh;border-radius:2vh;border:3px solid var(--tinte);background:var(--papier);box-shadow:0 4px 0 var(--tinte);display:flex;align-items:center;gap:.5em}
+#schild .kvoll svg{width:1.3em;height:1.3em}
 .flagge{display:inline-block;width:1.5em;height:1em;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
-#kino .popganz{position:absolute!important;z-index:9;left:50%!important;bottom:calc(2.4*var(--vh))!important;transform:translateX(-50%);font-size:calc(2.9*var(--vh))!important;height:calc(var(--knopf)*.86);padding:0 calc(2.4*var(--vh))!important;border-radius:calc(1.9*var(--vh))!important}
+#kino .popganz{position:absolute!important;z-index:9;left:auto!important;right:calc(var(--knopf)*1.25 + 19*var(--vh))!important;bottom:calc(2.4*var(--vh))!important;transform:none;font-size:calc(2.9*var(--vh))!important;height:calc(var(--knopf)*.86);padding:0 calc(2.4*var(--vh))!important;border-radius:calc(1.9*var(--vh))!important}
 
 /* Vorhang: Anfang und Ende */
 #vorhang{position:absolute;inset:0;z-index:20;pointer-events:none}
@@ -69,5 +74,5 @@ button:focus{outline:none}button:focus-visible{outline:4px solid #1f5fbf;outline
 #schild .spr button{font-size:inherit;padding:1vh 2.2vh;border-radius:2vh;border:3px solid var(--tinte);background:var(--papier);display:flex;align-items:center;gap:.45em}
 #schild .spr button.an{background:var(--gelb)}
 #schild .quelle{font-size:min(2.2vh,2vw);color:#f0c9b8}
-@media (orientation:portrait){#karte.oben,#karte.links,#karte.rechts{left:3vw;right:3vw;width:auto;max-width:none;transform:none;top:calc(9*var(--vh))}.werk button{padding:0 calc(1*var(--vh))}}
+@media (orientation:portrait){#kseite{bottom:auto;top:calc(2*var(--vh));right:calc(2.4*var(--vh))}#kino .popganz{right:calc(2.4*var(--vh))!important;bottom:calc(var(--knopf)*2.2 + 7*var(--vh))!important}#karte.oben,#karte.links,#karte.rechts{left:3vw;right:3vw;width:auto;max-width:none;transform:none;top:calc(9*var(--vh))}.werk button{padding:0 calc(1*var(--vh))}}
 @media (prefers-reduced-motion:reduce){#vorhang .bahn,#vorhang .kante,#blende{transition-duration:.01s}.kblase{animation:none}}

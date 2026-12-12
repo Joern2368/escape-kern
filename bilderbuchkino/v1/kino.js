@@ -1,4 +1,4 @@
-document.body.insertAdjacentHTML('afterbegin', "<div id=\"fehler\"></div>\n<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-hidden=\"true\"><defs id=\"stildefs\"></defs></svg>\n<div id=\"altbuch\"><div id=\"buch\"><div id=\"L\"></div><div id=\"R\"></div></div></div>\n<div id=\"kino\">\n <div class=\"bild\"><div class=\"drei\"><div class=\"laden\">Das Bild wird gebaut …</div></div></div>\n <div id=\"blende\"></div>\n <div id=\"karte\" class=\"weg\"><div class=\"lesetext\"></div><div class=\"zweite\"></div></div>\n <button class=\"rund\" id=\"kzurueck\" aria-label=\"Zurück\"><svg viewBox=\"0 0 24 24\"><path d=\"M16 3L6 12L16 21Z\" fill=\"#2e2118\" stroke=\"#2e2118\" stroke-width=\"2\" stroke-linejoin=\"round\"/></svg></button>\n <div class=\"werk\">\n  <button id=\"kmehr\" aria-label=\"Werkzeuge\"><svg viewBox=\"0 0 24 24\" fill=\"#2e2118\"><circle cx=\"5\" cy=\"12\" r=\"2.6\"/><circle cx=\"12\" cy=\"12\" r=\"2.6\"/><circle cx=\"19\" cy=\"12\" r=\"2.6\"/></svg></button>\n  <div class=\"mehr\">\n   <button id=\"ktext\">Text</button>\n   <button id=\"ksilben\"><span><span class=\"sb\">Sil</span><span class=\"sr\">ben</span></span></button>\n   <button id=\"ksprache\"></button>\n   <button id=\"kszene\" aria-label=\"Szene noch einmal\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2e2118\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19.5 12a7.5 7.5 0 1 1-2.6-5.7\"/><path d=\"M18 2.5V7h-4.5\"/></svg>Szene</button>\n   <button id=\"kvoll\" aria-label=\"Vollbild\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2e2118\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5\"/></svg></button>\n  </div>\n </div>\n <div id=\"kseite\"></div>\n <button class=\"rund\" id=\"kweiter\" aria-label=\"Weiter\"><svg viewBox=\"0 0 24 24\"><path d=\"M8 3L18 12L8 21Z\" fill=\"#2e2118\" stroke=\"#2e2118\" stroke-width=\"2\" stroke-linejoin=\"round\"/></svg></button>\n <div id=\"vorhang\"><div class=\"bahn l\"></div><div class=\"bahn r\"></div><div class=\"kante\"></div></div>\n <div id=\"schild\"></div>\n</div>\n");
+document.body.insertAdjacentHTML('afterbegin', "<div id=\"fehler\"></div>\n<svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-hidden=\"true\"><defs id=\"stildefs\"></defs></svg>\n<div id=\"altbuch\"><div id=\"buch\"><div id=\"L\"></div><div id=\"R\"></div></div></div>\n<div id=\"kino\">\n <div class=\"bild\"><div class=\"drei\"><div class=\"laden\">Das Bild wird gebaut …</div></div></div>\n <div id=\"blende\"></div>\n <div id=\"karte\" class=\"weg\"><div class=\"lesetext\"></div><div class=\"zweite\"></div></div>\n <button class=\"rund\" id=\"kzurueck\" aria-label=\"Zurück\"><svg viewBox=\"0 0 24 24\"><path d=\"M16 3L6 12L16 21Z\" fill=\"#2e2118\" stroke=\"#2e2118\" stroke-width=\"2\" stroke-linejoin=\"round\"/></svg></button>\n <div class=\"werk\">\n  <button id=\"klies\" aria-label=\"Vorlesen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2e2118\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 9.2H7L12 4.8V19.2L7 14.8H3Z\" fill=\"#2e2118\"/><path d=\"M15.6 8.8a4.6 4.6 0 0 1 0 6.4M18.4 6a8.6 8.6 0 0 1 0 12\"/></svg><span class=\"fl\"></span></button>\n  <button id=\"klies2\" aria-label=\"Zweite Sprache vorlesen\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2e2118\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 9.2H7L12 4.8V19.2L7 14.8H3Z\" fill=\"#2e2118\"/><path d=\"M15.6 8.8a4.6 4.6 0 0 1 0 6.4M18.4 6a8.6 8.6 0 0 1 0 12\"/></svg><span class=\"fl\"></span></button>\n  <button id=\"kvoll\" class=\"kvoll\" aria-label=\"Vollbild\"></button>\n  <button id=\"kmehr\" aria-label=\"Werkzeuge\"><svg viewBox=\"0 0 24 24\" fill=\"#2e2118\"><circle cx=\"5\" cy=\"12\" r=\"2.6\"/><circle cx=\"12\" cy=\"12\" r=\"2.6\"/><circle cx=\"19\" cy=\"12\" r=\"2.6\"/></svg></button>\n  <div class=\"mehr\">\n   <button id=\"ktext\">Text</button>\n   <button id=\"ksilben\"><span><span class=\"sb\">Sil</span><span class=\"sr\">ben</span></span></button>\n   <button id=\"ksprache\"></button>\n   <button id=\"kszene\" aria-label=\"Szene noch einmal\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2e2118\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M19.5 12a7.5 7.5 0 1 1-2.6-5.7\"/><path d=\"M18 2.5V7h-4.5\"/></svg>Szene</button>\n  </div>\n </div>\n <div id=\"khinweis\" role=\"status\"></div>\n <div id=\"kseite\"></div>\n <button class=\"rund\" id=\"kweiter\" aria-label=\"Weiter\"><svg viewBox=\"0 0 24 24\"><path d=\"M8 3L18 12L8 21Z\" fill=\"#2e2118\" stroke=\"#2e2118\" stroke-width=\"2\" stroke-linejoin=\"round\"/></svg></button>\n <div id=\"vorhang\"><div class=\"bahn l\"></div><div class=\"bahn r\"></div><div class=\"kante\"></div></div>\n <div id=\"schild\"></div>\n</div>\n");
 (function(){
 const C = CONFIG;
 const $ = s => document.querySelector(s);
@@ -34696,7 +34696,7 @@ function blaettern(r){
 /* =====================================================================
    BILDERBUCHKINO: Vollbild-Ansicht für Tafel, Beamer und Apple TV
    Läuft auf der Klappbuch-Engine (Papier-Look aus popup.js) und wird beim Bauen
-   anstelle der Buch-Steuerung (Doppelseite, Fragen, Vorlesen) eingesetzt.
+   anstelle der Buch-Steuerung (Doppelseite, Fragen) eingesetzt.
    Seite im CONFIG: { seite, buehne, text, film, tr: { text } }.
    film: [{ wer: `Mia`, tut: `kommen`, von: `links` }, …] spielt von selbst, wenn die Seite aufgeht.
    ===================================================================== */
@@ -34704,6 +34704,7 @@ const K = { nr: -1, text: true, zweit: '', uhr: 0, rueck: 0, wache: 0 };
 const KS = SP.filter(s => s.typ === 'lesen');
 { let n = 0; C.ablauf.forEach(a => { if(a.siegel) return; if(KS[n]) KS[n].roh = a; n++; }); }
 const KBILD = $('#kino .bild'), KARTE = $('#karte'), KTEXT = $('#karte .lesetext'), KZWEIT = $('#karte .zweite');
+const KDOK = document.documentElement, kVoll = KDOK.requestFullscreen || KDOK.webkitRequestFullscreen, KVDA = !!(kVoll && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
 const KWAHL = 'kino-zweite-sprache:' + C.titel;
 try{ const g = localStorage.getItem(KWAHL); if(SPRACHEN.indexOf(g) >= 0) K.zweit = g; }catch(e){}
 
@@ -34837,7 +34838,7 @@ function kinoZeilen(){ /* jeder Satz ein eigener Block; ein kurzes letztes Wort 
     let t = x.textContent; while(t && '“”"»«’)'.includes(t.slice(-1))) t = t.slice(0, -1); if('.!?'.includes(t.slice(-1)) && t.length > 2) ende(); }); ende(); }
 function kinoText(){ const sp = KS[K.nr]; if(!sp) return; const H = innerHeight, zk = K.zweit, zt = zk && sp.roh[zk] ? sp.roh[zk].text : '';
   KTEXT.innerHTML = wortHtml(sp.text); kinoZeilen(); KTEXT.kbText = sp.text;
-  KZWEIT.style.display = zt ? '' : 'none'; KZWEIT.textContent = zt || ''; if(zt) KZWEIT.dir = SPR[zk].rtl ? 'rtl' : 'ltr';
+  KZWEIT.style.display = zt ? '' : 'none'; { const alt = silben; silben = false; KZWEIT.innerHTML = zt ? wortHtml(zt, !!SPR[zk].zeichen) : ''; silben = alt; } if(zt) KZWEIT.dir = SPR[zk].rtl ? 'rtl' : 'ltr';
   KARTE.className = (K.text ? '' : 'weg ') + (KARTE.dataset.ort || 'oben'); KARTE.dataset.zeit = (sp.buehne || {}).zeit || 'tag'; if(innerWidth < H * 1.05) kinoSetzen('oben'); }
 /* Textstelle links, rechts oder oben: Schrift so groß wie möglich */
 function kinoSetzen(ort){ const H = innerHeight, W = innerWidth, seite = ort !== 'oben', zt = KZWEIT.style.display !== 'none', max = H * (seite ? .66 : zt ? .4 : .31);
@@ -34872,6 +34873,25 @@ popSzene = function(sz, cfg){ const D = popSzeneBuch(sz, cfg), bauen = D.bauen; 
       const h = KHOEHE[t.teil]; if(h < .55) t.groesse = Math.min(1.9, .55 / h); });
     return bauen.call(D); }; return D; };
 
+/* ---------- Vorlesen ----------
+   Nur auf Knopfdruck, das gelesene Wort wird gelb. Ist eine zweite Sprache an, hat jede Sprache ihren eigenen Knopf.
+   sprich(), stumm() und die Stimmenwahl (auch die Stimmen der App html-klick) kommen aus der Klappbuch-Engine. */
+function kinoMarke(k, i){ [KTEXT, KZWEIT].forEach(f => f.querySelectorAll('.wort').forEach(w => w.classList.toggle('jetzt', f === (k === 'de' ? KTEXT : KZWEIT) && i >= +w.dataset.a && i < +w.dataset.e))); }
+function kinoLeseknoepfe(){ const aus = C.vorlesen === false, zwei = !!K.zweit, a = $('#klies'), b = $('#klies2'); a.style.display = aus ? 'none' : ''; b.style.display = aus || !zwei ? 'none' : '';
+  a.querySelector('.fl').innerHTML = zwei ? flagge('de') : ''; b.querySelector('.fl').innerHTML = zwei ? flagge(K.zweit) : ''; a.classList.toggle('an', K.liest === 'de'); b.classList.toggle('an', !!K.liest && K.liest !== 'de'); }
+function kinoStumm(){ K.leseNr = (K.leseNr || 0) + 1; if(K.liest) stumm(); K.liest = ''; kinoMarke('de', -1); kinoLeseknoepfe(); }
+function kinoHinweis(t){ const h = $('#khinweis'); h.textContent = t; h.style.display = 'block'; clearTimeout(K.hinweis); K.hinweis = setTimeout(() => { h.style.display = 'none'; }, 5000); }
+function kinoLies(k){ const war = K.liest; kinoStumm(); if(war === k || C.vorlesen === false) return; const sp = KS[K.nr], text = !sp ? '' : k === 'de' ? sp.text : (sp.roh[k] || {}).text; if(!text) return;
+  const nr = K.leseNr, S = SPR[k], fehlt = () => { if(nr !== K.leseNr) return; kinoStumm(); kinoHinweis('Auf diesem Gerät fehlt eine Vorlesestimme für ' + S.name + '.'); };
+  const los = () => { if(nr !== K.leseNr) return; SPRJETZT = k; sprich(text, i => { if(nr === K.leseNr) kinoMarke(k, i); }, () => { if(nr === K.leseNr) kinoStumm(); }); };
+  K.liest = k; kinoLeseknoepfe(); const b = vorleseBruecke();
+  if(b){ /* App html-klick: erst fragen, ob es eine Stimme gibt, sonst läse eine deutsche Stimme Türkisch vor */
+    if(typeof b.stimmen !== 'function'){ los(); return; } const codes = [S.code].concat(S.ersatz || []);
+    Promise.all(codes.map(c => b.stimmen(c))).then(l => { const i = l.findIndex(x => x && x.length); if(i < 0) fehlt(); else { S.code = codes[i]; los(); } }).catch(los); return; }
+  if(!('speechSynthesis' in window)){ fehlt(); return; }
+  if(speechSynthesis.getVoices().length && !stimmeFuer(S.code) && !(S.ersatz && stimmeFuer(S.ersatz))){ fehlt(); return; }
+  los(); }
+
 /* ---------- Ablauf: Vorhang auf, Seiten, Vorhang zu ---------- */
 const KAPI = { q: s => KBILD.querySelector(s), qa: s => KBILD.querySelectorAll(s), blase(){}, nacht(){}, fund(){}, gefunden(){ return false; } };
 function kinoZeige(i){ const s = KS[i]; K.nr = i; clearTimeout(K.uhr); clearTimeout(K.rueck); KBILD.querySelectorAll('.kblase').forEach(x => x.remove());
@@ -34879,7 +34899,7 @@ function kinoZeige(i){ const s = KS[i]; K.nr = i; clearTimeout(K.uhr); clearTime
   kinoText(); $('#kseite').textContent = (i + 1) + ' / ' + KS.length;
   if(!DREI[s.szene]) DREI[s.szene] = popSzene(s.szene, s.buehne);
   popSeite(KBILD, s.szene, KAPI); kinoAufraeumen(); K.uhr = setTimeout(() => { kinoMessen(); kinoVorbauen(i + 1); }, 2500); }
-function kinoGehe(r){ if(dreht) return; const n = K.nr + r;
+function kinoGehe(r){ if(dreht) return; const n = K.nr + r; kinoStumm();
   if(K.nr === -1){ if(r > 0) kinoStart(); return; }
   if(K.nr === KS.length){ if(r < 0) kinoAuf(KS.length - 1); return; }
   if(n < 0){ kinoZu('anfang'); return; } if(n >= KS.length){ kinoZu('ende'); return; }
@@ -34891,13 +34911,13 @@ function kinoAuf(i){ dreht = true; $('#schild').classList.add('weg'); popStart()
 function kinoStart(){ ac(); kinoAuf(0); }
 function kinoZu(wo){ dreht = true; kinoSchild(wo); $('#vorhang').style.display = ''; $('#vorhang').classList.remove('offen'); kinoKnoepfe(false); clearTimeout(K.uhr); clearTimeout(K.rueck); KARTE.classList.add('weg'); K.nr = wo === 'ende' ? KS.length : -1;
   setTimeout(() => { POP.aktiv = null; $('#schild').classList.remove('weg'); dreht = false; }, 1700); }
-function kinoZweit(k){ K.zweit = k; try{ localStorage.setItem(KWAHL, k); }catch(e){} kinoSprachknopf(); }
-function kinoSprachknopf(){ const b = $('#ksprache'); b.style.display = SPRACHEN.length ? '' : 'none'; b.classList.toggle('an', !!K.zweit); b.innerHTML = K.zweit ? flagge(K.zweit) + esc(SPR[K.zweit].name) : flagge('de') + 'nur Deutsch'; }
+function kinoZweit(k){ kinoStumm(); K.zweit = k; try{ localStorage.setItem(KWAHL, k); }catch(e){} kinoSprachknopf(); }
+function kinoSprachknopf(){ const b = $('#ksprache'); b.style.display = SPRACHEN.length ? '' : 'none'; b.classList.toggle('an', !!K.zweit); b.innerHTML = K.zweit ? flagge(K.zweit) + esc(SPR[K.zweit].name) : flagge('de') + 'nur Deutsch'; kinoLeseknoepfe(); }
 function kinoSchild(wo){ const s = $('#schild'), zt = K.zweit && C[K.zweit] ? C[K.zweit].titel : '', rtl = K.zweit && SPR[K.zweit].rtl ? ' dir="rtl"' : '';
   s.innerHTML = '<div class="tafel"><h1>' + (wo === 'ende' ? 'Ende' : esc(C.titel)) + '</h1>' + (zt && wo !== 'ende' ? '<div class="zwtitel"' + rtl + '>' + esc(zt) + '</div>' : '') + '<div class="unter">' + (wo === 'ende' ? esc(C.titel) : esc(C.untertitel || 'Ein Bilderbuchkino zum gemeinsamen Lesen')) + '</div></div>'
     + '<button class="start">' + (wo === 'ende' ? 'Noch einmal' : 'Vorhang auf') + '</button>'
     + (SPRACHEN.length && wo !== 'ende' ? '<div class="spr"><span>Zweite Sprache:</span>' + [''].concat(SPRACHEN).map(k => '<button data-k="' + k + '"' + (k === K.zweit ? ' class="an"' : '') + '>' + (k ? flagge(k) + esc(SPR[k].name) : 'keine') + '</button>').join('') + '</div>' : '')
-    + (C.quelle ? '<div class="quelle">' + esc(C.quelle) + '</div>' : '');
+    + (C.quelle ? '<div class="quelle">' + esc(C.quelle) + '</div>' : '') + (KVDA ? '<button class="kvoll"></button>' : ''); kinoVollzeichen();
   s.querySelector('.start').onclick = () => { if(!dreht) kinoStart(); };
   s.querySelectorAll('.spr button').forEach(b => b.onclick = () => { kinoZweit(b.dataset.k); kinoSchild(wo); }); }
 
@@ -34910,14 +34930,18 @@ $('#ktext').onclick = kinoTextAn; $('#ktext').classList.add('an');
 $('#ksilben').onclick = kinoSilben; $('#ksilben').classList.toggle('an', silben);
 $('#ksprache').onclick = () => { const l = [''].concat(SPRACHEN); kinoZweit(l[(l.indexOf(K.zweit) + 1) % l.length]); kinoAnpassen(); };
 $('#kszene').onclick = kinoNochmal;
-const KDOK = document.documentElement, kVoll = KDOK.requestFullscreen || KDOK.webkitRequestFullscreen;
-function kinoVollbild(){ if(!kVoll) return; if(document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = kVoll.call(KDOK); if(p && p.catch) p.catch(() => {}); } }
-if(kVoll && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) $('#kvoll').onclick = kinoVollbild; else $('#kvoll').style.display = 'none';
+function kinoVollbild(){ if(!kVoll) return; if(document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const p = kVoll.call(KDOK); if(p && p.catch) p.catch(() => kinoHinweis('Vollbild geht hier nicht mit dem Knopf. Probiere die Taste F11 (am Mac: ctrl, cmd und F).')); } [300, 1200, 2500].forEach(ms => setTimeout(kinoVollzeichen, ms)); }
+/* Zeichen und Text der Vollbild-Knöpfe (Leiste und Startbild) */
+function kinoVollzeichen(){ const an = !!(document.fullscreenElement || document.webkitFullscreenElement), bild = '<svg viewBox="0 0 24 24" fill="none" stroke="#2e2118" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="' + (an ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5') + '"/></svg>';
+  document.querySelectorAll('.kvoll').forEach(b => { b.style.display = KVDA ? '' : 'none'; b.innerHTML = bild + (b.id ? '' : an ? 'Vollbild beenden' : 'Vollbild'); b.setAttribute('aria-label', an ? 'Vollbild beenden' : 'Vollbild'); b.onclick = kinoVollbild; }); }
+['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, kinoVollzeichen));
+$('#klies').onclick = () => kinoLies('de'); $('#klies2').onclick = () => { if(K.zweit) kinoLies(K.zweit); };
+addEventListener('pagehide', kinoStumm);
 /* Tasten: Pfeile, Leertaste und die Bild-Tasten der Presenter */
 addEventListener('keydown', e => { if(e.ctrlKey || e.metaKey || e.altKey) return; const t = e.key;
   if(['ArrowRight', 'PageDown', ' ', 'Enter'].indexOf(t) >= 0){ if(e.repeat) return; e.preventDefault(); kinoGehe(1); }
   else if(['ArrowLeft', 'PageUp', 'Backspace'].indexOf(t) >= 0){ if(e.repeat) return; e.preventDefault(); kinoGehe(-1); }
-  else if(t === 't' || t === 'T') kinoTextAn(); else if(t === 's' || t === 'S') kinoSilben(); else if(t === 'r' || t === 'R') kinoNochmal(); else if(t === 'f' || t === 'F') kinoVollbild(); });
+  else if(t === 't' || t === 'T') kinoTextAn(); else if(t === 's' || t === 'S') kinoSilben(); else if(t === 'r' || t === 'R') kinoNochmal(); else if(t === 'f' || t === 'F') kinoVollbild(); else if((t === 'v' || t === 'V') && K.nr >= 0) kinoLies('de'); });
 let kGroesse = 0; addEventListener('resize', () => { clearTimeout(kGroesse); kGroesse = setTimeout(() => { if(POP.R) kinoSchaerfe(K.faktor); if(K.nr >= 0 && K.nr < KS.length) kinoAnpassen(); }, 150); });
 lesefinger(KTEXT);
 document.title = C.titel; kinoSprachknopf(); kinoKnoepfe(false); kinoSchild('anfang');
@@ -34931,5 +34955,5 @@ window.__kino = { K, KS, POP, gehe: kinoGehe, zeige: kinoAuf, buehnen: () => Obj
       z.szene.traverse(o => { if(o.geometry) o.geometry.dispose(); [].concat(o.material || []).forEach(m => { if(m.map) m.map.dispose(); m.dispose(); }); }); });
     const im = new Image(); im.src = c.toDataURL('image/jpeg', .85); im.style.cssText = 'position:fixed;inset:0;z-index:99;width:100%;height:100%;object-fit:contain;background:#222'; im.className = 'probebogen'; document.querySelectorAll('.probebogen').forEach(x => x.remove()); await im.decode(); document.body.appendChild(im); return c.height; } };
 /* Prüfhilfe: ?seite=3 öffnet gleich die 3. Seite ohne Vorhang, ?sprache=tr dazu die zweite Sprache */
-{ const q = String(location.search || ''), n = parseInt(q.split('seite=')[1], 10), s = (q.split('sprache=')[1] || '').split('&')[0]; if(SPRACHEN.indexOf(s) >= 0) K.zweit = s; if(n > 0 && KS[n - 1]){ $('#vorhang').style.display = 'none'; kinoAuf(n - 1); } }
+{ const q = String(location.search || ''), n = parseInt(q.split('seite=')[1], 10), s = (q.split('sprache=')[1] || '').split('&')[0]; if(SPRACHEN.indexOf(s) >= 0){ K.zweit = s; kinoSprachknopf(); } if(n > 0 && KS[n - 1]){ $('#vorhang').style.display = 'none'; kinoAuf(n - 1); } }
 })();
