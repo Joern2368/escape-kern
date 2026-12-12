@@ -585,7 +585,7 @@ function festplatzBauen(){const z0=FEST.z;scheibe(FEST.x,z0,20,FARBEN.platz,.08)
   for(let i=0;i<36;i++){const a=i/36*6.283;if(Math.sin(a)>.85)continue;busch(Math.cos(a)*21.5,z0+Math.sin(a)*21.5,.9,0x3f8a3a)}
   /* Menschen bereiten das Fest vor: am Feuer, an den Trommeln, an den Tafeln */
   [[-3.4,-7.4,.5,0,{sitzt:1}],[3.4,-7.6,-.5,1,{sitzt:1,s:1}],[-9,-6.6,Math.PI,2,{}],[9,-6.6,Math.PI,3,{}],[-11,6.6,Math.PI,4,{}],[11,6.6,Math.PI,5,{s:1}],[-10,13.4,Math.PI,6,{}],[10,13.4,Math.PI,7,{}]].forEach((p,i)=>{const m=szFig(p[0],z0+p[1],p[2],szo(p[3],p[4]),scene);kreis(p[0],z0+p[1],.5);
-    if(i===2||i===3)armSchwung(m,'ar',-1.2,.5,5,i);else if(i>3)armSchwung(m,'al',-.9,.3,1.5,i)})}
+    if(i===2||i===3)armSchwung(m,'ar',1.2,.5,5,i);else if(i>3)armSchwung(m,'al',.9,.3,1.5,i)})}
 function fahne(x,z,col){const g=grp(x,0,z);cyl(.07,4,0x6a4a32,0,2,0,g,true);const f=box(.06,1.1,1.0,col,0,3.3,.5,g);f.userData.keep=1;bewegt(f,t=>{f.rotation.y=Math.sin(t*2+x)*.3});kreis(x,z,.2)}
 function etappe1(){
 const boden=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),mat(FARBEN.boden));boden.rotation.x=-Math.PI/2;boden.receiveShadow=true;scene.add(boden);
@@ -723,8 +723,8 @@ function ortForscherlabor(){const R=rahmen('Forscherlabor'),g=R.g;
   (function(){const h=grp(0,0,-4.6,g);for(let i=0;i<9;i++)box(.1,3,.06,0xa8743f,-3.9+i*.98,1.5,-1.82,h);[-2,2].forEach(x=>box(1.6,1,.08,0x3a5a7a,x,1.9,-1.84,h))})();
   /* Siebtisch: eine Forscherin siebt Erde, drei Kinder schauen zu */
   (function(){const t=tischL(g,-5.6,4.6,2.4,1.2,0xe8e4dc,0);R.kasten(-5.6,4.6,2.4,1.2);const sb=grp(0,1.08,0,t);box(1,.1,.7,0xa8743f,0,0,0,sb);box(.9,.02,.6,0x6a6a6a,0,.04,0,sb);bewegt(sb,u=>{sb.position.x=Math.sin(u*7)*.12});
-    for(let k=0;k<5;k++)sph(.08,[FLINT,KNOCHEN,0xa85a3a,STEIN,FLINT][k],.6+k*.12,1.02,.3,t);const m=heuteR(R,-5.6,3.4,0,6,{j:0xf4f4f0});m.al.rotation.x=-1.2;m.ar.rotation.x=-1.2;armSchwung(m,'ar',-1.2,.15,7,0);
-    [[-7,6.2,Math.PI+.3],[-5.6,6.4,Math.PI],[-4.2,6.2,Math.PI-.3]].forEach((p,i)=>{const k=heuteR(R,p[0],p[1],p[2],i+1,{s:1});if(i===1)armSchwung(k,'ar',-1.4,.3,2,1)})})();
+    for(let k=0;k<5;k++)sph(.08,[FLINT,KNOCHEN,0xa85a3a,STEIN,FLINT][k],.6+k*.12,1.02,.3,t);const m=heuteR(R,-5.6,3.4,0,6,{j:0xf4f4f0});m.al.rotation.x=-1.2;m.ar.rotation.x=-1.2;armSchwung(m,'ar',1.2,.15,7,0);
+    [[-7,6.2,Math.PI+.3],[-5.6,6.4,Math.PI],[-4.2,6.2,Math.PI-.3]].forEach((p,i)=>{const k=heuteR(R,p[0],p[1],p[2],i+1,{s:1});if(i===1)armSchwung(k,'ar',1.4,.3,2,1)})})();
   /* Wettermast mit drehendem Windmesser */
   (function(){const p=grp(7.2,0,-4.8,g);cyl(.07,4.6,0xc8ccd2,0,2.3,0,p,true);const r=grp(0,4.7,0,p);for(let k=0;k<3;k++){const a=k*2.09;cyl(.02,.6,0x9aa4ae,Math.cos(a)*.3,0,Math.sin(a)*.3,r).rotation.set(0,-a,Math.PI/2);sph(.1,0xe0605a,Math.cos(a)*.6,0,Math.sin(a)*.6,r)}bewegt(r,u=>{r.rotation.y=u*3});R.k(7.2,-4.8,.4)})();
   /* Regal mit Bohrkernen */
