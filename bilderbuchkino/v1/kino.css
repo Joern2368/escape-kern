@@ -1,0 +1,73 @@
+@font-face{font-family:'Andika';font-weight:400;font-display:swap;src:url('../../fonts/Andika-Regular.ttf') format('truetype')}@font-face{font-family:'Andika';font-weight:700;font-display:swap;src:url('../../fonts/Andika-Bold.ttf') format('truetype')}
+:root{--schrift:'Grundschrift','Andika','Trebuchet MS',Arial,sans-serif;--tinte:#2e2118;--papier:#fffaf0;--gelb:#ffd34d;--samt:#8f1d2c;--samt2:#5e0f1b;--vh:1vh;--knopf:clamp(52px,min(8.6vh,10vw),120px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#1c1210;color:var(--tinte);font-family:var(--schrift);font-size:22px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font-family:var(--schrift);color:var(--tinte);cursor:pointer;touch-action:manipulation}
+button:focus{outline:none}button:focus-visible{outline:4px solid #1f5fbf;outline-offset:3px}
+#fehler{position:fixed;left:0;right:0;top:0;z-index:999;background:#a8321f;color:#fff;padding:10px 16px;font-size:20px;display:none}
+#altbuch{display:none}
+#kino{position:fixed;inset:0;overflow:hidden}
+#kino .bild,#kino .drei{position:absolute;inset:0}
+#kino .drei canvas{display:block;width:100%!important;height:100%!important;touch-action:manipulation}
+#kino .laden{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#f3ead2;font-size:4vh}
+#blende{position:absolute;inset:0;background:var(--papier);opacity:0;pointer-events:none;transition:opacity .28s ease;z-index:6}
+#blende.zu{opacity:1}
+
+/* Text steht ohne Kasten im Bild, dahinter nur ein weicher heller Schein (Farbe passend zur Tageszeit) */
+#karte{--schein:244,250,252;position:absolute;z-index:8;width:max-content;padding:calc(1.2*var(--vh)) calc(1.6*var(--vh))}
+#karte:before{content:'';position:absolute;inset:calc(-.6*var(--vh)) calc(-1*var(--vh));background:rgba(var(--schein),.84);border-radius:calc(5*var(--vh));filter:blur(calc(2.2*var(--vh)));z-index:-1}
+#karte[data-zeit=morgen]{--schein:255,246,232}#karte[data-zeit=abend]{--schein:255,236,222}#karte[data-zeit=nacht]{--schein:206,216,240}
+#karte.links{left:calc(4.5*var(--vh));top:calc(4*var(--vh));max-width:46vw;text-align:left}
+#karte.rechts{right:calc(4.5*var(--vh));top:calc(4*var(--vh));max-width:46vw;text-align:left}
+#karte.oben{left:50%;transform:translateX(-50%);top:calc(2.4*var(--vh));max-width:min(88vw,calc(100vw - 170px));text-align:center}
+#karte.weg{opacity:0;pointer-events:none}
+#karte .lesetext{font-weight:400;line-height:1.36;touch-action:none;cursor:pointer;color:#17100b;text-wrap:pretty;text-shadow:0 0 .12em rgb(var(--schein)),0 0 .3em rgb(var(--schein))}
+#karte .satz{display:block;text-wrap:balance}#karte.oben .zweite{text-wrap:balance}
+#karte .zweite{margin-top:.5em;line-height:1.36;color:#173f73;text-shadow:0 0 .12em rgb(var(--schein)),0 0 .3em rgb(var(--schein))}
+#karte .wort{border-radius:.22em;padding:.02em .06em;margin:0 -.06em}
+#karte .wort.finger{background:var(--gelb)}
+.sb{color:#1f5fbf}.sr{color:#c8281c}
+
+/* Sprechblase */
+.kblase{position:absolute;z-index:7;max-width:40vw;background:#fff;border:calc(.45*var(--vh)) solid var(--tinte);border-radius:calc(3*var(--vh));padding:calc(1*var(--vh)) calc(2.4*var(--vh));font-size:calc(3.9*var(--vh));line-height:1.3;text-align:center;pointer-events:none;animation:blasein .32s cubic-bezier(.3,1.6,.6,1)}
+.kblase .zw{display:block;font-size:.78em;color:#24558f}
+.kblase i{position:absolute;width:calc(2.6*var(--vh));height:calc(2.6*var(--vh));background:#fff;border:solid var(--tinte);border-width:0 calc(.45*var(--vh)) calc(.45*var(--vh)) 0}
+.kblase.oben i{left:var(--zx,50%);bottom:calc(-1.55*var(--vh));transform:translateX(-50%) rotate(45deg)}
+.kblase.rechts i{left:calc(-1.55*var(--vh));top:50%;transform:translateY(-50%) rotate(135deg)}
+.kblase.links i{right:calc(-1.55*var(--vh));top:50%;transform:translateY(-50%) rotate(-45deg)}
+@keyframes blasein{from{transform:scale(.4);opacity:0}}
+
+/* Bedienung: unten, damit auch kleine Kinder an der Tafel herankommen */
+.rund{position:absolute;z-index:9;bottom:calc(2.4*var(--vh));width:calc(var(--knopf)*1.25);height:calc(var(--knopf)*1.25);border-radius:50%;border:4px solid var(--tinte);background:var(--gelb);box-shadow:0 5px 0 var(--tinte);display:flex;align-items:center;justify-content:center;padding:0}
+.rund:active,.werk button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--tinte)}
+.rund svg{width:52%;height:52%}
+#kzurueck{left:calc(2.4*var(--vh));background:var(--papier)}
+#kweiter{right:calc(2.4*var(--vh))}
+#kseite{position:absolute;z-index:9;bottom:calc(2.4*var(--vh));right:calc(var(--knopf)*1.25 + 4.6*var(--vh));height:calc(var(--knopf)*.72);display:flex;align-items:center;padding:0 calc(2*var(--vh));border-radius:99px;background:rgba(255,250,240,.9);font-size:calc(2.9*var(--vh));font-variant-numeric:tabular-nums}
+.werk{position:absolute;z-index:9;bottom:calc(2.4*var(--vh));left:calc(var(--knopf)*1.25 + 4.6*var(--vh));display:flex;gap:calc(1.2*var(--vh));align-items:flex-end}
+.werk button{height:calc(var(--knopf)*.86);min-width:calc(var(--knopf)*.86);padding:0 calc(1.5*var(--vh));border-radius:calc(1.9*var(--vh));border:3px solid var(--tinte);background:var(--papier);box-shadow:0 4px 0 var(--tinte);font-size:calc(2.9*var(--vh));display:flex;align-items:center;justify-content:center;gap:.4em;white-space:nowrap}
+.werk button.an{background:var(--gelb)}
+.werk button svg{width:calc(var(--knopf)*.46);height:calc(var(--knopf)*.46)}
+.werk .mehr{display:none;gap:calc(1.2*var(--vh))}.werk.auf .mehr{display:flex}
+.flagge{display:inline-block;width:1.5em;height:1em;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+#kino .popganz{position:absolute!important;z-index:9;left:50%!important;bottom:calc(2.4*var(--vh))!important;transform:translateX(-50%);font-size:calc(2.9*var(--vh))!important;height:calc(var(--knopf)*.86);padding:0 calc(2.4*var(--vh))!important;border-radius:calc(1.9*var(--vh))!important}
+
+/* Vorhang: Anfang und Ende */
+#vorhang{position:absolute;inset:0;z-index:20;pointer-events:none}
+#vorhang .bahn{position:absolute;top:0;bottom:0;width:52%;background:repeating-linear-gradient(90deg,var(--samt2) 0,var(--samt) 2.2vw,#a92a3a 3.2vw,var(--samt) 4.2vw,var(--samt2) 6.4vw);transition:transform 1.9s cubic-bezier(.65,.02,.3,1);box-shadow:0 0 5vh rgba(0,0,0,.55)}
+#vorhang .l{left:0}#vorhang .r{right:0}
+#vorhang .kante{position:absolute;left:0;right:0;top:0;height:9vh;background:repeating-linear-gradient(90deg,#4d0b15 0,#7d1826 3vw,#4d0b15 6vw);border-bottom:.9vh solid #d9a83a;transition:transform 1.5s cubic-bezier(.65,.02,.3,1) .2s;box-shadow:0 1vh 3vh rgba(0,0,0,.4)}
+#vorhang.offen .l{transform:translateX(-102%)}#vorhang.offen .r{transform:translateX(102%)}#vorhang.offen .kante{transform:translateY(-120%)}
+#schild{position:absolute;z-index:21;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.4vh;transition:opacity .35s ease;padding:9vh 4vw 3vh}
+#schild.weg{opacity:0;pointer-events:none}
+#schild .tafel{background:var(--papier);border-radius:3vh;padding:3.6vh 6vh 4vh;max-width:86vw;text-align:center;box-shadow:0 .8vh 0 rgba(0,0,0,.3),0 2vh 6vh rgba(0,0,0,.4)}
+#schild h1{margin:0;font-size:min(9.5vh,7vw);line-height:1.15;text-wrap:balance}
+#schild .unter{margin-top:1vh;font-size:min(3.6vh,3vw);color:#6a5440}
+#schild .zwtitel{margin-top:1vh;font-size:min(5vh,4vw);color:#24558f}
+#schild .start{font-size:min(5.4vh,4.6vw);font-weight:700;padding:1.6vh 6vh;border-radius:99px;border:5px solid var(--tinte);background:var(--gelb);box-shadow:0 6px 0 var(--tinte)}
+#schild .spr{display:flex;flex-wrap:wrap;gap:1.4vh;justify-content:center;align-items:center;font-size:min(3.2vh,2.8vw);color:#ffe9c8}
+#schild .spr button{font-size:inherit;padding:1vh 2.2vh;border-radius:2vh;border:3px solid var(--tinte);background:var(--papier);display:flex;align-items:center;gap:.45em}
+#schild .spr button.an{background:var(--gelb)}
+#schild .quelle{font-size:min(2.2vh,2vw);color:#f0c9b8}
+@media (orientation:portrait){#karte.oben,#karte.links,#karte.rechts{left:3vw;right:3vw;width:auto;max-width:none;transform:none;top:calc(9*var(--vh))}.werk button{padding:0 calc(1*var(--vh))}}
+@media (prefers-reduced-motion:reduce){#vorhang .bahn,#vorhang .kante,#blende{transition-duration:.01s}.kblase{animation:none}}

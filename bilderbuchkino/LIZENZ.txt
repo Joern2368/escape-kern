@@ -1,0 +1,18 @@
+Freie 3D-Teile für das Klappbuch in 3D
+
+Alle Modelle, Texturen und der Himmel (HDRI) in polyhaven/ stammen von Poly Haven
+(https://polyhaven.com) und stehen unter der Lizenz CC0 (gemeinfrei):
+frei nutzbar, auch weitergeben und verändern, ohne Namensnennung.
+
+Heruntergeladen am 08.12.2026 über https://api.polyhaven.com, Auflösung 1k:
+Texturen: grass_path_2, forest_leaves_02, gravel_floor, bark_brown_02, clay_plaster, clay_roof_tiles
+Modelle: tree_stump_01, rock_moss_set_01, stone_01, shrub_03, shrub_04, fern_02, moss_01,
+         dry_branches_medium_01, dandelion_01
+Himmel: kloofendal_48d_partly_cloudy_puresky (1k, HDR)
+
+packen.py verkleinert die Teile und schreibt gepackt/waldrand.js.
+
+Figuren (figuren/*.glb) gebaut mit MakeHuman/MPFB 2.0.18 in Blender 5.3.1 (figuren_bauen.py)
+aus dem Paket makehuman_system_assets (CC0, https://static.makehumancommunity.org/about/license.html):
+Körper, Haut (young_caucasian_female/male), Haare (braid01, short02, ponytail01),
+Kleidung (male_casualsuit05, male_casualsuit06, female_elegantsuit01, shoes04/05/06), Augen, Brauen, Wimpern.
