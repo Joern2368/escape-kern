@@ -34542,7 +34542,7 @@ function bauLinks(el, sp){
   if(sp.typ==='siegel') return bauSiegel(el, sp);
   if(sp.typ==='ende'){
     let f=0, n=0; const imBuch=new Set(SP.map(s=>s.szene).filter(Boolean)); imBuch.forEach(k=>{ if(!SZENEN[k]) return; n+=SZENEN[k].funde; f+=(funde[k]||new Set()).size; });
-    el.innerHTML=`<div class="urkunde"${RTL?' dir="rtl"':''}><div class="gross">📖</div><h2>${TX.superGelesen}</h2><p>${TX.bisEnde(esc(TITEL))}</p><p>${SP.some(s=>s.lesen)?TX.alleFragen:`Du hast alle ${SIEGELZAHL} Siegel geöffnet.`}</p>${C.stil===`popup`?'':`<p>Im Buch hast du ${f} von ${n} Sternen entdeckt.</p>${f<n?'<p style="font-size:19px">Blättere zurück und suche die anderen Sterne!</p>':''}`}</div>`;
+    el.innerHTML=`<div class="urkunde"${RTL?' dir="rtl"':''}><div class="gross">📖</div><h2>${TX.superGelesen}</h2><p>${TX.bisEnde(esc(TITEL))}</p>${SIEGELZAHL?`<p>${SP.some(s=>s.lesen)?TX.alleFragen:`Du hast alle ${SIEGELZAHL} Siegel geöffnet.`}</p>`:''}${C.stil===`popup`?'':`<p>Im Buch hast du ${f} von ${n} Sternen entdeckt.</p>${f<n?'<p style="font-size:19px">Blättere zurück und suche die anderen Sterne!</p>':''}`}</div>`;
   }
 }
 
@@ -34693,6 +34693,7 @@ function blaettern(r){
     blatt.remove(); dreht=false; navZeigen();
   }, 900);
 }
+/*FORMEN*/
 /* =====================================================================
    BILDERBUCHKINO: Vollbild-Ansicht für Tafel, Beamer und Apple TV
    Läuft auf der Klappbuch-Engine (Papier-Look aus popup.js) und wird beim Bauen

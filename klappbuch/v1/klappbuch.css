@@ -175,3 +175,38 @@ button{font-family:var(--schrift);font-size:22px;color:var(--tinte);cursor:point
 .urkunde p{font-size:23px;line-height:1.5;margin:8px 0}
 .urkunde .gross{font-size:60px}
 #fehler{position:fixed;left:0;right:0;top:0;z-index:999;background:#a8321f;color:#fff;padding:10px 16px;font-size:17px;display:none}
+/* ================= Aufklapp-Buch und Papiertheater (CONFIG.form) ================= */
+body.mitform{background:#3a2418;touch-action:none}body.mitform #tisch{display:none}
+#form{position:fixed;inset:0;overflow:hidden;font-family:var(--schrift);color:#2e2118}
+#raum,#raum canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#raum .laden{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffe9c4;font-size:26px;background:none}
+#form .weg{display:none!important}
+#start{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);font-weight:700;font-size:28px;white-space:nowrap;color:#2e2118;background:#ffd65a;border:0;border-radius:40px;padding:16px 44px;box-shadow:0 5px 0 #b98a1c,0 12px 24px rgba(0,0,0,.4)}
+#sprachen{position:absolute;left:12px;right:12px;bottom:calc(112px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+#sprachen button{display:flex;align-items:center;gap:8px;font-size:21px;background:#fffaf0;border:3px solid #d9c9a3;border-radius:22px;padding:7px 16px}
+#sprachen button.an{background:#ffe9a8;border-color:#b98a1c}
+#form .flagge{width:30px;height:20px;border-radius:3px;flex:none}
+#hinweis{position:absolute;left:50%;top:18px;transform:translateX(-50%);max-width:90vw;background:#fffaf0;border-radius:24px;padding:8px 22px;font-size:23px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;animation:formauf .4s ease-out}
+#leiste{position:absolute;left:0;right:0;bottom:0;padding:0 10px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:10px}
+#form .rund{flex:none;width:68px;height:68px;border-radius:50%;border:0;background:#ffd65a;box-shadow:0 4px 0 #b98a1c,0 8px 16px rgba(0,0,0,.35);padding:16px}
+#form .rund svg{width:100%;height:100%;display:block}
+#form button:disabled{opacity:.45}
+#zettel{flex:0 1 1060px;min-width:0;display:flex;gap:12px;align-items:center;background:#fffaf0;border-radius:6px;box-shadow:0 3px 0 #dccfae,0 10px 24px rgba(0,0,0,.4);padding:6px 12px 6px 22px}
+#text{flex:1;min-width:0;max-height:36vh;overflow-y:auto;touch-action:none;position:relative;font-size:clamp(22px,2.2vw,29px);line-height:1.75;padding-right:6px}
+#werk{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}
+#werk button{height:46px;min-width:58px;border:2px solid #d9c9a3;border-radius:24px;background:#fff;font-weight:700;font-size:20px;padding:0 12px;color:#2e2118;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+#werk button svg{width:28px;height:28px;display:block}#werk button .flagge{width:27px;height:18px}
+#werk button.an{background:#ffe9a8;border-color:#d0a02a}
+#seite{text-align:center;font-size:20px;color:#6b5a40;white-space:nowrap}
+#blasen{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#blasen .blase{position:absolute;width:auto;height:auto;max-width:min(400px,80vw);background:#fff;border:3px solid #2e2118;border-radius:24px;padding:10px 18px;font-size:clamp(20px,1.9vw,25px);line-height:1.32;text-align:center;animation:formauf .28s ease-out;transform:none}
+#blasen .blase svg{position:absolute;width:30px;height:24px;bottom:-22px;margin-left:-15px;overflow:visible}
+@keyframes formauf{from{scale:.5;opacity:0}}
+#frage{position:absolute;left:12px;right:12px;bottom:12px;height:62%;background:#fffaf0;border-radius:8px;box-shadow:0 3px 0 #dccfae,0 10px 26px rgba(0,0,0,.45);padding:16px 22px;display:flex;flex-direction:column;animation:formhoch .45s ease-out}
+#frage.quer{right:auto;top:12px;height:auto;width:46%}
+#frageblatt{flex:1;min-height:0;position:relative}#frageblatt .text{position:relative;inset:auto;padding:0;width:auto;height:100%;display:flex;flex-direction:column}
+#zumtext{align-self:flex-start;font-size:20px;margin-top:10px}
+#frageblatt button{font-size:22px}#frageblatt .nr{font-size:20px}#frageblatt .knopf,#zumtext{border:3px solid var(--tinte)}
+@keyframes formhoch{from{transform:translateY(60px);opacity:0}}
+@media (max-width:700px){#zettel{flex-wrap:wrap}#text{flex:1 1 100%!important}#hinweis{font-size:19px;width:max-content}#werk{display:flex;flex-wrap:wrap}#form .rund{width:56px;height:56px;padding:13px}#leiste{flex-wrap:wrap;gap:8px 60px}#zettel{order:-1;flex:1 1 100%;padding:10px 16px 8px}#frage{padding:12px 14px}}
+
