@@ -177,7 +177,7 @@ html,body{touch-action:none}
 #gkzeichen .zd{width:0;height:0;background:none;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:16px solid #e0302a;border-radius:0}
 #gkzeichen .za{background:#3e9468;border-radius:2px;width:20px;height:10px}
 #gkort{margin:4px 0;font-size:17px;flex:none}
-#gkliste{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:3px 8px;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;flex:1 1 auto;padding-right:2px;align-content:start;scrollbar-width:auto;scrollbar-color:#3b6b8c #dbe8f0}
+#gkliste{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:3px 8px;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0;flex:1 1 auto;padding-right:2px;align-content:start;scrollbar-width:auto;scrollbar-color:#3b6b8c #dbe8f0}
 #gkliste::-webkit-scrollbar{width:10px;-webkit-appearance:none}#gkliste::-webkit-scrollbar-track{background:#dbe8f0;border-radius:5px}#gkliste::-webkit-scrollbar-thumb{background:#3b6b8c;border-radius:5px;border:2px solid #dbe8f0}
 #gkmehr{display:none;position:absolute;left:50%;bottom:4px;transform:translateX(-50%);background:#1f3a4d;color:#fff;font-weight:700;font-size:16px;padding:6px 16px;border-radius:18px;box-shadow:0 2px 8px #0006;pointer-events:none;white-space:nowrap;animation:gkwipp 1.2s ease-in-out infinite}
 @keyframes gkwipp{50%{transform:translateX(-50%) translateY(3px)}}
