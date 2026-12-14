@@ -55,6 +55,60 @@ const FLAGGE = (function(){
   };
 })();
 function flagge(k){ return FLAGGE[k] ? `<svg class="flagge" viewBox="0 0 30 20" aria-hidden="true">${FLAGGE[k]}</svg>` : ''; }
+/* ---------- Kurzform (seit 14.12.2026): Der Assistent schreibt nichts doppelt, damit lange Bücher mit mehreren Sprachen in eine Antwort passen. Die lange Form geht weiter.
+   C.personen: [{ name, teil, haut, haar ... }] einmal, auf den Seiten genügt { name, platz, haltung, sagt }.
+   Übersetzte Fragen: nur die Wörter (frage, optionen, aussagen als Liste von Sätzen, satz, extra, schritte, paare, gruppen), gleiche Reihenfolge wie deutsch.
+   typ, richtig und stelle kommen aus der deutschen Frage; die blaue Stelle sucht stelleUeber() im übersetzten Text. ---------- */
+const FRAGE_STD = { /* wahrfalsch, luecke, reihenfolge: wenn frage fehlt */
+  de:['Richtig oder falsch?','Setze die Wörter ein.','Was passiert zuerst? Bringe die Sätze in die richtige Reihenfolge.'],
+  tr:['Doğru mu, yanlış mı?','Kelimeleri yerleştir.','Önce ne oluyor? Cümleleri doğru sıraya koy.'],
+  ar:['صحيح أم خطأ؟','ضع الكلمات في مكانها.','ماذا يحدث أولًا؟ رتب الجمل ترتيبًا صحيحًا.'],
+  uk:['Правильно чи неправильно?','Встав слова.','Що відбувається спочатку? Розстав речення в правильному порядку.'],
+  ru:['Правильно или неправильно?','Вставь слова.','Что происходит сначала? Расставь предложения в правильном порядке.'],
+  ku:['Rast e an şaş e?','Peyvan bi cih bike.','Pêşî çi dibe? Hevokan bi rêza rast rêz bike.'],
+  pl:['Prawda czy fałsz?','Wstaw słowa.','Co dzieje się najpierw? Ułóż zdania we właściwej kolejności.'],
+  sq:['E saktë apo e gabuar?','Vendos fjalët.','Çfarë ndodh në fillim? Vendosi fjalitë në radhën e duhur.'],
+  bg:['Вярно или грешно?','Постави думите.','Какво се случва първо? Подреди изреченията правилно.'],
+  en:['True or false?','Put in the words.','What happens first? Put the sentences in the right order.'],
+  fa:['درست یا نادرست؟','کلمه‌ها را در جای خالی بگذار.','اول چه اتفاقی می‌افتد؟ جمله‌ها را به ترتیب درست بچین.'],
+  prs:['درست یا نادرست؟','کلمه‌ها را در جای خالی بگذار.','اول چه می‌شود؟ جمله‌ها را به ترتیب درست بمان.'],
+  sr:['Tačno ili netačno?','Ubaci reči.','Šta se dešava prvo? Poređaj rečenice pravilnim redom.'],
+  zh:['对还是错？','把词语填进去。','先发生什么？把句子按正确的顺序排好。'] };
+const frageStd = (typ, k) => { const i=['wahrfalsch','luecke','reihenfolge'].indexOf(typ); return i<0 ? '' : (FRAGE_STD[k]||FRAGE_STD.de)[i]; };
+/* Text in Sätze teilen: [anfang, ende] je Satz. Nach »Halt!« geht der Satz weiter, wenn ein Komma oder ein kleiner Buchstabe folgt. */
+function saetze(t){ t=String(t||''); const l=[], leer=c=>c===' ' || c.charCodeAt(0)===10 || c.charCodeAt(0)===160; let a=0, i=0;
+  const dazu=e=>{ while(a<e && leer(t[a])) a++; if(e>a) l.push([a,e]); a=e; };
+  while(i<t.length){ if('.!?…؟۔。！？'.indexOf(t[i])<0){ i++; continue; }
+    const breit='。！？'.indexOf(t[i])>=0; let e=i+1; while(e<t.length && '.!?…؟۔。！？'.indexOf(t[e])>=0) e++;
+    while(e<t.length && '«»"”“’)」』'.indexOf(t[e])>=0) e++;
+    if('«»"”“'.indexOf(t[e-1])<0){ let n=e; while(n<t.length && leer(t[n])) n++; if(n>e && '«»'.indexOf(t[n])>=0 && (n+1>=t.length || leer(t[n+1]))) e=n+1; }
+    i=e; if(e>=t.length) break; if(!breit && !leer(t[e])) continue;
+    let n=e; while(n<t.length && leer(t[n])) n++; const c=t[n]||''; if(',;،，–-'.indexOf(c)>=0 && c) continue; if(c.toLowerCase()===c && c.toUpperCase()!==c) continue;
+    dazu(e); }
+  dazu(t.length); return l; }
+/* Welcher deutsche Satz gehört zu welchem übersetzten? Gleich viele: der Reihe nach. Sonst über die Satzlängen (ein Satz darf zwei Sätzen entsprechen). */
+function satzPaare(de, fr){ const A=saetze(de), B=saetze(fr), P=A.map(()=>[]); if(A.length===B.length){ A.forEach((x,i)=>P[i].push(i)); return {A,B,P}; }
+  const r=String(fr).length/Math.max(1,String(de).length), la=A.map(x=>(x[1]-x[0])*r), lb=B.map(x=>x[1]-x[0]), K=[], W=[], zug=[[1,1,0],[1,2,6],[2,1,6],[1,0,30],[0,1,30]];
+  for(let i=0;i<=A.length;i++){ K.push([]); W.push([]); for(let j=0;j<=B.length;j++){ K[i][j]=i||j?1e9:0; zug.forEach(z=>{ const u=i-z[0], v=j-z[1]; if(u<0||v<0) return; let x=0,y=0; for(let q=u;q<i;q++) x+=la[q]; for(let q=v;q<j;q++) y+=lb[q]; const k=K[u][v]+z[2]+Math.abs(x-y)/Math.sqrt(x+y+1)*3; if(k<K[i][j]){ K[i][j]=k; W[i][j]=z; } }); } }
+  let i=A.length, j=B.length; while(i||j){ const z=W[i][j]; for(let q=i-z[0];q<i;q++) for(let w=j-z[1];w<j;w++) P[q].push(w); i-=z[0]; j-=z[1]; }
+  return {A,B,P}; }
+function stelleUeber(st, de, fr, paare){ const out=[]; [].concat(st||[]).forEach(x=>{ const a=de.indexOf(x); if(a<0 || !x) return; const z=[];
+  paare.A.forEach((s,i)=>{ if(s[0]<a+x.length && s[1]>a) paare.P[i].forEach(n=>{ if(z.indexOf(n)<0) z.push(n); }); }); z.sort((p,q)=>p-q);
+  let von=0; z.forEach((n,i)=>{ const dran=i && z[i-1]===n-1; if(!dran) von=paare.B[n][0]; const t=fr.slice(von, paare.B[n][1]); if(dran) out[out.length-1]=t; else out.push(t); }); }); return out; }
+/* Kurze Übersetzung einer Seite auffüllen; passt eine Frage nicht zur deutschen, bleibt an ihrer Stelle die deutsche stehen */
+function fragenFuellen(a, u, k){ const de=String(a.text||''), fr=String(u.text||a.text||''); let paare=null; const st=x=>{ if(!x) return x; if(!paare) paare=satzPaare(de,fr); return stelleUeber(x,de,fr,paare); };
+  return u.fragen.map((f,i)=>{ const d=(a.fragen||[])[i]; if(!d || (f.typ && f.typ!==d.typ)) return f.typ ? f : null; const n=Object.assign({}, f, {typ:d.typ, frage:f.frage||frageStd(d.typ,k)||d.frage}); if(n.stelle===undefined && d.stelle) n.stelle=st(d.stelle);
+    const da=l=>Array.isArray(l) && l.length>0;
+    if(d.typ==='auswahl') return da(n.optionen) ? n : d;
+    if(d.typ==='luecke') return n.satz ? n : d;
+    if(d.typ==='reihenfolge') return da(n.schritte) ? n : d;
+    if(d.typ==='wahrfalsch'){ if(!da(n.aussagen) || n.aussagen.length!==d.aussagen.length) return d; n.aussagen=n.aussagen.map((s,j)=>{ const v=d.aussagen[j], o=typeof s==='string' ? {satz:s} : Object.assign({},s); if(o.richtig===undefined) o.richtig=v.richtig; if(o.stelle===undefined && v.stelle) o.stelle=st(v.stelle); return o; }); return n; }
+    if(d.typ==='zuordnen'){ if(!da(n.paare)) return d; n.paare=n.paare.map(p=>Array.isArray(p) ? {links:p[0], rechts:p[1]} : p); return n; }
+    if(d.typ==='gruppen'){ if(!da(n.gruppen) || n.gruppen.length!==d.gruppen.length) return d; n.gruppen=n.gruppen.map((g,j)=>{ const o=Object.assign({},g); if(o.stelle===undefined && d.gruppen[j].stelle) o.stelle=st(d.gruppen[j].stelle); return o; }); return n; }
+    return n; }).filter(Boolean); }
+(C.ablauf||[]).forEach(a=>{ const P=C.personen||[], b=a.buehne;
+  if(P.length && b && b.teile) b.teile=b.teile.map(t=>{ const p=t.name && P.find(x=>String(x.name).toLowerCase()===String(t.name).toLowerCase()); return p ? Object.assign({}, p, t) : t; });
+  (a.fragen||[]).forEach(f=>{ if(!f.frage) f.frage=frageStd(f.typ,'de'); }); });
 const SPRACHEN = (C.sprachen||[]).filter((k,i,l)=>SPR[k] && k!=='de' && l.indexOf(k)===i);
 const SPRKEY = 'klappbuch-sprache:'+C.titel;
 let sprache='de'; try{ const h=String(location.hash||'').split('sprache=')[1]; const g=h||localStorage.getItem(SPRKEY)||'de'; if(SPRACHEN.indexOf(g)>=0) sprache=g; }catch(e){}
@@ -63,7 +117,7 @@ let SPRJETZT = sprache; /* Sprache des gerade gezeigten Texts (fürs Vorlesen) *
 let zeigDe = false; /* Knopf DE auf der Leseseite: kurz den deutschen Text zeigen */
 let TITEL = C.titel, UNTERTITEL = C.untertitel;
 if(sprache!=='de'){ const b=C[sprache]||{}; if(b.titel) TITEL=b.titel; if(b.untertitel) UNTERTITEL=b.untertitel;
-  C.ablauf.forEach(a=>{ const u=a[sprache]; if(u){ if(u.text){ a._de=a.text; a.text=u.text; } if(u.fragen && u.fragen.length){ a.fragen=u.fragen; a._fragenFremd=true; } } ((a.buehne&&a.buehne.teile)||[]).forEach(t=>{ const x=t['sagt_'+sprache]; if(x) t.sagt=x; }); }); }
+  C.ablauf.forEach(a=>{ const u=a[sprache]; if(u){ const ff=u.fragen && u.fragen.length ? fragenFuellen(a,u,sprache) : null; if(u.text){ a._de=a.text; a.text=u.text; } if(ff && ff.length){ a.fragen=ff; a._fragenFremd=true; } } ((a.buehne&&a.buehne.teile)||[]).forEach(t=>{ const x=t['sagt_'+sprache]; if(x) t.sagt=x; }); }); }
 function sprachWahl(k){ try{ localStorage.setItem(SPRKEY,k); }catch(e){} location.hash='sprache='+k; location.reload(); }
 
 /* ---------- Ablauf: Deckel, Doppelseiten, Ende ---------- */
@@ -40508,10 +40562,10 @@ function pruefen(el, sp, zustand){
   const stelleDazu=x=>{ [].concat(x||[]).forEach(t=>{ if(t && !stellen.includes(t)) stellen.push(t); }); };
   const gleich=(x,y)=>String(x).trim().toLowerCase()===String(y).trim().toLowerCase();
   sp.aufgaben.forEach((a,ai)=>{ if(fertig.has(ai)) return; const box=el.querySelector(`.aufgabe[data-ai="${ai}"]`); let leer=false, f=false; const tp=[], st=[];
-    if(a.typ==='wahrfalsch'){ a.aussagen.forEach((s,si)=>{ const z=zustand[ai][si]; if(z===null) leer=true; else if(z!==s.richtig){ f=true; if(s.hinweis) tp.push(s.hinweis); if(s.stelle) st.push(s.stelle); } }); }
+    if(a.typ==='wahrfalsch'){ a.aussagen.forEach((s,si)=>{ const z=zustand[ai][si]; if(z===null) leer=true; else if(z!==s.richtig){ f=true; if(s.hinweis) tp.push(s.hinweis); if(s.stelle) st.push(...[].concat(s.stelle)); } }); }
     if(a.typ==='auswahl'){ const z=zustand[ai]; if(z===null) leer=true; else if(z!==0) f=true; }
     if(a.typ==='gruppen'){ if(box.querySelector('.vorrat .chip')) leer=true;
-      else a.gruppen.forEach((g,gi)=>{ const drin=[...box.querySelectorAll(`.korb[data-gi="${gi}"] .chip`)].map(c=>c.textContent); if(drin.length!==g.begriffe.length || drin.some(b=>!g.begriffe.includes(b))){ f=true; if(g.hinweis) tp.push(g.hinweis); if(g.stelle) st.push(g.stelle); } }); }
+      else a.gruppen.forEach((g,gi)=>{ const drin=[...box.querySelectorAll(`.korb[data-gi="${gi}"] .chip`)].map(c=>c.textContent); if(drin.length!==g.begriffe.length || drin.some(b=>!g.begriffe.includes(b))){ f=true; if(g.hinweis) tp.push(g.hinweis); if(g.stelle) st.push(...[].concat(g.stelle)); } }); }
     if(a.typ==='zuordnen' || a.typ==='reihenfolge' || a.typ==='luecke'){
       const soll = a.typ==='zuordnen' ? a.paare.map(p=>[p.rechts]) : a.typ==='reihenfolge' ? a.schritte.map(x=>[x]) : lueckenTeile(a.satz).woerter;
       if(a.typ==='luecke'){
