@@ -1,7 +1,7 @@
 /* Engine für begehbare 3D-Welten. Fest, gehostet. Erwartet: CONFIG (Inhalt) und die Welt-Datei (welt-<kennwort>.js) davor. */
 document.body.insertAdjacentHTML('afterbegin',`<div id="gl"></div>
 <div id="zaehler" class="pille"><span id="titelz"><span id="titel">Rätsel-Zoo</span></span><span>📖 <b id="zk">0</b>/<span id="zn">10</span></span><span>❓ <b id="zr">0</b>/<span id="zn2">10</span></span><span id="zsw" style="display:none">💎 <b id="zs">0</b>/5</span></div>
-<div id="knoepfe"><span id="fps">FPS: --</span><button class="rund" id="urknopf" title="Urkunde" style="display:none">🏆</button><button class="rund" id="mappe" title="Wissensmappe">📖</button><button class="rund" id="kartenknopf" title="Karte">🗺️</button><button class="rund" id="tonknopf" title="Ton">🔊</button></div>
+<div id="knoepfe"><span id="fps" style="display:none">FPS: --</span><button class="rund" id="urknopf" title="Urkunde" style="display:none">🏆</button><button class="rund" id="mappe" title="Wissensmappe">📖</button><button class="rund" id="kartenknopf" title="Karte">🗺️</button><button class="rund" id="tonknopf" title="Ton">🔊</button></div>
 <div id="spruch" class="pille"></div>
 <canvas id="mini" width="170" height="225"></canvas>
 <button class="knopf" id="aktion"></button>
@@ -774,3 +774,5 @@ window.htmlKlickVorschau=function(){return new Promise(fertig=>{const W=800,H=60
     if(nb){scene.fog.near=nb[0];scene.fog.far=nb[1]}renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight);
     fertig(bild?{bild:bild,titel:String(CONFIG.spielname||''),art:'welt3d',kategorie:'lernspiel'}:null)})})};
 kgroesse();hud();camera.position.set(START.x,9,START.z+14);start();schleife();
+/* Bildrate (FPS) nur für Lehrkräfte: fünfmal schnell auf die Zählleiste oben links (Spielname, Karten, Rätsel) tippen blendet sie ein und wieder aus (Wunsch der Lehrkraft, 15.12.2026) */
+{let n=0,t0=0;const z=document.getElementById('zaehler');if(z)z.addEventListener('pointerdown',()=>{const t=Date.now();n=t-t0<700?n+1:1;t0=t;if(n>=5){const f=document.getElementById('fps');f.style.display=f.style.display==='none'?'':'none';n=0}})}
