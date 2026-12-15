@@ -354,7 +354,12 @@ function kollisionsPruefung(){scene.updateMatrixWorld(true);const out=[];
     if(frei>=Math.ceil(tot/2))out.push({idx,x:+((b.min.x+b.max.x)/2).toFixed(1),z:+((b.min.z+b.max.z)/2).toFixed(1),b:+sx.toFixed(1),t:+sz.toFixed(1),h:+sy.toFixed(1),frei:frei+'/'+tot,meshes})});
   return out}
 
-weltBauen();if(/pruefung/.test(location.search))window.__fehlend=kollisionsPruefung();
+/* Brücken in Wegrichtung (window.__BR aus bruecke() der Welt): Uferlinien innerhalb des Geländers und an beiden Enden entfernen (mit ihrer Dicke),
+   damit man schräg liegende Brücken in voller Breite betreten kann (quer liegende brauchen das nicht); das Geländer (2,2 neben der Mitte) bleibt (15.12.2026) */
+function brueckenFrei(){const B=window.__BR;if(!B||!B.length)return;scene.updateMatrixWorld(true);B.forEach(b=>{const e=b.g.matrixWorld.elements;b.x=e[12];b.z=e[14];b.th=Math.atan2(e[8],e[10])});const drin=(x,z,r)=>B.some(b=>{if(b.sa>.999)return false;const cs=Math.cos(b.th),sn=Math.sin(b.th),dx=x-b.x,dz=z-b.z;return Math.abs(dx*cs-dz*sn)<1.95+r&&Math.abs(dx*sn+dz*cs)<b.L/2+1.2});
+  const neu=[];let weg=0;sperrLinien.forEach(l=>{const L=Math.hypot(l.x2-l.x1,l.z2-l.z1),n=Math.max(1,Math.ceil(L/.4));let a=null;for(let i=0;i<n;i++){const u0=i/n,u1=(i+1)/n,um=(u0+u1)/2,f=drin(l.x1+(l.x2-l.x1)*um,l.z1+(l.z2-l.z1)*um,l.r);if(f){weg++;if(a!==null){neu.push({x1:l.x1+(l.x2-l.x1)*a,z1:l.z1+(l.z2-l.z1)*a,x2:l.x1+(l.x2-l.x1)*u0,z2:l.z1+(l.z2-l.z1)*u0,r:l.r});a=null}}else if(a===null)a=u0}
+    if(a!==null)neu.push(a===0?l:{x1:l.x1+(l.x2-l.x1)*a,z1:l.z1+(l.z2-l.z1)*a,x2:l.x2,z2:l.z2,r:l.r})});sperrLinien.length=0;neu.forEach(l=>sperrLinien.push(l));window.__brueckenFrei=weg}
+weltBauen();brueckenFrei();if(/pruefung/.test(location.search))window.__fehlend=kollisionsPruefung();
 BPTS.forEach(p=>{if(Math.abs(p[0])<3)p[0]=wegX(p[1])});
 /* Pruefhilfe: feste Einzelteile vor dem Zusammenfassen merken (fuer werkzeuge/_bewegung.js) */
 if(/pruefung/.test(location.search)){scene.updateMatrixWorld(true);const L=window.__statisch=[];scene.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.visible)return;const g=m.geometry;if(!/^(Box|Cylinder)(Buffer)?Geometry$/.test(g.type))return;for(let o=m;o;o=o.parent){if(o.userData&&(o.userData.anim||o.userData.keep))return}
@@ -380,6 +385,14 @@ function wasserRaster(){const F=new Set();if(typeof WASSER!=='undefined'&&WASSER
   nassR=new Uint8Array(W*T);nassW=W;nassT=T;for(let v=0;v<T;v++)for(let u=0;u<W;u++){const o=v*W+u;if(!N[o]||D[o])continue;nassR[o]=1;for(let dv=-1;dv<=1;dv++)for(let du=-1;du<=1;du++){const i=u+du,j=v+dv;if(i>=0&&j>=0&&i<W&&j<T&&!D[j*W+i])nassR[j*W+i]=1}}}
 function wasserSperre(x,z){if(!nassR)return false;const u=Math.round((x-GRENZE.x0)/NASS_H),v=Math.round((z-GRENZE.z0)/NASS_H);return u>=0&&v>=0&&u<nassW&&v<nassT&&nassR[v*nassW+u]===1}
 {const t0=performance.now();try{wasserRaster()}catch(e){nassR=null;console.warn("Wasser-Sperre: "+e)}window.__wasserZeit=Math.round(performance.now()-t0)}
+/* Wasser für die Karte (15.12.2026): aus dem Wasser-Raster einmal ein Bild machen, damit die Karte jeden Fluss, See und jedes Meer der Welt zeigt
+   (dazu weiter, was eine Welt in KARTENFLUSS einträgt). Ohne Raster oder wenn fast alles Wasser ist (Unterwasserwelt), bleibt KARTENFLUSS. */
+const WASSERBILD=(function(){try{if(!nassR)return null;const s=4,W2=Math.ceil(nassW/s),T2=Math.ceil(nassT/s),cv=document.createElement('canvas');cv.width=W2;cv.height=T2;const g=cv.getContext('2d'),id=g.createImageData(W2,T2),d=id.data;let n=0;const M=new Uint8Array(W2*T2);
+  for(let v=0;v<T2;v++)for(let u=0;u<W2;u++){let w=0;for(let j=0;j<s;j++)for(let i=0;i<s;i++){const uu=u*s+i,vv=v*s+j;if(uu<nassW&&vv<nassT&&nassR[vv*nassW+uu])w++}if(w>=4){M[v*W2+u]=1}}
+  /* kleine Wasserflecken (Brunnen, Pfützen, unter 8 Quadratmeter) weglassen, sie sähen auf der Karte wie Krümel aus */
+  const G=new Uint8Array(W2*T2);for(let k=0;k<W2*T2;k++){if(!M[k]||G[k])continue;const L=[k];G[k]=1;for(let j=0;j<L.length;j++){const c=L[j],u=c%W2,v=(c-u)/W2;[[1,0],[-1,0],[0,1],[0,-1]].forEach(e=>{const a=u+e[0],b=v+e[1];if(a<0||b<0||a>=W2||b>=T2)return;const m=b*W2+a;if(M[m]&&!G[m]){G[m]=1;L.push(m)}})}
+    if(L.length>=8)L.forEach(c=>{const o=c*4;d[o]=143;d[o+1]=203;d[o+2]=230;d[o+3]=255;n++})}
+  if(!n||n>W2*T2*.5)return null;g.putImageData(id,0,0);return {cv,b:W2*s*NASS_H,t:T2*s*NASS_H}}catch(e){return null}})();
 
 /* ---------- Stationen (Rätsel) und Wissenskarten ---------- */
 function marke(txt,bg){const c=document.createElement('canvas');c.width=c.height=128;const t=c.getContext('2d');t.fillStyle=bg;t.beginPath();t.arc(64,64,58,0,6.3);t.fill();t.strokeStyle='#fff';t.lineWidth=8;t.stroke();t.fillStyle='#fff';t.font='bold '+(String(txt).length>2?46:String(txt).length>1?64:80)+'px Andika,Arial,sans-serif';t.textAlign='center';t.textBaseline='middle';t.fillText(txt,64,70);const tx=new THREE.CanvasTexture(c);return tx}
@@ -606,11 +619,19 @@ function gkLayout(){if(!gkAuf)return;const c=$('#gkc'),dpr=Math.min(2,window.dev
 function gkZeichnen(){if(!gkAuf||!gkLay)return;const c=$('#gkc'),cx=c.getContext('2d'),L=gkLay;cx.setTransform(L.dpr,0,0,L.dpr,0,0);kartenBild(cx,L.w,L.h,1,true)}
 function miniZeichnen(){kartenBild(mx,mini.width,mini.height,mini.width/170,false);if(gkAuf)gkZeichnen()}
 /* gemeinsames Zeichnen: q = Pixel je Grundeinheit (klein: Breite/170, gross: 1), gross = grosse Karte */
-function kartenBild(cx,W,H,q,gross){const PD=10*q,X=x=>PD+(x-GRENZE.x0)*(W-2*PD)/(GRENZE.x1-GRENZE.x0),Z=z=>PD+(z-GRENZE.z0)*(H-2*PD)/(GRENZE.z1-GRENZE.z0);
-  const rR=gross?12.5:(VIEL?5.2:7)*q,kb=gross?11:(VIEL?4.4:5)*q,kh=gross?12:(VIEL?5.2:6)*q,fs=gross?13:(VIEL?7.4:9)*q;
-  cx.clearRect(0,0,W,H);cx.fillStyle='#eaf4fa';cx.fillRect(0,0,W,H);if(typeof KARTENFLUSS!=='undefined'){const f=KARTENFLUSS;cx.save();cx.strokeStyle='#8fcbe6';cx.lineCap='round';cx.lineJoin='round';cx.lineWidth=Math.max(3,f.w*(X(1)-X(0)));cx.beginPath();f.pts.forEach((p,i)=>i?cx.lineTo(X(p[0]),Z(p[1])):cx.moveTo(X(p[0]),Z(p[1])));(f.mehr||[]).forEach(b=>b.forEach((p,i)=>i?cx.lineTo(X(p[0]),Z(p[1])):cx.moveTo(X(p[0]),Z(p[1]))));cx.stroke();cx.fillStyle='#8fcbe6';(f.seen||[]).forEach(s=>{cx.beginPath();cx.ellipse(X(s.x),Z(s.z),X(s.rx)-X(0),Z(s.rz)-Z(0),0,0,6.3);cx.fill()});cx.restore()}cx.strokeStyle='#e0cfa6';cx.lineWidth=(gross?7:4)*q;cx.lineJoin='round';cx.beginPath();cx.moveTo(X(0),Z(GRENZE.z1));for(let zz=GRENZE.z1;zz>TORZ;zz-=8)cx.lineTo(X(wegX(zz)),Z(zz));cx.lineTo(X(0),Z(TORZ));cx.lineTo(X(0),Z(GRENZE.z0));if(typeof WEGBOGEN!=='number')SEITENWEGE.forEach(w=>{cx.moveTo(X(GRENZE.x0+25),Z(w));cx.lineTo(X(GRENZE.x1-25),Z(w))});else WEGE.forEach(e=>{cx.moveTo(X(e[0][0]),Z(e[0][1]));e.forEach(p=>cx.lineTo(X(p[0]),Z(p[1])))});cx.stroke();
+const kartenGrund=[null,null];
+function kartenGrundMalen(cx,W,H,q,gross,X,Z){
+  cx.clearRect(0,0,W,H);cx.fillStyle='#eaf4fa';cx.fillRect(0,0,W,H);if(WASSERBILD){const B=WASSERBILD,x0=X(GRENZE.x0),z0=Z(GRENZE.z0),bw=X(GRENZE.x0+B.b)-x0,bh=Z(GRENZE.z0+B.t)-z0,o=gross?0:.7*q;cx.save();cx.imageSmoothingEnabled=true;if(o)[[-o,0],[o,0],[0,-o],[0,o]].forEach(p=>cx.drawImage(B.cv,x0+p[0],z0+p[1],bw,bh));cx.drawImage(B.cv,x0,z0,bw,bh);cx.restore()}if(typeof KARTENFLUSS!=='undefined'){const f=KARTENFLUSS;cx.save();cx.strokeStyle='#8fcbe6';cx.lineCap='round';cx.lineJoin='round';cx.lineWidth=Math.max(3,f.w*(X(1)-X(0)));cx.beginPath();f.pts.forEach((p,i)=>i?cx.lineTo(X(p[0]),Z(p[1])):cx.moveTo(X(p[0]),Z(p[1])));(f.mehr||[]).forEach(b=>b.forEach((p,i)=>i?cx.lineTo(X(p[0]),Z(p[1])):cx.moveTo(X(p[0]),Z(p[1]))));cx.stroke();cx.fillStyle='#8fcbe6';(f.seen||[]).forEach(s=>{cx.beginPath();cx.ellipse(X(s.x),Z(s.z),X(s.rx)-X(0),Z(s.rz)-Z(0),0,0,6.3);cx.fill()});cx.restore()}cx.strokeStyle='#e0cfa6';cx.lineWidth=(gross?7:4)*q;cx.lineJoin='round';cx.lineCap='round';cx.beginPath();cx.moveTo(X(0),Z(GRENZE.z1));for(let zz=GRENZE.z1;zz>TORZ;zz-=8)cx.lineTo(X(wegX(zz)),Z(zz));cx.lineTo(X(0),Z(TORZ));cx.lineTo(X(0),Z(GRENZE.z0));if(typeof WEGBOGEN!=='number')SEITENWEGE.forEach(w=>{cx.moveTo(X(GRENZE.x0+25),Z(w));cx.lineTo(X(GRENZE.x1-25),Z(w))});else{cx.stroke();cx.beginPath();const mpx=1.5;WEGE.forEach(e=>{let lx=X(e[0][0]),lz=Z(e[0][1]);cx.moveTo(lx,lz);e.forEach((p,i)=>{const x=X(p[0]),z=Z(p[1]);if(i===e.length-1||Math.abs(x-lx)+Math.abs(z-lz)>=mpx){cx.lineTo(x,z);lx=x;lz=z}})})}cx.stroke();cx.lineCap='butt';
   /* wahlweise eigene Linien einer Welt (Straße, Bahnstrecke): [{s:Punkte, c:Farbe, w:Breite in der Welt, strich}] */
   if(typeof KARTENLINIEN!=='undefined')KARTENLINIEN.forEach(l=>{cx.save();cx.strokeStyle=l.c;cx.lineJoin='round';cx.lineWidth=Math.max(1.5*q,l.w*(X(1)-X(0)));if(l.strich)cx.setLineDash(l.strich.map(v=>v*(X(1)-X(0))));cx.beginPath();l.s.forEach((p,i)=>i?cx.lineTo(X(p[0]),Z(p[1])):cx.moveTo(X(p[0]),Z(p[1])));cx.stroke();cx.restore()});
+}
+function kartenBild(cx,W,H,q,gross){const PD=10*q,X=x=>PD+(x-GRENZE.x0)*(W-2*PD)/(GRENZE.x1-GRENZE.x0),Z=z=>PD+(z-GRENZE.z0)*(H-2*PD)/(GRENZE.z1-GRENZE.z0);
+  const rR=gross?12.5:(VIEL?5.2:7)*q,kb=gross?11:(VIEL?4.4:5)*q,kh=gross?12:(VIEL?5.2:6)*q,fs=gross?13:(VIEL?7.4:9)*q;
+  /* Hintergrund (Wasser, Wege, Linien) nur alle paar Sekunden neu in ein eigenes Bild zeichnen und dann einfach kopieren:
+     spart Arbeit in jedem Bild; das Neuzeichnen holt verlorene Wege zurück (iPad, Savanne, 15.12.2026) */
+  {const sk=cx.getTransform?cx.getTransform().a||1:1,key=W+'x'+H+'x'+sk+(gross?'g':'k'),jetzt=performance.now();let K=kartenGrund[gross?1:0];
+   if(!K||K.key!==key||jetzt-K.t>8000){const cv=K&&K.key===key?K.cv:document.createElement('canvas');cv.width=Math.round(W*sk);cv.height=Math.round(H*sk);const c2=cv.getContext('2d');c2.setTransform(sk,0,0,sk,0,0);kartenGrundMalen(c2,W,H,q,gross,X,Z);K=kartenGrund[gross?1:0]={key,cv,t:jetzt}}
+   cx.clearRect(0,0,W,H);cx.drawImage(K.cv,0,0,W,H)}
   cx.textAlign='center';cx.textBaseline='alphabetic';
   /* Orte: klein = Punkte ohne Text (nur wo kein anderes Zeichen liegt), gross = nummerierte Kreise */
   if(!gross){cx.fillStyle=PUNKTFARBE;ORTE.forEach(o=>{const x=X(o.x),y=Z(o.z);if(stationen.some(s=>Math.hypot(X(s.x)-x,Z(s.z)-y)<rR+3.5*q)||karten.some(k=>Math.hypot(X(k.x)-x,Z(k.z)-y)<kh+3.5*q)||Math.hypot(X(0)-x,Z(TORZ)-y)<9*q)return;cx.beginPath();cx.arc(x,y,2.5*q,0,6.3);cx.fill()})}
