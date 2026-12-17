@@ -719,7 +719,7 @@ function aufbereiten(wurzel){
   knoten.forEach(n=>{const p=n.parentElement;if(!p||!p.closest('#karte')||p.closest('svg,script,style,input,.sw,.sb,.sr'))return;
     const farbig=CONFIG.silbenschrift&&!p.closest('.chip,.bslot,.m,.z,.x,.rund,.knopf,.nr,.lk');
     if(farbig&&n.nodeValue.trim()){const sp=document.createElement('span');sp.className='sw';sp.innerHTML=silbenHtml(n.nodeValue);p.replaceChild(sp,n)}
-    else if(n.nodeValue.includes(PUNKT))n.nodeValue=ohnePunkte(n.nodeValue)})}
+    else if(n.nodeValue.includes(PUNKT)){const o=ohnePunkte(n.nodeValue);if(o!==n.nodeValue)n.nodeValue=o}})}/* nur bei Änderung setzen, sonst Endlosschleife */
 new MutationObserver(liste=>liste.forEach(m=>{if(m.type==='characterData')aufbereiten(m.target.parentElement);else m.addedNodes.forEach(n=>aufbereiten(n.nodeType===3?n.parentElement:n))})).observe(document.body,{childList:true,subtree:true,characterData:true});
 
 /* ---------- Urkunde ---------- */

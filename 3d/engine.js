@@ -98,7 +98,7 @@ function aufbereiten(wurzel){
     const p=n.parentElement; if(!p || p.closest('svg,select,script,style,.sw,.sb,.sr')) return;
     const farbig = C.silbenschrift && p.closest('.story,.modal') && !p.closest('.btn,.wf,.zahl,.x,.vor');
     if(farbig && n.nodeValue.trim()){ const sp=document.createElement('span'); sp.className='sw'; sp.innerHTML=silbenHtml(n.nodeValue); p.replaceChild(sp,n); }
-    else if(n.nodeValue.includes(PUNKT)) n.nodeValue=ohnePunkte(n.nodeValue);
+    else if(n.nodeValue.includes(PUNKT)){ const o=ohnePunkte(n.nodeValue); if(o!==n.nodeValue) n.nodeValue=o; } /* nur bei Änderung setzen, sonst Endlosschleife mit dem MutationObserver */
   });
 }
 new MutationObserver(liste=>liste.forEach(m=>{
