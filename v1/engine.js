@@ -35,7 +35,9 @@ const st={raum:0,name:'',figur:0,pos:{x:500,y:588,r:1},laeuft:false,geloest:new 
 let beimSchliessen=null;
 st.karten=[];st.kartenSet=new Set();
 const PUNKT='·';
-const ohnePunkte=s=>String(s).split(PUNKT).join('');
+const istLaut=c=>!!c&&(c==='ß'||c.toLowerCase()!==c.toUpperCase());
+const silbenPunkt=(t,i)=>t[i]===PUNKT&&istLaut(t[i-1])&&istLaut(t[i+1]);
+const ohnePunkte=s=>{const t=[...String(s)];return t.filter((c,i)=>!silbenPunkt(t,i)).join('');};
 const esc=s=>String(s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
 const fuell=s=>String(s).split('{titel}').join(C.titel).split('{klasse}').join(C.klasse);
 const sym=id=>`<svg viewBox="0 0 40 40" aria-hidden="true"><use href="#sym-${id}" width="40" height="40"/></svg>`;
@@ -72,11 +74,11 @@ if(cut>start){out.push(w.slice(start,cut));start=cut;}
 }
 out.push(w.slice(start));return out;
 }
-const istBuchstabe=c=>c===PUNKT||c==='ß'||c.toLowerCase()!==c.toUpperCase();
+const istBuchstabe=(c,t,i)=>t?(silbenPunkt(t,i)||istLaut(c)):istLaut(c);
 function silbenHtml(text){
 let out='',wort='';
 const fertig=()=>{if(!wort)return;silbenWort(wort).forEach((s,k)=>{out+=`<span class="${k%2?'sr':'sb'}">${s}</span>`;});wort='';};
-for(const c of text){if(istBuchstabe(c))wort+=c;else{fertig();out+=c==='<'?'&lt;':(c==='&'?'&amp;':c);}}
+const z=[...text];z.forEach((c,i)=>{if(istBuchstabe(c,z,i))wort+=c;else{fertig();out+=c==='<'?'&lt;':(c==='&'?'&amp;':c);}});
 fertig();return out;
 }
 function aufbereiten(wurzel){
@@ -96,7 +98,7 @@ else m.addedNodes.forEach(n=>aufbereiten(n.nodeType===3?n.parentElement:n));
 })).observe(document.body,{childList:true,subtree:true,characterData:true});
 const BRUCH={2:'Halbe',3:'Drittel',4:'Viertel',5:'Fünftel',6:'Sechstel',7:'Siebtel',8:'Achtel',9:'Neuntel',10:'Zehntel',12:'Zwölftel',100:'Hundertstel'};
 function sprechbar(t){
-return ohnePunkte(t).split(' ').map(w=>{
+return ohnePunkte(t).split(' '+PUNKT+' ').join(' mal ').split(' ').map(w=>{
 let ende='';while(w&&'.,!?;:)'.includes(w.slice(-1))){ende=w.slice(-1)+ende;w=w.slice(0,-1);}
 const i=w.indexOf('/');
 if(i>0){const a=w.slice(0,i),b=w.slice(i+1),nb=parseInt(b,10);

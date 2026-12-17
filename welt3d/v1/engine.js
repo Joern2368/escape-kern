@@ -27,7 +27,7 @@ function besteStimme(){ if(!('speechSynthesis' in window)) return null; const SP
 /* Vorlese-Bruecke der App html-klick (Version 1): liest mit der besten iPad-Stimme (z. B. Petra Premium), sonst Web Speech */
 function vorleseBruecke(){const b=window.htmlKlickSprache;return (b&&b.version>=1&&typeof b.sprechen==='function')?b:null}
 function stummAlles(){const b=vorleseBruecke();if(b){try{b.stopp()}catch(e){}}try{speechSynthesis.cancel()}catch(e){}}
-function vorlesen(text){const b=vorleseBruecke();if(b){try{try{speechSynthesis.cancel()}catch(e){}b.sprechen(String(text).split('·').join(''),{sprache:'de-DE',tempo:.9});return}catch(e){}}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).split('·').join(''));u.lang='de-DE';u.rate=.9;const v=besteStimme();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
+function vorlesen(text){const b=vorleseBruecke();if(b){try{try{speechSynthesis.cancel()}catch(e){}b.sprechen(String(text).split(' · ').join(' mal ').split('·').join(''),{sprache:'de-DE',tempo:.9});return}catch(e){}}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text).split(' · ').join(' mal ').split('·').join(''));u.lang='de-DE';u.rate=.9;const v=besteStimme();if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}}
 const lautKnopf=(getText)=>{const b=el('button','rund','🔊');b.title='Vorlesen';b.style.width='40px';b.style.height='40px';b.style.fontSize='18px';b.onclick=()=>vorlesen(getText());return b};
 
 /* ---------- Rätseltypen ---------- */
@@ -696,7 +696,10 @@ let aktiv=null,warnT=0;
 /* ---------- Silbenschrift (blau/rot, automatisch getrennt, Mittelpunkt überschreibt) ---------- */
 const PUNKT='·',VOK='aeiouäöüy',DIPH=['ei','ai','au','eu','äu','ie','ey','ay'];
 const ONSET=['schl','schr','schw','str','spr','spl','sch','ch','ck','ph','qu','bl','br','dr','fl','fr','gl','gr','kl','kr','pl','pr','tr','zw','th'];
-const ohnePunkte=t=>String(t).split(PUNKT).join('');
+/* Punkt trennt nur zwischen zwei Buchstaben Silben; frei stehend ist er ein Malpunkt (3 · 6) und bleibt */
+const istLaut=c=>!!c&&(c==='ß'||c.toLowerCase()!==c.toUpperCase());
+const silbenPunkt=(t,i)=>t[i]===PUNKT&&istLaut(t[i-1])&&istLaut(t[i+1]);
+const ohnePunkte=s=>{const t=[...String(s)];return t.filter((c,i)=>!silbenPunkt(t,i)).join('')};
 function silbenWort(w){
   if(w.includes(PUNKT))return w.split(PUNKT).filter(Boolean);
   const l=w.toLowerCase(),kerne=[];let i=0;
@@ -705,10 +708,10 @@ function silbenWort(w){
   const out=[];let start=0;
   for(let k=0;k<kerne.length-1;k++){const a=kerne[k][1],b=kerne[k+1][0],kons=l.slice(a,b);let on=kons.slice(-1);for(const o of ONSET)if(kons.endsWith(o)&&o.length>on.length)on=o;const cut=b-on.length;if(cut>start){out.push(w.slice(start,cut));start=cut}}
   out.push(w.slice(start));return out}
-const istBuchstabe=c=>c===PUNKT||c==='ß'||c.toLowerCase()!==c.toUpperCase();
+const istBuchstabe=(c,t,i)=>t?(silbenPunkt(t,i)||istLaut(c)):istLaut(c);
 function silbenHtml(text){let out='',wort='';
   const fertig=()=>{if(!wort)return;silbenWort(wort).forEach((s,k)=>{out+='<span class="'+(k%2?'sr':'sb')+'">'+s+'</span>'});wort=''};
-  for(const c of text){if(istBuchstabe(c))wort+=c;else{fertig();out+=c==='<'?'&lt;':(c==='&'?'&amp;':c)}}
+  const z=[...text];z.forEach((c,i)=>{if(istBuchstabe(c,z,i))wort+=c;else{fertig();out+=c==='<'?'&lt;':(c==='&'?'&amp;':c)}});
   fertig();return out}
 function aufbereiten(wurzel){
   if(!wurzel||wurzel.nodeType!==1)return;
