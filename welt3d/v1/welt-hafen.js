@@ -1141,6 +1141,12 @@ function hfTunnel(){if(!TUNNEL.length)return;const a=TUNNEL[0],b=TUNNEL[1],dx=b[
   const cs=Math.cos(th),sn=Math.sin(th),P=(lx,lz)=>[cx+lx*cs+lz*sn,cz-lx*sn+lz*cs];[-1,1].forEach(s=>{const p=P(s*(W/2+.4),-iL/2-1),q=P(s*(W/2+.4),iL/2+1);sperrLinie(p[0],p[1],q[0],q[1],.3)});
   [a,b].forEach((p,k)=>{const zc=(k?1:-1)*(L/2-3.6);for(let i=0;i<10;i++){const an=i/10*6.283;if(Math.abs(Math.sin(an))>.82)continue;const q=P(Math.cos(an)*3.2,zc+Math.sin(an)*3.2);kreis(q[0],q[1],.9)}});
   BRUECKEN.push([cx,cz,L])}
+/* Bewegliche Brücken: sperrt beide Enden, solange die Brücke offen ist. enden: [[x1,z1,x2,z2],..] in Weltkoordinaten. Rückgabe: Funktion(offen), jedes Bild aufrufen.
+   Erst ab Spielstart, weil beim Bauen alle Bewegungen probeweise laufen und die Sperrlinien dabei umgebaut werden */
+function hfBrueckenSperre(enden){const L=enden.map(e=>({x1:e[0],z1:e[1],x2:e[2],z2:e[3],r:.2}));let zu=false;
+  return offen=>{let an=false;try{an=!!gestartet}catch(e){}const soll=an&&!!offen;if(soll===zu)return;zu=soll;L.forEach(l=>{const i=sperrLinien.indexOf(l);if(soll&&i<0)sperrLinien.push(l);if(!soll&&i>=0)sperrLinien.splice(i,1)})}}
+/* Steht gerade jemand (Besucherin oder Besucher) im Umkreis r? */
+function hfBesuchDa(x,z,r){try{return besucher.some(f=>Math.hypot(f.g.position.x-x,f.g.position.z-z)<r)}catch(e){return false}}
 /* Stellen, an denen ein Weg das Wasser im Gebiet eines Orts mit eigener Brücke kreuzt (Hubbrücke, Schleuse, Klappbrücke): [x,z,Wegrichtung x,z,Breite,Ortsname] */
 const HF_QUER=[];const HF_EIGEN=['Hubbrücke','Schleuse','Fleet mit Klappbrücke'];
 /* Kaimauer entlang eines Wasserbands s (Breite w): Steinkante, dunkle Mauer zum Wasser, Hindernis an beiden Ufern außer an Brücken */
@@ -2867,15 +2873,15 @@ function ortHubbruecke(){const R=rahmen('Hubbrücke'),g=R.g,B=sbKai(R,.141,0,-6.
   const aufDeck=p=>{const x=p[0],z=p[1]+6.2,u=x*c0-z*s0,v=x*s0+z*c0;return Math.abs(v)<8.6&&Math.abs(u)<3};
   const wg=grp(0,0,0,g),wm=hfMensch(0,0,Math.PI/2,21,{gast:1,s:1.3,hr:0x8a6a3a},wg);wg.userData.keep=1;
   /* Ablauf: alle 50 s hebt sich die Brücke, wenn niemand darauf ist; das Boot fährt durch, dann senkt sie sich */
-  const MW=R.P(0,-6.2);let hc=0,st=0,tl=null,zyk=-1,bs=0,bz=BL,bh=0,ws=0,sa=0;
+  const MW=R.P(0,-6.2),sperre=hfBrueckenSperre([-7.5,7.5].map(v=>{const a=B.W(-2.78,v),b=B.W(2.78,v);return[a[0],a[1],b[0],b[1]]}));let hc=0,st=0,tl=null,zyk=-1,bs=0,bz=BL,bh=0,ws=0,sa=0;
   bewegt(dk,t=>{const dt=tl===null?0:Math.min(.1,Math.max(0,t-tl));tl=t;const u=((t%50)+50)%50,cy=Math.floor(t/50);
     const nah=typeof spieler!=='undefined'&&spieler&&Math.hypot(spieler.position.x-MW[0],spieler.position.z-MW[1])<12,wAuf=aufDeck(WB.at(ws));
     const bp=bpos(bs),bMitte=Math.abs(bp[0]-.6)<5.2;
-    if(st===0&&u>=30&&u<34&&zyk!==cy&&!nah&&!wAuf&&hc<.01){st=1;zyk=cy}
+    if(st===0&&u>=30&&u<34&&zyk!==cy&&!nah&&!wAuf&&!hfBesuchDa(MW[0],MW[1],9)&&hc<.01){st=1;zyk=cy}
     if(st===1&&nah&&!bMitte)st=2;
     if(st===1&&hc>5.6){const d=Math.sign(bz-bs);bs+=d*2.2*dt;if((bz-bs)*d<=0){bs=bz;bz=bz>0?0:BL;st=2}}
     if(st===2&&hc<=.001)st=0;
-    const ziel=st===1?6:0;hc+=Math.max(-1.4*dt,Math.min(1.2*dt,ziel-hc));if(typeof window.__sbHubH==='number')hc=window.__sbHubH;
+    const ziel=st===1?6:0;hc+=Math.max(-1.4*dt,Math.min(1.2*dt,ziel-hc));if(typeof window.__sbHubH==='number')hc=window.__sbHubH;sperre(hc>.05);
     dk.position.y=hc+Math.sin(t*.6)*.004;SE.forEach((sc,i)=>{sc.rotation.z=(i%2?1:-1)*hc/.8});
     TR.forEach(o=>{const cwY=9.2-hc;o.cw.position.y=cwY;o.sd.forEach(c=>{const y0=hc+1.85,L=13.9-y0;c.scale.y=L;c.position.y=y0+L/2});o.sg.forEach(c=>{const y0=cwY+1.2,L=13.9-y0;c.scale.y=L;c.position.y=y0+L/2})});
     const zu=st!==0||hc>.02;sa+=((zu?0:1)-sa)*Math.min(1,dt*1.5);SCH.forEach(o=>{o.a.rotation.z=-o.s*1.45*sa;o.lam.scale.setScalar(zu&&Math.sin(t*7)>0?.13:.001)});
@@ -3852,15 +3858,16 @@ function ortFleet(){const R=rahmen('Fleet mit Klappbrücke'),g=R.g,FL=WL[3],F=FL
       if(Math.abs((p[0]-C[0])*nz-(p[1]-C[1])*nx)<3.6)return;if(sd>0&&Math.abs(i-tpk)<2)return;R.i('cyl',x,.55,z,.05,1.1,.05,0x22262a);if(i%2===0)R.i('sph',x,1.12,z,.08,.08,.08,0x22262a);R.i('box',x,1.02,z,2.0,.06,.06,0x22262a,Math.atan2(-N[1],N[0]));R.i('box',x,.6,z,2.0,.04,.04,0x22262a,Math.atan2(-N[1],N[0]))})}}
   /* Schute fährt im Fleet hin und her, dreht an den Enden; die Brücke öffnet sich nur, wenn niemand in der Nähe ist */
   {const P=F.filter(p=>p[0]<-21.5&&p[0]>-56.5).slice().sort((a,b)=>b[0]-a[0]),Y=skPoly(P);let sB=0,b2=1e9;for(let u=0;u<=Y.L;u+=.25){const p=Y.at(u),d=Math.hypot(p[0]-C[0],p[1]-C[1]);if(d<b2){b2=d;sB=u}}
+    const sperre=hfBrueckenSperre([-1,1].map(s=>{const a=R.P(...BP(-2.6,s*(PIV+1.25))),b=R.P(...BP(2.6,s*(PIV+1.25)));return[a[0],a[1],b[0],b[1]]}));
     const boot=skSchute(scene);boot.userData.fahrt=1;boot.rotation.order='YXZ';const st={s:0,dir:1,mo:0,w:16,wt:0,a:0,b:0,lt:null};
     const winkel=(u,dir)=>{const p=Y.at(u);return Math.atan2(-p[3],p[2])+(dir<0?Math.PI:0)};
     const zeig=t=>{const p=Y.at(st.s);let ry=winkel(st.s,st.dir);if(st.mo===2){const f=Math.min(1,st.wt/7);ry+=Math.PI*f*f*(3-2*f)}boot.position.set(p[0],Math.sin(t*1.3)*.05,p[1]);boot.rotation.y=ry;boot.rotation.x=Math.sin(t*.9)*.02;boot.rotation.z=Math.sin(t*.7)*.015;
       KL.forEach((f,i)=>{f.rotation.x=(i?1:-1)*st.a*1.2+Math.sin(t*.7)*.002});SR.forEach(r=>{r.a.rotation.z=r.s*1.5708*(1-st.b)+Math.sin(t*.5)*.002})};
     const fn=t=>{if(st.lt===null)st.lt=t;const dt=Math.max(0,Math.min(.1,t-st.lt));st.lt=t;
-      const d=(sB-st.s)*st.dir,nah=st.mo===1&&d>-7&&d<13.5,sp=typeof spieler==='object'&&spieler&&Math.hypot(spieler.position.x-C[0],spieler.position.z-C[1])<7,wunsch=nah&&(st.a>.02||!sp);
+      const d=(sB-st.s)*st.dir,nah=st.mo===1&&d>-7&&d<13.5,sp=typeof spieler==='object'&&spieler&&Math.hypot(spieler.position.x-C[0],spieler.position.z-C[1])<7,wunsch=nah&&(st.a>.02||!sp&&!hfBesuchDa(C[0],C[1],7));
       st.b=Math.max(0,Math.min(1,st.b+(wunsch||st.a>.001?1:-1)*dt*.6));st.a=Math.max(0,Math.min(1,st.a+(wunsch&&st.b>.98?1:-1)*dt*.17));
       if(st.mo===0){st.w-=dt;if(st.w<=0)st.mo=1}else if(st.mo===1){if(!(d>6.8&&d<13&&st.a<.97)){st.s+=st.dir*1.25*dt;if(st.s>=Y.L||st.s<=0){st.s=Math.max(0,Math.min(Y.L,st.s));st.mo=2;st.wt=0}}}
-      else{st.wt+=dt;if(st.wt>=7){st.dir=-st.dir;st.mo=0;st.w=16}}zeig(t)};bewegt(boot,fn);zeig(0);window.__skBruecke={st,fn,C,sB,L:Y.L}}
+      else{st.wt+=dt;if(st.wt>=7){st.dir=-st.dir;st.mo=0;st.w=16}}sperre(st.a>.02);zeig(t)};bewegt(boot,fn);zeig(0);window.__skBruecke={st,fn,C,sB,L:Y.L}}
   /* Leute: Opa auf der Bank, Kind winkt der Schute, Fotografin, zwei warten an der Brücke; Säcke für die Schute, Sackkarre */
   {const q=R.P(-8.4,6.2),r=Math.atan2(-nx,-nz);hfBank(q[0],q[1],r);const m=hfMensch(-8.4,6.2,r,44,{sitzt:1,y:.67,s:1.3,hr:0xd8d8d0,j:0x5a6a7a},g);armSchwung(m,'al',1.4,.2,1,0)}
   {const k=hfR(R,-5.8,.6,Math.atan2(-nx,-nz),45,{s:1,ruck:HFB[0]});armSchwung(k,'ar',2.8,.45,4.2,0);
