@@ -205,7 +205,7 @@ html:r=>{r._o=mischen(r.optionen.map((_,k)=>k));return`<div class="optionen">${r
 ohneKnopf:true,
 binden:(m,r,pruefen)=>m.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{m.dataset.wahl=b.dataset.k;pruefen();}),
 pruefe:(m,r)=>{const k=+m.dataset.wahl,ok=k===(r.richtig??0);return ok;},
-lesen:r=>r._o.map((k,n)=>`Antwort ${n+1}: ${r.optionen[k]}.`).join(' '),
+lesen:r=>r._o.map((k,n)=>`Antwort ${n+1}: ${r.optionen[k]}`+('.!?'.indexOf(String(r.optionen[k]).trim().slice(-1))>=0?'':'.')).join(' '),
 loesung:r=>r.optionen[r.richtig??0]
 },
 eingabe:{
@@ -290,6 +290,37 @@ pruefe:(m,r)=>{if(m.querySelector('.pool .wort'))return null;let ok=true;m.query
 teil:r=>r.gruppen.map(g=>g.hinweis),teilTitel:(r,k)=>r.gruppen[k].name,
 lesen:r=>'Sortiere in diese Gruppen: '+r.gruppen.map(g=>g.name).join(', ')+'. Begriffe: '+r._e.map(e=>e[0]).join(', ')+'.',
 loesung:r=>r.gruppen.map(g=>g.name+': '+g.begriffe.join(', ')).join(' | ')
+},
+fehler:{
+leer:()=>du?'Tippe zuerst die falschen Wörter an.':'Tippt zuerst die falschen Wörter an.',
+zahl:r=>{const n=teile(r.text).filter((_,k)=>k%2).length;return(n===1?'Im Text ist 1 Wort falsch. ':`Im Text sind ${n} Wörter falsch. `)+(du?(n===1?'Tippe es an.':'Tippe sie an.'):(n===1?'Tippt es an.':'Tippt sie an.'));},
+html:r=>{let n=0;const knopf=(w,f)=>`<button class="fw" type="button"${f===undefined?'':` data-f="${f}"`}>${w}</button>`;
+return`<div class="fzahl">${TYPEN.fehler.zahl(r)}</div><div class="fehlertext">${teile(r.text).map((t,k)=>k%2?knopf(ohnePunkte(t).split('|')[0],n++)
+:t.split(' ').map(w=>[...w].some(c=>istLaut(c)||'0123456789'.indexOf(c)>=0)?knopf(w):w).join(' ')).join('')}</div>`;},
+binden:m=>m.querySelectorAll('.fw').forEach(b=>b.onclick=()=>{b.classList.toggle('an');TON.spiele('klick');m.querySelector('.feedback').textContent='';}),
+pruefe:m=>{const b=[...m.querySelectorAll('.fw')];if(!b.some(x=>x.classList.contains('an')))return null;
+let ok=true;b.forEach(x=>{const f=x.dataset.f;if(f!==undefined&&!x.classList.contains('an')){ok=false;m._falsch.push(+f);}if(f===undefined&&x.classList.contains('an'))ok=false;});return ok;},
+lesen:r=>teile(r.text).map((t,k)=>k%2?ohnePunkte(t).split('|')[0]:t).join('')+' '+TYPEN.fehler.zahl(r),
+nachher:r=>'So ist es richtig: '+teile(r.text).map((t,k)=>k%2?'<span class="richtig">'+(ohnePunkte(t).split('|')[1]||'')+'</span>':t).join(''),
+teil:r=>r.hinweise,teilName:'Fehler',
+loesung:r=>teile(r.text).filter((_,k)=>k%2).map(x=>ohnePunkte(x).split('|').join(' → ')).join(' | ')
+},
+memory:{
+html:r=>{r._k=mischen([].concat(...r.paare.map((p,k)=>[[p[0],k],[p[1],k]])));
+return`<div class="fzahl">Finde ${r.paare.length} Paare.</div><div class="memory${r._k.length>8?' viele':''}">${r._k.map((c,j)=>`<button class="mk" type="button" data-j="${j}"><span>${c[0]}</span></button>`).join('')}</div>`;},
+ohneKnopf:true,
+binden:(m,r,pruefen)=>{let offen=[],sperre=false;const b=[...m.querySelectorAll('.mk')];
+b.forEach(x=>x.onclick=()=>{
+if(sperre||x.classList.contains('auf'))return;
+x.classList.add('auf');TON.spiele('karte');if(C.vorlesen)sprich(nurText(r._k[x.dataset.j][0]));
+offen.push(x);if(offen.length<2)return;
+const a=offen[0],c=offen[1];offen=[];
+if(r._k[a.dataset.j][1]===r._k[c.dataset.j][1]){a.classList.add('paar');c.classList.add('paar');if(b.every(y=>y.classList.contains('paar')))setTimeout(pruefen,900);}
+else{sperre=true;setTimeout(()=>{a.classList.remove('auf');c.classList.remove('auf');sperre=false;},C.vorlesen?2600:1500);}
+});},
+pruefe:m=>[...m.querySelectorAll('.mk')].every(y=>y.classList.contains('paar')),
+lesen:r=>'Finde die '+r.paare.length+' Paare, die zusammengehören. Tippe zwei Karten an.',
+loesung:r=>r.paare.map(p=>`${p[0]} ↔ ${p[1]}`).join(' | ')
 }
 };
 const FIGUREN=[
@@ -584,7 +615,7 @@ const m=modal(`<div class="mkopf"><h2>${o.name}</h2>${vorKnopf()}<button class="
 const fb=m.querySelector('.feedback'),hb=m.querySelector('.hinweis');
 const pruefen=()=>{
 m._falsch=[];const erg=typ.pruefe(m,r);m._geprueft=true;
-if(erg===null){fb.className='feedback bad';fb.textContent=W.alleTeile;return;}
+if(erg===null){fb.className='feedback bad';fb.textContent=typ.leer?typ.leer():W.alleTeile;return;}
 if(erg){st.geloest.add(i);st.neu=i;zeigeFund(r,o,true);return;}
 st.fehler[key]=(st.fehler[key]||0)+1;
 fb.className='feedback bad';fb.textContent=T.falsch[(st.fehler[key]-1)%T.falsch.length];wackeln(m);TON.spiele('falsch');
@@ -606,13 +637,14 @@ speichere();
 };
 }
 function zeigeFund(r,o,frisch){
+const tn=TYPEN[r.typ],nachher=(frisch&&tn&&tn.nachher)?tn.nachher(r):'';
 const satz=symbolModus?`Das Zeichen <b>${r.symbolName}</b> steht für die ${zw('Ziffer')} <b>${r.ziffer}</b>. ${W.merken}`:`Die ${zw('Ziffer')} <b>${r.ziffer}</b> gehört an die <b>${r.stelle}. Stelle</b> des Schlosses. ${W.merken}`;
 const m=modal(`<div class="mkopf"><h2>${frisch?T.richtig:o.name}</h2>${vorKnopf()}${frisch?'':'<button class="x" aria-label="Schließen">×</button>'}</div>
-    ${frisch&&r.erklaerung?`<div class="erklaerung">${r.erklaerung}</div>`:''}
+    ${nachher?`<div class="erklaerung">${nachher}</div>`:''}${frisch&&r.erklaerung?`<div class="erklaerung">${r.erklaerung}</div>`:''}
     <p class="center">${o.fund||W.gefunden}</p>
     <div class="tafel">${symbolModus?sym(r.symbol):''}<div><span class="z">${r.ziffer}</span>${symbolModus?'':`<small>Stelle ${r.stelle}</small>`}</div></div>
     <p class="center">${satz}</p>
-    <div class="aktionen mitte"><button class="btn ok">Weiter</button></div>`,{danach:frisch?()=>zeigeRaum():null,vorlesen:()=>nurText((frisch&&r.erklaerung?r.erklaerung+' ':'')+satz)});
+    <div class="aktionen mitte"><button class="btn ok">Weiter</button></div>`,{danach:frisch?()=>zeigeRaum():null,vorlesen:()=>nurText((nachher?nachher+' ':'')+(frisch&&r.erklaerung?r.erklaerung+' ':'')+satz)});
 const b=m.querySelector('.ok');b.onclick=schliesse;b.focus();
 if(frisch){const q=m.querySelector('.tafel').getBoundingClientRect();konfetti(q.left+q.width/2,q.top+q.height/2);TON.spiele('richtig');}
 }

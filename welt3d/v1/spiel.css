@@ -201,3 +201,14 @@ html,body{touch-action:none}
 .karte.mappe .leiste{position:sticky;bottom:-22px;z-index:2;background:#f4e6c2;margin:0 -22px -22px;padding:10px 22px 14px;border-top:2px solid #c9a868}
 @media (max-width:700px){.karte.mappe .mkopf{top:-14px;margin:-14px -14px 10px;padding:14px 14px 6px}.karte.mappe .leiste{bottom:-14px;margin:0 -14px -14px;padding:10px 14px 12px}}
 @media (max-width:420px){#gkliste{grid-template-columns:repeat(2,1fr)}.gko{font-size:16px;padding:4px 5px 4px 4px;gap:5px}}
+.fzahl{font-size:20px;font-weight:700;color:var(--blau-d);background:#e6f3fa;border-left:5px solid var(--blau);border-radius:8px;padding:6px 12px;margin:0 0 10px}
+.fehlertext{font-size:23px;line-height:2.2}
+.fw{font:inherit;font-size:23px;padding:0 5px;margin:0 -2px;border:3px solid transparent;background:none;border-radius:10px;color:inherit}
+.fw.an{background:#ffe27a;border-color:#f59e3f;border-radius:999px;box-shadow:0 0 0 2px #ffd45e}
+.richtig{color:#2b6e3d;font-weight:700;background:#d6f0dc;border-radius:8px;padding:0 5px}
+.memory{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin:8px 0}
+.memory.viele{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.mk{min-height:96px;padding:8px;border-radius:14px;border:3px solid var(--blau);background:repeating-linear-gradient(45deg,var(--blau) 0 10px,#5aa6d6 10px 20px);font-size:20px;font-weight:600;color:var(--blau-d);transition:transform .25s,background .25s}
+.mk span{visibility:hidden}
+.mk.auf{background:#fff;transform:rotateY(360deg)}.mk.auf span{visibility:visible}
+.mk.paar{background:#e3f4e6;border-color:#4caf6a;color:#2b6e3d}

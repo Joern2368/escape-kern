@@ -37,7 +37,7 @@ PUZZLE.auswahl=r=>{
   const richtig=r.optionen[0],opts=mischen(r.optionen);let sel=null;
   const node=el('div');
   const draw=()=>{node.innerHTML='';opts.forEach(o=>{const b=el('button','option'+(sel===o?' gewaehlt':''));b.textContent=o;b.onclick=()=>{sel=o;sKlick();draw()};node.appendChild(b)})};draw();
-  return {node,pruefe:()=>sel==null?{leer:true}:{ok:sel===richtig,falsch:[0]}};
+  return {node,pruefe:()=>sel==null?{leer:true}:{ok:sel===richtig,falsch:[0]},lesen:()=>opts.map((o,n)=>'Antwort '+(n+1)+': '+o+('.!?'.indexOf(String(o).trim().slice(-1))>=0?'':'.')).join(' ')};
 };
 
 PUZZLE.eingabe=r=>{
@@ -50,7 +50,7 @@ PUZZLE.wahrfalsch=r=>{
   const ant=r.aussagen.map(()=>null);const node=el('div');
   const draw=()=>{node.innerHTML='';r.aussagen.forEach((a,i)=>{const z=el('div','wf');const s=el('span');s.textContent=a.text;z.appendChild(s);
     [['wahr','✔ Wahr',true],['falsch','✘ Falsch',false]].forEach(([c,t,v])=>{const b=el('button',c+(ant[i]===v?' gewaehlt':''),t);b.onclick=()=>{ant[i]=v;sKlick();draw()};z.appendChild(b)});node.appendChild(z)})};draw();
-  return {node,pruefe:()=>{if(ant.some(x=>x==null))return {leer:true};const falsch=[];r.aussagen.forEach((a,i)=>{if(ant[i]!==a.wahr)falsch.push(i)});return {ok:!falsch.length,falsch}}};
+  return {node,pruefe:()=>{if(ant.some(x=>x==null))return {leer:true};const falsch=[];r.aussagen.forEach((a,i)=>{if(ant[i]!==a.wahr)falsch.push(i)});return {ok:!falsch.length,falsch}},lesen:()=>r.aussagen.map((a,i)=>'Satz '+(i+1)+': '+a.text).join(' ')};
 };
 
 PUZZLE.luecke=r=>{
@@ -64,7 +64,7 @@ PUZZLE.luecke=r=>{
     parts.forEach(p=>{if(p.s!=null){t.appendChild(document.createTextNode(p.s))}else{const idx=gi++;const b=el('button','lk'+(aktiv===idx?' aktiv':'')+(p.v>=0?' voll':''));b.textContent=p.v>=0?chips[p.v].t:'';b.onclick=()=>{if(p.v>=0){chips[p.v].used=false;p.v=-1}aktiv=idx;draw()};t.appendChild(b)}});
     node.appendChild(t);const pool=el('div','pool');
     chips.forEach((c,ci)=>{if(c.used)return;const b=el('button','chip');b.textContent=c.t;b.onclick=()=>{let g=gaps[aktiv];if(g.v>=0){const e=gaps.findIndex(x=>x.v<0);if(e<0)return;aktiv=e;g=gaps[e]}g.v=ci;c.used=true;const n=gaps.findIndex(x=>x.v<0);if(n>=0)aktiv=n;sKlick();draw()};pool.appendChild(b)});node.appendChild(pool)};draw();
-  return {node,pruefe:()=>{if(gaps.some(g=>g.v<0))return {leer:true};const falsch=[];gaps.forEach((g,i)=>{if(!g.l.some(a=>gleich(chips[g.v].t,a)))falsch.push(i)});return {ok:!falsch.length,falsch}}};
+  return {node,pruefe:()=>{if(gaps.some(g=>g.v<0))return {leer:true};const falsch=[];gaps.forEach((g,i)=>{if(!g.l.some(a=>gleich(chips[g.v].t,a)))falsch.push(i)});return {ok:!falsch.length,falsch}},lesen:()=>parts.map(p=>p.s!=null?p.s:' Lücke ').join('')+' Zur Auswahl stehen diese Wörter: '+chips.map(c=>c.t).join(', ')+'.'};
 };
 
 PUZZLE.zuordnen=r=>{
@@ -75,13 +75,13 @@ PUZZLE.zuordnen=r=>{
       const rb=el('button','');const rt=R[i];const von=zu.indexOf(i);rb.textContent=rt;if(von>=0){const m=el('span','m',String(von+1));m.style.background=FARBE[von%6];rb.appendChild(m);rb.style.borderColor=FARBE[von%6]}
       rb.onclick=()=>{if(selL==null)return;const alt=zu.indexOf(i);if(alt>=0)zu[alt]=-1;zu[selL]=i;selL=null;sKlick();draw()};node.appendChild(rb)});
   };draw();
-  return {node,pruefe:()=>{if(zu.some(x=>x<0))return {leer:true};const falsch=[];L.forEach((t,i)=>{if(R[zu[i]]!==r.paare[i][1])falsch.push(i)});return {ok:!falsch.length,falsch}}};
+  return {node,pruefe:()=>{if(zu.some(x=>x<0))return {leer:true};const falsch=[];L.forEach((t,i)=>{if(R[zu[i]]!==r.paare[i][1])falsch.push(i)});return {ok:!falsch.length,falsch}},lesen:()=>'Zuordnen: '+L.join(', ')+'. Zur Auswahl: '+R.join(', ')+'.'};
 };
 
 PUZZLE.reihenfolge=r=>{
   const items=mischenNeu(r.elemente);const ord=[];const node=el('div','reihe');
   const draw=()=>{node.innerHTML='';items.forEach((t,i)=>{const pos=ord.indexOf(i);const b=el('button',pos>=0?'gewaehlt':'');b.innerHTML=`<span class="z">${pos+1}</span>`;const s=el('span');s.textContent=t;b.appendChild(s);b.onclick=()=>{if(pos>=0)ord.splice(pos,1);else ord.push(i);sKlick();draw()};node.appendChild(b)})};draw();
-  return {node,pruefe:()=>{if(ord.length<items.length)return {leer:true};const falsch=[];ord.forEach((ix,p)=>{if(items[ix]!==r.elemente[p])falsch.push(p)});return {ok:!falsch.length,falsch}}};
+  return {node,pruefe:()=>{if(ord.length<items.length)return {leer:true};const falsch=[];ord.forEach((ix,p)=>{if(items[ix]!==r.elemente[p])falsch.push(p)});return {ok:!falsch.length,falsch}},lesen:()=>'Bringe in die richtige Reihenfolge: '+items.join(', ')+'.'};
 };
 
 PUZZLE.gruppen=r=>{
@@ -93,7 +93,7 @@ PUZZLE.gruppen=r=>{
     r.gruppen.forEach((g,gi)=>{const k=el('div','korb'+(sel?' ziel':''));k.appendChild(el('h4',null,g.name));const p=el('div','pool');
       items.forEach(c=>{if(c.platz!==gi)return;const b=chip(c);b.classList.add('dran');b.onclick=e=>{e.stopPropagation();c.platz=-1;sKlick();draw()};p.appendChild(b)});k.appendChild(p);
       k.onclick=()=>{if(sel){sel.platz=gi;sel=null;sKlick();draw()}};ko.appendChild(k)});node.appendChild(ko)};draw();
-  return {node,pruefe:()=>{if(items.some(c=>c.platz<0))return {leer:true};const falsch=[];r.gruppen.forEach((g,gi)=>{if(items.some(c=>c.platz===gi&&c.g!==gi))falsch.push(gi)});return {ok:!falsch.length,falsch}}};
+  return {node,pruefe:()=>{if(items.some(c=>c.platz<0))return {leer:true};const falsch=[];r.gruppen.forEach((g,gi)=>{if(items.some(c=>c.platz===gi&&c.g!==gi))falsch.push(gi)});return {ok:!falsch.length,falsch}},lesen:()=>'Sortiere in diese Gruppen: '+r.gruppen.map(g=>g.name).join(', ')+'. Begriffe: '+items.map(c=>c.t).join(', ')+'.'};
 };
 
 PUZZLE.bauen=r=>{
@@ -105,7 +105,34 @@ PUZZLE.bauen=r=>{
       row.forEach((c,si)=>{const s=el('button','bslot'+(c>=0?' voll':''));s.textContent=c>=0?chips[c].t:'';s.onclick=e=>{e.stopPropagation();if(c>=0){chips[c].used=false;row[si]=-1}aktiv=ri;sKlick();draw()};z.appendChild(s)});zs.appendChild(z)});
     node.appendChild(zs);const pool=el('div','pool');
     chips.forEach((c,ci)=>{if(c.used)return;const b=el('button','chip');b.textContent=c.t;b.onclick=()=>{let ri=aktiv;if(rows[ri].every(x=>x>=0))ri=rows.findIndex(rw=>rw.some(x=>x<0));if(ri<0)return;const si=rows[ri].findIndex(x=>x<0);rows[ri][si]=ci;c.used=true;aktiv=ri;if(rows[ri].every(x=>x>=0)){const n=rows.findIndex(rw=>rw.some(x=>x<0));if(n>=0)aktiv=n}sKlick();draw()};pool.appendChild(b)});node.appendChild(pool)};draw();
-  return {node,pruefe:()=>{if(rows.some(rw=>rw.some(x=>x<0)))return {leer:true};const soll=zeilen.map(z=>z.join('|')),da=soll.map(()=>false);rows.forEach(rw=>{const g=rw.map(c=>chips[c].t).join('|');const j=soll.findIndex((s,k)=>!da[k]&&s===g);if(j>=0)da[j]=true});const falsch=[];da.forEach((d,k)=>{if(!d)falsch.push(k)});return {ok:!falsch.length,falsch}}};
+  return {node,pruefe:()=>{if(rows.some(rw=>rw.some(x=>x<0)))return {leer:true};const soll=zeilen.map(z=>z.join('|')),da=soll.map(()=>false);rows.forEach(rw=>{const g=rw.map(c=>chips[c].t).join('|');const j=soll.findIndex((s,k)=>!da[k]&&s===g);if(j>=0)da[j]=true});const falsch=[];da.forEach((d,k)=>{if(!d)falsch.push(k)});return {ok:!falsch.length,falsch}},lesen:()=>'Diese Teile hast du: '+chips.map(c=>c.t).join(', ')+'.'};
+};
+
+/* Fehler finden: [falsch|richtig] im Text, die Kinder tippen die falschen Wörter an */
+const fehlerZahl=r=>{const n=(r.text.match(/\[[^\]]+\]/g)||[]).length;return n===1?'Im Text ist 1 Wort falsch. Tippe es an.':'Im Text sind '+n+' Wörter falsch. Tippe sie an.'};
+const fehlerTeile=r=>{const out=[];let last=0,m;const re=/\[([^\]]+)\]/g;while((m=re.exec(r.text))){out.push({s:r.text.slice(last,m.index)});const t=m[1].split('|');out.push({f:t[0],r:t[1]||''});last=re.lastIndex}out.push({s:r.text.slice(last)});return out};
+PUZZLE.fehler=r=>{
+  const parts=fehlerTeile(r),an=new Set();const node=el('div');node.appendChild(el('div','fzahl',fehlerZahl(r)));const t=el('div','fehlertext');
+  const knopf=(w,f)=>{const b=el('button','fw');b.textContent=w;b.dataset.f=f==null?'':f;b.onclick=()=>{b.classList.toggle('an');b.classList.contains('an')?an.add(b):an.delete(b);sKlick()};t.appendChild(b)};
+  let fi=0;parts.forEach(p=>{if(p.f!=null){knopf(p.f,fi++);return}p.s.split(' ').forEach((w,k)=>{if(k)t.appendChild(document.createTextNode(' '));if(/[0-9A-Za-zÄÖÜäöüßÀ-ɏЀ-ӿ]/.test(w))knopf(w,null);else if(w)t.appendChild(document.createTextNode(w))})});
+  node.appendChild(t);
+  return {node,pruefe:()=>{if(!an.size)return {leer:true,meldung:'Tippe zuerst die falschen Wörter an.'};const falsch=[];let ok=true;t.querySelectorAll('.fw').forEach(b=>{const f=b.dataset.f;if(f!==''&&!an.has(b)){ok=false;falsch.push(+f)}if(f===''&&an.has(b))ok=false});return {ok,falsch}},
+    lesen:()=>parts.map(p=>p.f!=null?p.f:p.s).join('')+' '+fehlerZahl(r),
+    nachher:()=>'So ist es richtig: '+parts.map(p=>p.f!=null?'<span class="richtig">'+p.r+'</span>':p.s).join('')};
+};
+
+/* Paare finden (Memory): Karten umdrehen, zusammengehörende Paare bleiben offen */
+PUZZLE.memory=r=>{
+  const karten=mischen([].concat(...r.paare.map((p,k)=>[{t:p[0],k},{t:p[1],k}])));let offen=[],sperre=false,fertig=null;
+  const node=el('div');node.appendChild(el('div','fzahl','Finde '+r.paare.length+' Paare.'));const g=el('div','memory'+(karten.length>8?' viele':''));
+  karten.forEach(c=>{const b=el('button','mk');const s=el('span');s.textContent=c.t;b.appendChild(s);c.b=b;
+    b.onclick=()=>{if(sperre||c.auf)return;c.auf=true;b.classList.add('auf');sKlick();if(CONFIG.vorlesen)vorlesen(c.t);offen.push(c);if(offen.length<2)return;
+      const a=offen[0],d=offen[1];offen=[];
+      if(a.k===d.k){a.b.classList.add('paar');d.b.classList.add('paar');if(karten.every(x=>x.b.classList.contains('paar'))&&fertig)setTimeout(fertig,900)}
+      else{sperre=true;setTimeout(()=>{a.auf=d.auf=false;a.b.classList.remove('auf');d.b.classList.remove('auf');sperre=false},CONFIG.vorlesen?2600:1500)}};g.appendChild(b)});
+  node.appendChild(g);
+  return {node,ohneKnopf:true,beiFertig:f=>{fertig=f},pruefe:()=>karten.every(x=>x.b.classList.contains('paar'))?{ok:true,falsch:[]}:{leer:true},
+    lesen:()=>'Finde die '+r.paare.length+' Paare, die zusammengehören. Tippe zwei Karten an.'};
 };
 
 
@@ -669,15 +696,16 @@ function kartenFund(kk){S.karten[kk.i]=true;speichern();kartePicken(kk);hud();pi
 function raetselOeffnen(i){const a=CONFIG.auftraege[i],r=a.raetsel;const k=karteOeffnen();raetselSeite(k,i,a,r)}
 function raetselSeite(k,i,a,r){k.className='karte';k.innerHTML='';kopf(k,'Rätsel '+(i+1),String(i+1));k.appendChild(el('div','frage',r.frage));
   const p=PUZZLE[r.typ](r);k.appendChild(p.node);const hb=el('div','hinweisbox');k.appendChild(hb);const mel=el('div','meldung');k.appendChild(mel);
-  const l=el('div','leiste');if(CONFIG.vorlesen)l.appendChild(lautKnopf(()=>r.frage));
+  const l=el('div','leiste');if(CONFIG.vorlesen)l.appendChild(lautKnopf(()=>r.frage+' '+(p.lesen?p.lesen():'')));
   const tb=el('button','knopf blau','📖 Karte');if(!S.karten[i]){tb.classList.add('grau');tb.onclick=()=>{mel.textContent='Die Wissenskarte dazu liegt noch irgendwo in der Nähe. Suche das goldene Leuchten!'}}else tb.onclick=()=>tafelAnsicht(k,i,()=>raetselSeite(k,i,a,r));l.appendChild(tb);
-  const hk=el('button','knopf grau','💡 Hinweis');l.appendChild(hk);l.appendChild(el('div','platz'));const pr=el('button','knopf','Prüfen');l.appendChild(pr);k.appendChild(l);
+  const hk=el('button','knopf grau','💡 Hinweis');l.appendChild(hk);l.appendChild(el('div','platz'));const pr=el('button','knopf','Prüfen');if(!p.ohneKnopf)l.appendChild(pr);k.appendChild(l);
   let letzte=null,fehler=0;
   hk.onclick=()=>{const f0=letzte&&letzte.falsch&&letzte.falsch.length?letzte.falsch[0]:-1;const t=(f0>=0&&r.hinweise&&r.hinweise[f0])||(f0>=0&&r.gruppen&&r.gruppen[f0]&&r.gruppen[f0].hinweis)||r.hinweis||'Lies die Wissenskarte noch einmal.';hb.textContent='💡 '+t;hb.classList.add('auf')};
-  pr.onclick=()=>{const res=p.pruefe();letzte=res;if(res.leer){mel.textContent='Fülle erst alles aus.';return}
-    if(res.ok)geloest(k,i,a);else{fehler++;sFalsch();mel.textContent='Das stimmt noch nicht. Versuche es noch einmal.';k.classList.remove('wackeln');void k.offsetWidth;k.classList.add('wackeln')}}}
-function geloest(k,i,a){S.geloest[i]=true;speichern();stationFertig(stationen[i]);hud();sRichtig();konfetti(50);k.innerHTML='';
-  k.appendChild(el('div','gruss','🎉'));k.appendChild(el('div','frage','Richtig! Gut gemacht.'));if(a.raetsel.erklaerung)k.appendChild(el('div','tafeltext',a.raetsel.erklaerung));
+  pr.onclick=()=>{const res=p.pruefe();letzte=res;if(res.leer){mel.textContent=res.meldung||'Fülle erst alles aus.';return}
+    if(res.ok)geloest(k,i,a,p);else{fehler++;sFalsch();mel.textContent='Das stimmt noch nicht. Versuche es noch einmal.';k.classList.remove('wackeln');void k.offsetWidth;k.classList.add('wackeln')}};
+  if(p.beiFertig)p.beiFertig(()=>pr.onclick())}
+function geloest(k,i,a,p){S.geloest[i]=true;speichern();stationFertig(stationen[i]);hud();sRichtig();konfetti(50);k.innerHTML='';
+  k.appendChild(el('div','gruss','🎉'));k.appendChild(el('div','frage','Richtig! Gut gemacht.'));if(p&&p.nachher)k.appendChild(el('div','tafeltext',p.nachher()));if(a.raetsel.erklaerung)k.appendChild(el('div','tafeltext',a.raetsel.erklaerung));
   const rest=N-zaehle(S.geloest);k.appendChild(el('div','beute',rest>0?'Noch '+rest+' Rätsel':'Alle Rätsel gelöst!'));
   const l=el('div','leiste');l.appendChild(el('div','platz'));const b=el('button','knopf','Weiter');b.onclick=()=>{karteSchliessen();if(rest===0)torAuf(true)};l.appendChild(b);k.appendChild(l)}
 function torAuf(meldung){ausgang.ziel=1;if(meldung)sag('Alle Rätsel gelöst! Das Tor zum Ausgang ist offen. Geh zum Ausgang, dort wartet eine Überraschung!',12000)}
