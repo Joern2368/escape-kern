@@ -304,6 +304,14 @@ function radStaender(x,z,n,rot){const g=grp(x,0,z);g.rotation.y=rot||0;qb(n*1.2+
 /* Gaststuhl und liegende Gäste sind einfache Kästen; Popcorn und Dampf: weiße Kügelchen */
 function dampf(x,y,z,n,hoch,sx){const pg=grp(x,y,z),pu=[];for(let i=0;i<n;i++)pu.push(sph(1,K.weiss,0,0,0,pg));bewegt(pg,t=>{pu.forEach((s,i)=>{const f=(t*.4+i/n)%1;s.position.set(Math.sin(t*1.5+i)*.08*hoch,f*hoch,0);s.scale.setScalar((sx||.12)*(.4+f*.9))})},x,z,60)}
 const schiffX=t=>91+109*Math.sin(t*.08);
+/* Eigene Uhr des Schiffs: Es wartet vor der Zugbrücke (x 30), solange jemand auf ihr oder direkt davor steht */
+let schiffT=0,schiffAlt=null;
+const aufZugbruecke=p=>Math.abs(p.x)<6&&Math.abs(p.z+103)<7.4;
+function zugBesetzt(){try{return aufZugbruecke(spieler.position)||besucher.some(f=>aufZugbruecke(f.g.position))}catch(e){return false}}
+function schiffUhr(t){const d=schiffAlt===null?0:Math.max(0,Math.min(.1,t-schiffAlt));schiffAlt=t;if(Math.abs(schiffX(schiffT))>=30&&Math.abs(schiffX(schiffT+d))<30&&zugBesetzt())return schiffT;schiffT+=d;return schiffT}
+/* Offene Zugbrücke: beide Enden gesperrt (erst ab Spielstart) */
+const ZUGSPERRE=[-96.9,-109.1].map(z=>({x1:-4.9,z1:z,x2:4.9,z2:z,r:.2}));
+function zugSperren(offen){let an=false;try{an=!!gestartet}catch(e){}ZUGSPERRE.forEach(l=>{const i=sperrLinien.indexOf(l);if(an&&offen&&i<0)sperrLinien.push(l);if(!(an&&offen)&&i>=0)sperrLinien.splice(i,1)})}
 /* ---------- Umgebung gegen kahle Flächen (01.12.2026): Gruppen mit Mindestabstand je Art, Häuser schauen zum nächsten Weg ---------- */
 const BELEGT=[],gSphL=new THREE.SphereGeometry(1,7,5),gOkt=new THREE.OctahedronGeometry(1,0);
 function wegRichtung(x,z){let b=null,m=1e9;const i=Math.floor(x/10),j=Math.floor(z/10);for(let a=-3;a<=3;a++)for(let c=-3;c<=3;c++){const l=RASTER.get((i+a)+'|'+(j+c));if(l)for(const p of l){const d=(p[0]-x)**2+(p[1]-z)**2;if(d<m){m=d;b=p}}}return b?Math.atan2(b[0]-x,b[1]-z):0}
@@ -469,15 +477,16 @@ amOrt('Fahrradstraße',()=>{(function(){
   bau(145,-84,14,8,6,K.hellgrau,K.blau,{flach:true,fenster:false,tuer:false});qb(3,3.6,.2,K.orange,145,1.8,-79.9);tafel('Hafen',145,5,-79.8,5,1.2,null,0,56);
   kranBauen(130,-94,15,17,K.orange,110);
   [112,121].forEach((x,i)=>{const g=grp(x,0,-100.4);qs(1,K.rot,0,.3,0,g,1.8,.4,.75);qk(.6,1,K.rot,1.9,.3,0,g).rotation.z=-Math.PI/2;qc(.09,3.4,K.holz,0,1.8,0,g);qk(1.1,2.6,K.weiss,.5,1.8,0,g);bewegt(g,t=>{g.position.y=Math.sin(t*1.5+x)*.08;g.rotation.z=Math.sin(t*1.1+x)*.05},x,-101,90)});
-  const sh=schiff(scene);bewegt2(sh,t=>{const x=schiffX(t),v=Math.cos(t*.08);sh.position.set(x,.1+Math.sin(t*2)*.05,-105.5);sh.rotation.y=v>0?0:Math.PI},170);
+  const sh=schiff(scene);bewegt2(sh,t=>{const u=schiffUhr(t),x=schiffX(u),v=Math.cos(u*.08);zugSperren(Math.abs(x)<30);sh.position.set(x,.1+Math.sin(t*2)*.05,-105.5);sh.rotation.y=v>0?0:Math.PI},170);
   laterne(108,-96);laterne(150,-87);eimer(125,-84);baeumchen(110,-82,1)})();
 /* ---------- Flussbrücke und Zugbrücke ---------- */
 (function(){scheibe(-15,-98,6,K.platz,.1);
   qb(9,.5,12.4,K.grau,-30,.45,-103,scene,true);[-1,1].forEach(s=>{sperrLinie(-30+s*4.2,-109.2,-30+s*4.2,-96.8,.25);qb(.5,1.1,12.4,K.sand,-30+s*4.2,1.25,-103);qb(.8,1.8,.8,K.sand,-30+s*4.2,1.3,-97.3);qb(.8,1.8,.8,K.sand,-30+s*4.2,1.3,-108.7)});tafel('Flussbrücke',-30,3.3,-96.6,5,.9);laterne(-35,-96);laterne(-25,-110);
   [[-1,-97.2],[1,-97.2],[-1,-108.8],[1,-108.8]].forEach(p=>{qb(1.6,8,1.6,K.ziegel,p[0]*5.6,4,p[1],scene,true);qk(1.5,2,K.dunkel,p[0]*5.6,9,p[1]);kreis(p[0]*5.6,p[1],1.1)});
   tafel('Zugbrücke',0,10.8,-96.4,4.8,.9);
-  const mk=(pz,s)=>{const g=grp(0,.45,pz);qb(9,.5,5.3,K.dunkel,0,0,s*2.65,g,true);[-1,1].forEach(q=>qb(.4,.9,5.3,K.rot,q*4.2,.7,s*2.65,g));return g},sl=mk(-97.6,-1),nl=mk(-108.4,1);
-  bewegt([sl,nl],t=>{const f=Math.max(0,Math.min(1,(30-Math.abs(schiffX(t)))/12)),w=f*f*(3-2*f)*1.15;sl.rotation.x=w;nl.rotation.x=-w},0,-103,130);
+  /* Klappen überlappen in der Mitte ein wenig: ein Spalt gilt als Wasser, die Figur bliebe darin stecken */
+  const mk=(pz,s)=>{const g=grp(0,.45,pz);qb(9,.5,5.42,K.dunkel,0,0,s*2.71,g,true);[-1,1].forEach(q=>qb(.4,.9,5.3,K.rot,q*4.2,.7,s*2.65,g));return g},sl=mk(-97.6,-1),nl=mk(-108.4,1);
+  bewegt([sl,nl],t=>{const f=Math.max(0,Math.min(1,(30-Math.abs(schiffX(schiffT)))/12)),w=f*f*(3-2*f)*1.15;sl.rotation.x=w;nl.rotation.x=-w},0,-103,130);
   const ang=kleinKind(scene,K.gruen,HAUT[1]);ang.position.set(-20,.2,-96.4);stab(scene,-20,1.3,-96.4,-17,3,-100,.06,K.holz);stab(scene,-17,3,-100,-17,.4,-100.2,.02,K.weiss);const bo=qs(.18,K.rot,-17,.2,-100.2);bewegt(bo,t=>{bo.position.y=.2+Math.sin(t*2)*.05},-17,-100,80);
   bank(-18,-93.8,0);bank(-8,-93.8,0);laterne(-12,-94.5);baeumchen(-22,-92,1);eimer(-14,-93.5);beet(-10,-92,3,10)})();
 /* ---------- Feuerwache ---------- */
