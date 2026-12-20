@@ -7835,15 +7835,17 @@ function popAusschneiden(c, rand){ const o = popLein(c.width, c.height), g = o.g
   g.globalCompositeOperation = 'source-over'; g.drawImage(c, 0, 0);
   g.globalCompositeOperation = 'source-atop'; g.fillStyle = g.createPattern(POP.korn, 'repeat'); g.fillRect(0, 0, o.width, o.height);
   g.globalCompositeOperation = 'source-over'; return o; }
-/* Wie viele Pixel über der Karte (o.luft) wirklich gebraucht werden, damit Dutt, Locken, Bommel und Hut samt Schnittrand nicht abgeschnitten sind */
-function popLuft(g, cw, luft, rand){ const h = luft + rand, d = g.getImageData(0, 0, cw, h).data; for(let i = 3; i < d.length; i += 4) if(d[i] > 40) return Math.min(luft, h - Math.floor((i >> 2) / cw)); return 0; }
+/* Wie viele Pixel über (o.luft) und neben der Karte (o.seite) wirklich gebraucht werden, damit Dutt, Hut, Flügel und Schwanz samt Schnittrand nicht abgeschnitten sind; links und rechts gleich viel, sonst stünde die Figur schief */
+function popLuft(c, luft, seite, rand){ const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data; let oben = h, links = w, rechts = -1;
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++) if(d[(y * w + x) * 4 + 3] > 40){ if(y < oben) oben = y; if(x < links) links = x; if(x > rechts) rechts = x; }
+  const n = (max, frei) => Math.max(0, Math.min(max, max + rand - frei)); return [n(luft, oben), n(seite, Math.min(links, w - 1 - rechts))]; }
 /* Karte: Pappaufsteller, Drehpunkt unten in der Mitte (oder oben, wenn o.oben) */
-function popKarte(hWelt, cw, ch, zeichne, o){ o = o || {}; const T = POP.T, rand = o.rand !== undefined ? o.rand : Math.max(4, Math.min(cw, ch) / 45); let luft = o.luft || 0, c = popLein(cw, ch + luft), g = c.getContext('2d'); g.lineCap = g.lineJoin = 'round';
-  if(luft) g.translate(0, luft); zeichne(g, cw, ch);
-  if(luft){ const alt = c; luft = popLuft(g, cw, luft, Math.ceil(rand) + 2); c = popLein(cw, ch + luft); g = c.getContext('2d'); g.drawImage(alt, 0, c.height - alt.height); }
-  if(!o.flach){ g.globalCompositeOperation = 'source-atop'; const v = g.createLinearGradient(0, 0, cw, 0); v.addColorStop(0, 'rgba(255,255,255,.10)'); v.addColorStop(1, 'rgba(0,0,0,.10)'); g.fillStyle = v; g.fillRect(0, 0, cw, c.height); g.globalCompositeOperation = 'source-over'; }
+function popKarte(hWelt, cw, ch, zeichne, o){ o = o || {}; const T = POP.T, rand = o.rand !== undefined ? o.rand : Math.max(4, Math.min(cw, ch) / 45); let luft = o.luft || 0, seite = o.seite || 0, c = popLein(cw + 2 * seite, ch + luft), g = c.getContext('2d'); g.lineCap = g.lineJoin = 'round';
+  if(luft || seite) g.translate(seite, luft); zeichne(g, cw, ch);
+  if(luft || seite){ const alt = c; [luft, seite] = popLuft(c, luft, seite, Math.ceil(rand) + 2); c = popLein(cw + 2 * seite, ch + luft); g = c.getContext('2d'); g.drawImage(alt, (c.width - alt.width) / 2, c.height - alt.height); }
+  if(!o.flach){ g.globalCompositeOperation = 'source-atop'; const v = g.createLinearGradient(seite, 0, seite + cw, 0); v.addColorStop(0, 'rgba(255,255,255,.10)'); v.addColorStop(1, 'rgba(0,0,0,.10)'); g.fillStyle = v; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over'; }
   const tex = new T.CanvasTexture(popAusschneiden(c, rand)); tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
-  const wWelt = hWelt * cw / ch, hGeo = hWelt * c.height / ch, geo = new T.PlaneGeometry(wWelt, hGeo);
+  const wWelt = hWelt * cw / ch, hGeo = hWelt * c.height / ch, geo = new T.PlaneGeometry(wWelt * c.width / cw, hGeo);
   if(o.oben) geo.translate(0, -hWelt / 2, 0); else if(!o.liegend && !o.mitte) geo.translate(0, hGeo / 2, 0);
   const m = new T.Mesh(geo, new T.MeshStandardMaterial({ map: tex, alphaTest: .5, side: T.DoubleSide, roughness: .95 }));
   m.castShadow = !o.liegend && !o.ohneSchatten; m.receiveShadow = true; m.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: tex, alphaTest: .5 });
@@ -8040,7 +8042,7 @@ function popPerson(z, t, artName){ const T = POP.T, A = Object.assign({}, POP_AR
       else { /* Melone */ const mu = hf || '#2a2a30', hy = ky - k * .72; g.fillStyle = mu; g.beginPath(); g.arc(m, hy, k * .78, Math.PI, 0); g.closePath(); g.fill(); PM.el(g, m, hy, k * 1.2, k * .17, mu); PM.rr(g, m - k * .78, hy - k * .24, k * 1.56, k * .16, 4, '#5a5a66'); } }
     if(haltung === 'singen') [[1.55, -.5, 1], [2.05, .15, .8]].forEach(n => { const nx = m + k * n[0], ny = ky + k * n[1], r = k * .2 * n[2]; PM.el(g, nx, ny, r * 1.2, r * .9, '#2a3a8a', -.4); PM.li(g, [[nx + r * 1.05, ny - r * .2], [nx + r * 1.05, ny - k * .85 * n[2]], [nx + r * 1.8, ny - k * .65 * n[2]]], '#2a3a8a', 5); });
     if(haltung === 'frieren'){ PM.li(g, [[m - k * 1.6, ky - k * .2], [m - k * 1.35, ky + k * .05], [m - k * 1.6, ky + k * .3]], '#5aa8e0', 5); PM.li(g, [[m + k * 1.6, ky - k * .2], [m + k * 1.35, ky + k * .05], [m + k * 1.6, ky + k * .3]], '#5aa8e0', 5); }
-  }, { luft: 160 });
+  }, { luft: 160, seite: 120 });
   const g = new T.Group(); g.add(koerper); g.userData.h = hWelt; g.userData.b = koerper.userData.b; g.userData.koerper = koerper; g.userData.hKopf = koerper.userData.hoch; /* Höhe samt Dutt, Mütze, Hut: für die Sprechblase */
   /* Arme: eigene Karten, Drehpunkt an der Schulter */
   const armL = (hue - sch) * .92, aw = (winter ? .17 : .14) * sb + 8;
@@ -17119,10 +17121,11 @@ if(typeof C !== 'undefined' && C.stil === `popup`){ buehneSzene = popSzene; bueh
     PM.bo(q, cx, cy + .12 * k, .9 * k, 0, PI * 2, popDunkler(farbe, .15), k * .08);
     if(extraVorn) extraVorn(q, cx, cy, k); });
   const kulleraugen = (q, cx, cy, k) => [-1, 1].forEach(s => { PM.kr(q, cx + s * .4 * k, cy - 1.0 * k, .24 * k, '#ffffff'); PM.kr(q, cx + s * .4 * k, cy - .97 * k, .12 * k, '#2a1c14'); PM.kr(q, cx + s * .4 * k + .05 * k, cy - 1.02 * k, .04 * k, '#ffffff'); });
-  const krallen = (g, M, farbe) => { if(M.sitzt) return; const bb = M.sb * .3; [-1, 1].forEach(s => { const x = M.m + s * M.sb * .24; PM.el(g, x, M.fuss - 10, bb * .8, 13, farbe); for(let i = -1; i <= 1; i++) PM.kr(g, x + i * bb * .4, M.fuss - 4, 6, '#fbf6ee'); }); };
+  const krallen = (g, M, farbe) => { if(M.sitzt || ['rennen', 'laufen', 'weglaufen'].indexOf(M.t.haltung) >= 0) return; /* beim Rennen stehen die Füße woanders */ const bb = M.sb * .3; [-1, 1].forEach(s => { const x = M.m + s * M.sb * .24; PM.el(g, x, M.fuss - 10, bb * .8, 13, farbe); for(let i = -1; i <= 1; i++) PM.kr(g, x + i * bb * .4, M.fuss - 4, 6, '#fbf6ee'); }); };
   const schwanz = (g, M, farbe, zacken) => { const m = M.m, sb = M.sb, hue = M.hue, x0 = m + sb * .38, x1 = m + sb * .82, yb = M.sitzt ? M.fuss - 12 : hue + (M.fuss - hue) * .6;
     g.fillStyle = farbe; g.beginPath(); g.moveTo(x0, hue - 40); g.quadraticCurveTo(x1, hue, x1, yb); g.lineTo(x1 - 10, yb - 4); g.quadraticCurveTo(x1 - 40, hue + 20, x0 - 10, hue + 10); g.closePath(); g.fill();
-    if(zacken) for(let i = 0; i < 3; i++){ const y = hue + 10 + i * (yb - hue - 20) / 3; PM.po(g, [[x1 - 4, y], [x1 + 22, y + 12], [x1 - 2, y + 26]], zacken); } };
+    /* Zacken sitzen auf der Außenkante des Schwanzes: Punkt und Richtung auf derselben Kurve */
+    if(zacken) [.36, .6, .84].forEach(t => { const u = 1 - t, x = u * u * x0 + 2 * u * t * x1 + t * t * x1, y = u * u * (hue - 40) + 2 * u * t * hue + t * t * yb, dx = 2 * u * (x1 - x0), dy = 2 * u * 40 + 2 * t * (yb - hue), l = Math.hypot(dx, dy), a = dx / l, b = dy / l, n = 13; PM.po(g, [[x - a * n - b * 4, y - b * n + a * 4], [x + b * 26, y - a * 26], [x + a * n - b * 4, y + b * n + a * 4]], zacken); }); };
 
   popRolle('kind-marienkaefer', { von: 'maedchen', farbe: '#d8302a', hose: '#2a2a30', schuh: '#2a2a30', rock: false, keinWinter: true,
     hinten(g, M){ const m = M.m, sb = M.sb, sch = M.sch, hue = M.hue; [-1, 1].forEach(s => { PM.el(g, m + s * sb * .34, (sch + hue) / 2 + 10, sb * .44, (hue - sch) * .62, '#e8382a', s * .25);
