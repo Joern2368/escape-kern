@@ -8088,7 +8088,8 @@ function popPerson(z, t, artName){ const T = POP.T, A = Object.assign({}, POP_AR
       if(dh > max) d.scale.setScalar(max / dh); const hoehe = dh * d.scale.y;
       g.updateMatrixWorld(true);
       if(haltung === 'lesen' || haltung === 'tragen' || haltung === 'musizieren'){ const hand = new T.Vector3(0, -links.userData.lang, 0).applyMatrix4(links.matrix); d.position.set(0, hand.y - hoehe * .35, .1); g.add(d); }
-      else { const hand = new T.Vector3(0, -rechts.userData.lang, 0).applyMatrix4(rechts.matrix); d.position.set(hand.x, hand.y - hoehe * .3, .06); g.add(d); rechts.attach(d); }
+      else { const hand = new T.Vector3(0, -rechts.userData.lang, 0).applyMatrix4(rechts.matrix); d.position.set(hand.x, hand.y - hoehe * .3, .06); g.add(d);
+        if(rechts.scale.y === 1) rechts.attach(d); else { /* verkürzter, schräger Arm (essen, trinken, rufen, telefonieren): attach würde das Ding verzerren, darum die genaue Gegenrechnung als feste Matrix */ d.updateMatrix(); rechts.updateMatrix(); d.matrix.premultiply(new T.Matrix4().copy(rechts.matrix).invert()); d.matrixAutoUpdate = false; rechts.add(d); } }
       g.userData.ding = d; } }
   /* Angel in der rechten Hand */
   if(t.haelt === 'angel'){ const rute = new T.Group(), L = 1.9; rute.add(new T.Mesh(new T.CylinderGeometry(.012, .024, L, 6), new T.MeshStandardMaterial({ color: popFarbe('#6b4a2a'), roughness: .8 })));
@@ -8299,6 +8300,9 @@ const POP_MAUL = { hund: [.52, .53], welpe: [.45, .45], katze: [.33, .52], fuchs
 function popMaul(z, o, t){ const d = POP_TEILE[t.haelt]; if(!d || d.art === 'figur') return; const T = POP.T, k = d.bauen({ groesse: 1, farbe: popFarbName(t.haeltFarbe, POP_KLEID) }, z); if(!k) return; const u = o.userData, h = u.h || .5, m = POP_MAUL[t.teil] || [.4 * (u.b || h) / h, .55];
   o.updateMatrixWorld(true); const kiste = new T.Box3().setFromObject(k), g = kiste.getSize(new T.Vector3()), s = Math.max(.15, Math.min(.3, h * .36)) / Math.max(g.y, g.x * .62), mi = kiste.getCenter(new T.Vector3()); k.scale.multiplyScalar(s);
   k.position.set(m[0] * h - mi.x * s, m[1] * h - mi.y * s - g.y * s * .12, .045); o.add(k); u.ding = k; const el = m[2] ? (u.k || {})[m[2]] : u.kopf || (u.k || {}).kopf; if(el && el.isObject3D){ o.updateMatrixWorld(true); el.attach(k); } }
+/* hoch: nur wer fliegt, klettert oder schwebt, darf in die Luft; sonst schwebt z. B. eine Oma vor der Hauswand, weil sie auf einen Balkon soll, den die Bühne nicht hat */
+const POP_FLIEGER = ['fee', 'elfe', 'engel', 'zahnfee', 'hexe', 'gespenst', 'flaschengeist', 'vampir', 'kind-superheld', 'ausserirdischer', 'astronaut', 'astronautin', 'meerjungfrau', 'drache', 'sandmann', 'schneekoenigin', 'zauberer'];
+function popDarfHoch(t, cfg){ return POP_FLIEGER.indexOf(t.teil) >= 0 || ['fliegen', 'klettern', 'springen', 'huepfen', 'schwimmen', 'tauchen'].indexOf(t.haltung) >= 0 || ['weltraum', 'raumstation', 'meeresgrund', 'wolkenland'].indexOf(cfg.ort) >= 0; }
 function popSzene(sz, cfg){ return { cfg, bauen(){ const T = POP.T, B = POP_BUEHNEN[cfg.ort] || POP_BUEHNEN.see;
     const z = { name: sz, cfg, szene: new T.Scene(), kamera: new T.PerspectiveCamera(40, .75, .1, 200), plaetze: {}, teile: {}, aufsteller: [], anim: [], ziele: [], antippen: [] };
     B.bauen(z, cfg);
@@ -8321,7 +8325,7 @@ function popSzene(sz, cfg){ return { cfg, bauen(){ const T = POP.T, B = POP_BUEH
       if(d.art === 'tier' && t.haelt) popMaul(z, o, tt);
       o.position.set(p.x + ab, p.y + (o.userData.heben || 0), p.z + n * .05); o.rotation.y = Math.max(-.35, Math.min(.35, (t.drehen || 0) * .25));
       if(p.wasser && d.art !== 'figur') o.position.y = -.12;
-      if(t.hoch) o.position.y += Number(t.hoch) || 0; /* hoch: 1 hebt ein Teil 1 m über den Boden */
+      if(t.hoch && (d.art !== 'figur' || popDarfHoch(t, cfg))) o.position.y += Number(t.hoch) || 0; /* hoch: 1 hebt ein Teil 1 m über den Boden; Menschen bleiben unten */
       const id = 't' + i; o.userData.id = id; z.ziele.push(o); z.szene.add(o); z.aufsteller.push(o); z.teile[id] = { o, t: tt, d, id, sichtbar: !t.versteckt }; if(t.versteckt) o.visible = false;
       /* Angelschnur mit Schwimmer */
       if(o.userData.spitze){ const sw = new T.Group(); const rot = new T.Mesh(new T.SphereGeometry(.06, 16, 10, 0, Math.PI * 2, Math.PI * .5, Math.PI * .5), new T.MeshStandardMaterial({ color: popFarbe('#d7372b') })), ws = new T.Mesh(new T.SphereGeometry(.06, 16, 10, 0, Math.PI * 2, 0, Math.PI * .5), new T.MeshStandardMaterial({ color: 0xffffff })); sw.add(rot, ws);
