@@ -4,6 +4,8 @@
    selbst aus dem Text aus, nicht die KI. Kein Backslash, keine Zeilenkommentare. */
 (function(){
 'use strict';
+/* Die Datei, wie sie geöffnet wurde: Grundlage für „Mit Stimme speichern“ */
+const QUELLE = '<!doctype html>' + String.fromCharCode(10) + document.documentElement.outerHTML;
 const C = (typeof CONFIG !== 'undefined') ? CONFIG : {};
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).split('&').join('&amp;').split('<').join('&lt;').split('>').join('&gt;').split('"').join('&quot;');
@@ -141,7 +143,7 @@ const METHODE = {
   wuerfel: ['Würfellesen', 'Gruppen mit 3 oder 4 Kindern, jede Gruppe mit ihrer Stufe. Ein Würfel zeigt Ich, Du oder Wir. Ich: Ich lese den nächsten Absatz. Du: Ich bestimme, wer liest. Wir: Alle lesen gemeinsam. Dann würfelt das nächste Kind.'],
   theater: ['Vorlesetheater', 'Der Text ist auf Rollen verteilt. Die Gruppe übt ihre Rollen mehrmals laut, mit Betonung und passender Stimme, und trägt am Ende vor. Die Rollen sind verschieden lang: Auch wer noch langsam liest, bekommt eine Rolle, die er schaffen kann.'],
   echo: ['Echolesen', 'Die Lehrkraft liest ein kurzes Stück vor, bis zur nächsten Pause. Die Klasse oder Gruppe spricht es sofort nach, im selben Tempo und mit derselben Betonung. So geht es Satz für Satz durch den Text. Beim nächsten Durchgang werden die Stücke länger, danach folgt Chorlesen. Gut als Einstieg und für Kinder, die gerade Deutsch lernen: Sie hören jedes Wort richtig, bevor sie es selbst sprechen.' + (C.betonung ? ' Die Striche auf dem Blatt Chorlesen zeigen, wo ein Stück endet.' : '')],
-  hoerbuch: ['Lesen mit Hörbuch', 'Die Kinder hören den Text und lesen still mit, das gesprochene Wort ist farbig markiert. Danach lesen sie denselben Absatz halblaut nach. Am iPad: das Blatt der eigenen Stufe öffnen, Kopfhörer aufsetzen, auf Vorlesen tippen. Das Tempo lässt sich einstellen (langsam, mittel, normal); mit langsam beginnen. Tippt man auf ein Wort, beginnt das Vorlesen bei diesem Satz. Ohne Geräte für alle geht es auch über Tafel oder Lautsprecher mit der ganzen Klasse. Die Stimme ist die Computerstimme des Geräts, kein gesprochenes Hörbuch: Aussprache und Betonung sind nicht immer perfekt. Dafür hat jede Stufe ihr eigenes Hörbuch.'],
+  hoerbuch: ['Lesen mit Hörbuch', 'Die Kinder hören den Text und lesen still mit, das gesprochene Wort ist farbig markiert. Danach lesen sie denselben Absatz halblaut nach. Am iPad: das Blatt der eigenen Stufe öffnen, Kopfhörer aufsetzen, auf Vorlesen tippen. Das Tempo lässt sich einstellen (langsam, mittel, normal); mit langsam beginnen. Tippt man auf ein Wort, beginnt das Vorlesen bei diesem Satz. Ohne Geräte für alle geht es auch über Tafel oder Lautsprecher mit der ganzen Klasse. Die Stimme ist die Computerstimme des Geräts, kein gesprochenes Hörbuch: Aussprache und Betonung sind nicht immer perfekt. Dafür hat jede Stufe ihr eigenes Hörbuch. Natürlicher klingt die eigene Stimme: Auf einem Textblatt auf Einsprechen tippen, den markierten Satz vorlesen und auf Weiter tippen (am Mac auch mit der Leertaste), bis der Text fertig ist. Danach mit Mit Stimme speichern eine neue Datei sichern und an die Kinder-iPads geben (zum Beispiel per AirDrop). Jede Stufe wird für sich eingesprochen; Chorlesen nutzt die Aufnahme von ●●.'],
   minute: ['Ein-Minuten-Lesen', 'Ein Kind liest eine Minute lang halblaut vor, das Partnerkind schaut auf die Uhr. An der Zahl am rechten Rand sieht man, wie viele Wörter es geschafft hat. Das Kind trägt die Zahl unten auf seinem Blatt ein: am Montag nach dem ersten Üben, am Freitag noch einmal. So sieht es selbst, wie viel flüssiger es geworden ist, und vergleicht nur mit sich selbst. Das ist kein Test und ersetzt nicht die Lesediagnose der Schule.'] };
 function plan(){
   const ueben = ['tandem', 'wuerfel', 'hoerbuch', 'echo', 'chor'].filter(hat);
@@ -310,8 +312,12 @@ function blattHtml(b){
 }
 
 /* ---------- Lesen mit Hörbuch: Gerätestimme liest Satz für Satz, das Wort wird markiert ---------- */
-const HOER = { geht: hat('hoerbuch') && ('speechSynthesis' in window), an: false, tempo: 0, satz: [], si: 0, uhr: 0, grenzen: false, lauf: 0 };
+const HOER = { geht: false, audio: null, an: false, tempo: 0, satz: [], si: 0, uhr: 0, grenzen: false, lauf: 0 };
 const TEMPI = [['langsam', .7], ['mittel', .85], ['normal', 1]];
+/* eigene Aufnahmen nur leicht verlangsamen, sonst klingt die Stimme gezogen */
+const TON_TEMPO = [.8, .9, 1];
+/* In der App html-klick liest die App selbst vor; nur so gibt es dort Premium-Stimmen wie Petra */
+function bruecke(){ const b = window.htmlKlickSprache; return (b && b.version >= 1 && typeof b.sprechen === 'function') ? b : null; }
 function besteStimme(){ const SPASS = ['eddy', 'flo', 'grandma', 'grandpa', 'oma', 'opa', 'reed', 'rocko', 'sandy', 'shelley', 'albert', 'bad news', 'bahh', 'bells', 'boing', 'bubbles', 'cellos', 'good news', 'jester', 'organ', 'superstar', 'trinoids', 'whisper', 'wobble', 'zarvox', 'junior', 'ralph', 'kathy', 'fred'];
   const GUT = ['petra', 'anna', 'helena', 'marlene', 'vicki', 'markus', 'yannick', 'viktor', 'martin']; let beste = null, bp = -1;
   speechSynthesis.getVoices().forEach(v => { const l = (v.lang || '').toLowerCase().split('_').join('-'); if(l.indexOf('de') !== 0) return;
@@ -327,9 +333,10 @@ function hoerMarke(gi, satz){ const f = hoerFeld(); if(!f) return;
 function hoerSaetze(woerter){ const out = []; let s = [];
   woerter.forEach((w, i) => { s.push(w); const n = woerter[i + 1]; if(satzEnde(w) || !n || n.abs !== w.abs){ out.push(s); s = []; } });
   return out; }
-function hoerStopp(){ HOER.an = false; HOER.lauf++; clearTimeout(HOER.uhr); if('speechSynthesis' in window) speechSynthesis.cancel(); hoerMarke(null, null); const k = document.getElementById('lb-hoer'); if(k){ k.textContent = 'Vorlesen'; k.classList.remove('an'); } }
+function hoerStopp(){ HOER.an = false; HOER.lauf++; clearTimeout(HOER.uhr); if('speechSynthesis' in window) speechSynthesis.cancel();
+  if(HOER.audio){ try{ HOER.audio.pause(); }catch(e){} HOER.audio = null; } const b = bruecke(); if(b){ try{ b.stopp(); }catch(e){} } hoerMarke(null, null); const k = document.getElementById('lb-hoer'); if(k){ k.textContent = 'Vorlesen'; k.classList.remove('an'); } }
 function hoerStart(abWort){ const f = hoerFeld(); if(!f || !f._woerter) return;
-  HOER.lauf++; speechSynthesis.cancel(); clearTimeout(HOER.uhr);
+  hoerStopp();
   HOER.satz = hoerSaetze(f._woerter); HOER.si = 0;
   if(abWort !== undefined){ const k = HOER.satz.findIndex(s => s.some(w => w.gi === abWort)); if(k >= 0) HOER.si = k; }
   HOER.an = true; const kn = $('#lb-hoer'); kn.textContent = 'Stopp'; kn.classList.add('an');
@@ -339,12 +346,21 @@ function hoerSatz(lauf){ if(!HOER.an || lauf !== HOER.lauf) return;
   const satz = HOER.satz[HOER.si]; if(!satz){ hoerStopp(); return; }
   let text = '', ab = [];
   satz.forEach(w => { ab.push(text.length); text += w.t + ' '; });
+  const alt = () => lauf !== HOER.lauf;
+  /* 1. eigene Aufnahme, 2. Vorlesen der App html-klick, 3. Stimme des Browsers */
+  const tk = tonKey(ST.blatt), ton = tk && TON[tk] && TON[tk].length === HOER.satz.length ? TON[tk][HOER.si] : null;
+  if(ton){ hoerTon(ton, satz, lauf); return; }
+  const br = bruecke();
+  if(br){ hoerMarke(satz[0].gi, satz);
+    try{ br.sprechen(text.trim(), { sprache: 'de-DE', tempo: TEMPI[HOER.tempo][1],
+      beiWort: start => { if(alt() || !HOER.an) return; let k = 0; ab.forEach((a, i) => { if(a <= start) k = i; }); hoerMarke(satz[k].gi, satz); },
+      ende: grund => { if(alt() || !HOER.an) return; if(grund === 'fertig') hoerWeiter(lauf, satz, false); else if(grund === 'fehler') hoerStopp(); } }); return; }catch(e){} }
+  if(!('speechSynthesis' in window)){ hoerStopp(); return; }
   const u = new SpeechSynthesisUtterance(text.trim()), st = besteStimme();
   if(st){ u.voice = st; u.lang = st.lang; } else u.lang = 'de-DE';
   u.rate = TEMPI[HOER.tempo][1];
   hoerMarke(satz[0].gi, satz);
   let gesehen = false, gestartet = false;
-  const alt = () => lauf !== HOER.lauf;
   u.onboundary = e => { if(alt()) return; if(e.name && e.name !== 'word') return; gesehen = true; HOER.grenzen = true; clearTimeout(HOER.uhr);
     let k = 0; ab.forEach((a, i) => { if(a <= e.charIndex) k = i; }); hoerMarke(satz[k].gi, satz); };
   u.onstart = () => { if(alt()) return; gestartet = true; if(HOER.grenzen) return;
@@ -353,17 +369,90 @@ function hoerSatz(lauf){ if(!HOER.an || lauf !== HOER.lauf) return;
       const ms = (satz[i].t.length * 62 + 120) / TEMPI[HOER.tempo][1]; i++; HOER.uhr = setTimeout(schritt, ms); }; schritt(); };
   u.onend = () => { if(!HOER.an || alt()) return; clearTimeout(HOER.uhr);
     /* Gerät spricht nicht (keine Stimme, Ton gesperrt): anhalten statt durch den Text zu springen */
-    if(!gestartet){ hoerStopp(); $('#lb-hoer').textContent = 'Vorlesen geht hier nicht'; return; } const neu = HOER.satz[HOER.si + 1], abs = neu && neu[0].abs !== satz[0].abs;
-    HOER.si++; HOER.uhr = setTimeout(() => hoerSatz(lauf), abs ? 700 : 250); };
+    if(!gestartet){ hoerStopp(); $('#lb-hoer').textContent = 'Vorlesen geht hier nicht'; return; } hoerWeiter(lauf, satz, false); };
   u.onerror = e => { if(!alt() && HOER.an && e.error !== 'interrupted' && e.error !== 'canceled') hoerStopp(); };
   speechSynthesis.speak(u); }
+function hoerWeiter(lauf, satz, eigen){ const neu = HOER.satz[HOER.si + 1], abs = neu && neu[0].abs !== satz[0].abs;
+  HOER.si++; HOER.uhr = setTimeout(() => hoerSatz(lauf), eigen ? (abs ? 450 : 120) : (abs ? 700 : 250)); }
+/* Aufnahme abspielen; das Wort wird nach Anteil der Buchstaben an der Sprechdauer weitergeschaltet */
+function hoerTon(url, satz, lauf){
+  const a = HOER.audio = new Audio(url); a.playbackRate = TON_TEMPO[HOER.tempo];
+  try{ a.preservesPitch = true; a.webkitPreservesPitch = true; }catch(e){}
+  hoerMarke(satz[0].gi, satz);
+  const anteil = []; let summe = 0; satz.forEach(w => { anteil.push(summe); summe += w.t.length + 2; });
+  const takt = setInterval(() => { if(lauf !== HOER.lauf){ clearInterval(takt); return; }
+    const d = isFinite(a.duration) && a.duration > 0 ? a.duration : summe * .065;
+    const p = Math.max(0, (a.currentTime - .2) / Math.max(.3, d - .5)) * summe; let k = 0; anteil.forEach((x, i) => { if(x <= p) k = i; }); hoerMarke(satz[k].gi, satz); }, 90);
+  a.onended = () => { clearInterval(takt); if(!HOER.an || lauf !== HOER.lauf) return; hoerWeiter(lauf, satz, true); };
+  a.onerror = () => { clearInterval(takt); if(lauf === HOER.lauf) hoerStopp(); };
+  const z = a.play(); if(z && z.catch) z.catch(() => { clearInterval(takt); if(lauf === HOER.lauf) hoerStopp(); }); }
+
+/* ---------- Selbst einsprechen: eigene Stimme Satz für Satz, wird in einer neuen Datei mitgespeichert ---------- */
+const TON = {};
+try{ const t = window.LB_TON; if(t && typeof t === 'object') Object.keys(t).forEach(k => { if(t[k] && Array.isArray(t[k].s)) TON[k] = t[k].s.slice(); }); }catch(e){}
+const AUF = { an: false, laeuft: false, key: '', satz: [], si: 0, strom: null, rec: null, neu: false, text: '' };
+const kannAufnehmen = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+function tonKey(id){ const b = BLAETTER.find(x => x.id === id); return !b ? '' : b.stufe ? b.stufe.key : id === 'chor' ? mitte.key : ''; }
+const tonDa = () => Object.keys(TON).some(k => TON[k] && TON[k].some(Boolean));
+/* Zwischenspeicher im Gerät, damit Aufnahmen bis zum Speichern nicht verloren gehen */
+function satzZahl(key){ const alle = []; (C[key] || []).forEach((a, ai) => zerlegen(a).forEach(x => { x.abs = ai; alle.push(x); })); return hoerSaetze(alle).length; }
+const idbName = key => (C.titel || 'Lesetext') + '|' + key + '|' + satzZahl(key) + '|' + String((C[key] || [''])[0]).slice(0, 60);
+function idb(){ return new Promise((ok, nein) => { try{ const q = indexedDB.open('leseband-ton', 1); q.onupgradeneeded = () => q.result.createObjectStore('ton'); q.onsuccess = () => ok(q.result); q.onerror = () => nein(q.error); }catch(e){ nein(e); } }); }
+function idbSchreiben(key){ idb().then(db => { const tx = db.transaction('ton', 'readwrite'); tx.objectStore('ton').put({ s: TON[key], neu: true }, idbName(key)); }).catch(() => {}); }
+function idbLesen(){ return idb().then(db => Promise.all(da.map(st => new Promise(ok => { const q = db.transaction('ton').objectStore('ton').get(idbName(st.key));
+  q.onsuccess = () => { const v = q.result; if(v && Array.isArray(v.s) && v.s.length === satzZahl(st.key) && JSON.stringify(v.s) !== JSON.stringify(TON[st.key] || null)){ TON[st.key] = v.s; AUF.neu = true; } ok(); }; q.onerror = () => ok(); })))).catch(() => {}); }
+function aufLeiste(){ let el = $('#lb-auf'); document.body.classList.toggle('aufnahme', AUF.an); if(!AUF.an){ if(el) el.remove(); return; }
+  if(!el){ el = document.createElement('div'); el.id = 'lb-auf'; el.className = 'aufleiste'; document.body.appendChild(el); }
+  const n = AUF.satz.length, fertig = (TON[AUF.key] || []).filter(Boolean).length, ende = AUF.si >= n;
+  el.innerHTML = '<span class="stand">' + (AUF.laeuft ? '<span class="rot"></span>' : '') + (ende ? 'Alle Sätze sind dran gewesen' : 'Satz ' + (AUF.si + 1) + ' von ' + n) + ' · ' + fertig + ' aufgenommen</span>'
+    + (ende ? '' : AUF.laeuft ? '<button data-a="weiter" class="gross">Weiter</button><button data-a="neu">Satz neu</button><button data-a="pause">Pause</button>' : '<button data-a="start" class="gross">Aufnehmen</button>')
+    + (!AUF.laeuft && !ende && TON[AUF.key] && TON[AUF.key][AUF.si] ? '<button data-a="hoeren">Anhören</button>' : '')
+    + (tonDa() && !AUF.laeuft ? '<button data-a="sichern">Mit Stimme speichern</button>' : '') + '<button data-a="fertig">Fertig</button>'
+    + '<div class="info">' + esc(AUF.text || (AUF.laeuft ? 'Lies den gelben Satz vor, dann tippe auf Weiter (am Mac auch Leertaste). Verlesen? Satz neu.' : 'Tippe auf ein Wort, um einen Satz neu aufzunehmen.')) + '</div>';
+  el.querySelectorAll('button').forEach(k => k.onclick = () => ({ start: aufSatzStart, weiter: aufWeiter, neu: aufSatzNeu, pause: aufPause, hoeren: aufHoeren, sichern: tonSichern, fertig: () => { aufAus(); zeigen(ST.blatt); } })[k.dataset.a]()); }
+function aufMarke(){ const s = AUF.satz[AUF.si]; hoerMarke(null, s || null); if(s){ const e = document.querySelector('#b-' + ST.blatt + ' [data-w="' + s[0].gi + '"]'); if(e && e.scrollIntoViewIfNeeded) e.scrollIntoViewIfNeeded(); } }
+function recNeu(){ const typ = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+  const r = new MediaRecorder(AUF.strom, typ ? { mimeType: typ, audioBitsPerSecond: 48000 } : undefined); r._teile = [];
+  r.ondataavailable = e => { if(e.data && e.data.size) r._teile.push(e.data); }; r.start(); return r; }
+function recWeg(r){ if(!r) return; r.onstop = null; try{ r.stop(); }catch(e){} }
+function recFertig(r, si, key){ r.onstop = () => { if(!r._teile.some(b => b.size > 200)){ AUF.text = 'Die Aufnahme von Satz ' + (si + 1) + ' ist leer. Bitte das Mikrofon prüfen und den Satz neu aufnehmen.'; if(AUF.an) aufLeiste(); return; } const fr = new FileReader();
+    fr.onload = () => { if(!TON[key]) return; TON[key][si] = fr.result; AUF.neu = true; idbSchreiben(key); if(AUF.an) aufLeiste(); knoepfe(); }; fr.readAsDataURL(new Blob(r._teile, { type: r.mimeType || 'audio/mp4' })); };
+  try{ r.stop(); }catch(e){} }
+async function aufAn(){ hoerStopp(); const key = tonKey(ST.blatt), f = hoerFeld(); if(!key || !f || !f._woerter) return;
+  try{ if(!AUF.strom || !AUF.strom.active) AUF.strom = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch(e){ alert('Das Mikrofon ist nicht freigegeben. Bitte in den Einstellungen des Geräts erlauben, dass diese App oder dieser Browser das Mikrofon benutzt.'); return; }
+  AUF.an = true; AUF.laeuft = false; AUF.key = key; AUF.text = ''; AUF.satz = hoerSaetze(f._woerter);
+  if(!TON[key] || TON[key].length !== AUF.satz.length) TON[key] = AUF.satz.map(() => null);
+  AUF.si = Math.max(0, TON[key].findIndex(x => !x)); if(TON[key].every(Boolean)) AUF.si = 0;
+  $('#lb-einspr').classList.add('an'); aufMarke(); aufLeiste(); }
+function aufAus(){ recWeg(AUF.laeuft ? AUF.rec : null); AUF.rec = null; AUF.laeuft = false; AUF.an = false;
+  if(AUF.strom){ AUF.strom.getTracks().forEach(t => t.stop()); AUF.strom = null; } hoerMarke(null, null); aufLeiste(); }
+function aufSatzStart(){ if(AUF.si >= AUF.satz.length) AUF.si = 0; AUF.rec = recNeu(); AUF.laeuft = true; AUF.text = ''; aufMarke(); aufLeiste(); }
+/* Weiter: der nächste Satz wird sofort aufgenommen, der alte erst nach einem kurzen Nachlauf beendet, damit das letzte Wort nicht abgeschnitten wird */
+function aufWeiter(){ if(!AUF.laeuft){ aufSatzStart(); return; } const r = AUF.rec, si = AUF.si, key = AUF.key;
+  AUF.si++; if(AUF.si < AUF.satz.length){ AUF.rec = recNeu(); aufMarke(); } else { AUF.rec = null; AUF.laeuft = false; hoerMarke(null, null); AUF.text = 'Fertig! Hör dir den Text mit Vorlesen an und speichere ihn dann mit Mit Stimme speichern.'; }
+  setTimeout(() => recFertig(r, si, key), 300); aufLeiste(); }
+function aufSatzNeu(){ recWeg(AUF.rec); AUF.rec = recNeu(); AUF.laeuft = true; aufLeiste(); }
+function aufPause(){ recWeg(AUF.rec); AUF.rec = null; AUF.laeuft = false; aufLeiste(); }
+function aufWaehle(gi){ const k = AUF.satz.findIndex(s => s.some(w => w.gi === gi)); if(k < 0) return; if(AUF.laeuft){ recWeg(AUF.rec); AUF.rec = null; AUF.laeuft = false; } AUF.si = k; AUF.text = ''; aufMarke(); aufLeiste(); }
+function aufHoeren(){ const t = TON[AUF.key] && TON[AUF.key][AUF.si]; if(!t) return; const a = new Audio(t); a.play().catch(() => {}); }
+function tonSichern(){ if(AUF.laeuft) aufPause();
+  const daten = {}; Object.keys(TON).forEach(k => { if(TON[k] && TON[k].some(Boolean)) daten[k] = { s: TON[k] }; });
+  let q = QUELLE; const A = '<!--LB-TON-->', E = '<!--/LB-TON-->', a = q.indexOf(A), e = q.indexOf(E);
+  if(a >= 0 && e > a) q = q.slice(0, a) + q.slice(e + E.length);
+  const block = A + '<script>window.LB_TON=' + JSON.stringify(daten) + ';</' + 'script>' + E, i = q.indexOf('<body>');
+  q = i >= 0 ? q.slice(0, i + 6) + block + q.slice(i + 6) : q.split('</head>').join(block + '</head>');
+  const name = String(C.titel || 'Leseband').split('/').join(' ').split(':').join(' ').trim() + ' mit Stimme.html';
+  const url = URL.createObjectURL(new Blob([q], { type: 'text/html' })), l = document.createElement('a');
+  l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 120000);
+  AUF.neu = false; AUF.text = 'Gespeichert als „' + name + '“. Diese Datei an die Kinder geben.'; if(AUF.an) aufLeiste(); knoepfe(); }
 
 /* ---------- Aufbau ---------- */
 document.title = C.titel ? C.titel + ' · Leseband' : 'Leseband';
 const wurzel = document.createElement('div');
 wurzel.id = 'leseband';
 wurzel.innerHTML = '<nav class="leiste"><div class="reiter">' + BLAETTER.map(b => '<button data-blatt="' + b.id + '">' + b.knopf + '</button>').join('') + '</div>'
-  + '<div class="werkzeug"><button id="lb-hoer" title="Text vorlesen">Vorlesen</button><button id="lb-tempo" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-silben" title="Silbenschrift">Silben</button><button id="lb-klein" title="Schrift kleiner">A−</button><button id="lb-gross" title="Schrift größer">A+</button><button id="lb-druck">Drucken</button><button id="lb-alles">Alles drucken</button></div></nav>'
+  + '<div class="werkzeug"><button id="lb-hoer" title="Text vorlesen">Vorlesen</button><button id="lb-tempo" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-einspr" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button><button id="lb-silben" title="Silbenschrift">Silben</button><button id="lb-klein" title="Schrift kleiner">A−</button><button id="lb-gross" title="Schrift größer">A+</button><button id="lb-druck">Drucken</button><button id="lb-alles">Alles drucken</button></div></nav>'
   + '<main class="blaetter">' + BLAETTER.map(b => '<section class="blatt" id="b-' + b.id + '"></section>').join('') + '</main>';
 document.body.appendChild(wurzel);
 
@@ -380,7 +469,7 @@ function zeichnen(id){
   el.querySelectorAll('.rolle').forEach(k => k.onclick = () => { ST.rolle = ST.rolle === k.dataset.rolle ? '' : k.dataset.rolle; zeichnen('theater'); });
 }
 function zeigen(id){
-  hoerStopp();
+  hoerStopp(); if(AUF.an) aufAus();
   ST.blatt = id;
   document.querySelectorAll('.blatt').forEach(e => e.classList.toggle('sichtbar', e.id === 'b-' + id));
   document.querySelectorAll('.reiter button').forEach(k => k.classList.toggle('an', k.dataset.blatt === id));
@@ -388,11 +477,16 @@ function zeigen(id){
   sk.style.visibility = silbenGeht ? 'visible' : 'hidden';
   sk.classList.toggle('an', silbenGeht && !!ST.silben[b.stufe ? b.stufe.key : id]);
   zeichnen(id);
-  const hoerGeht = HOER.geht && !!(b.stufe || id === 'chor');
-  $('#lb-hoer').style.display = $('#lb-tempo').style.display = hoerGeht ? '' : 'none';
-  if(hoerGeht) $('#b-' + id).querySelectorAll('.w').forEach(sp => sp.onclick = () => hoerStart(+sp.dataset.w));
+  knoepfe();
+  if(HOER.geht && (b.stufe || id === 'chor')) $('#b-' + id).querySelectorAll('.w').forEach(sp => sp.onclick = () => AUF.an ? aufWaehle(+sp.dataset.w) : hoerStart(+sp.dataset.w));
   massstab();
 }
+function knoepfe(){ const b = BLAETTER.find(x => x.id === ST.blatt), text = !!(b && (b.stufe || b.id === 'chor'));
+  HOER.geht = hat('hoerbuch') && (('speechSynthesis' in window) || !!bruecke() || tonDa());
+  $('#lb-hoer').style.display = $('#lb-tempo').style.display = HOER.geht && text ? '' : 'none';
+  $('#lb-einspr').style.display = hat('hoerbuch') && kannAufnehmen && text ? '' : 'none';
+  $('#lb-einspr').classList.toggle('an', AUF.an);
+  const s = $('#lb-sichern'); s.style.display = hat('hoerbuch') && tonDa() && (AUF.neu || AUF.an) ? '' : 'none'; s.classList.toggle('an', AUF.neu); }
 function alleZeichnen(){ BLAETTER.forEach(b => zeichnen(b.id)); }
 /* Das Blatt ist so breit wie A4. Auf schmalen Bildschirmen wird es verkleinert, die Zeilen bleiben gleich. */
 function massstab(){
@@ -400,13 +494,17 @@ function massstab(){
   el.style.zoom = w < voll ? String(Math.max(.4, w / voll)) : '1';
 }
 document.querySelectorAll('.reiter button').forEach(k => k.onclick = () => zeigen(k.dataset.blatt));
-$('#lb-hoer').onclick = () => { if(HOER.an) hoerStopp(); else hoerStart(); };
+$('#lb-hoer').onclick = () => { if(AUF.an) aufAus(); if(HOER.an) hoerStopp(); else hoerStart(); knoepfe(); };
+$('#lb-einspr').onclick = () => { if(AUF.an){ aufAus(); knoepfe(); } else aufAn(); };
+$('#lb-sichern').onclick = tonSichern;
+document.addEventListener('keydown', e => { if(!AUF.an || e.target.closest('input,textarea')) return; if(e.key === ' ' || e.key === 'ArrowRight'){ e.preventDefault(); aufWeiter(); } });
+idbLesen().then(() => { knoepfe(); });
 $('#lb-tempo').onclick = () => { HOER.tempo = (HOER.tempo + 1) % TEMPI.length; $('#lb-tempo').textContent = 'Tempo: ' + TEMPI[HOER.tempo][0]; if(HOER.an){ const f = HOER.satz[HOER.si]; hoerStart(f ? f[0].gi : undefined); } };
 if('speechSynthesis' in window && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => {});
 $('#lb-silben').onclick = () => { const b = BLAETTER.find(x => x.id === ST.blatt), k = b.stufe ? b.stufe.key : b.id; ST.silben[k] = !ST.silben[k]; zeigen(ST.blatt); };
 $('#lb-klein').onclick = () => { ST.groesse = Math.max(.7, Math.round((ST.groesse - .1) * 10) / 10); zeigen(ST.blatt); };
 $('#lb-gross').onclick = () => { ST.groesse = Math.min(1.8, Math.round((ST.groesse + .1) * 10) / 10); zeigen(ST.blatt); };
-$('#lb-druck').onclick = () => { hoerStopp(); document.body.classList.remove('alles'); window.print(); };
+$('#lb-druck').onclick = () => { hoerStopp(); if(AUF.an){ aufAus(); knoepfe(); } document.body.classList.remove('alles'); window.print(); };
 $('#lb-alles').onclick = () => { alleZeichnen(); document.body.classList.add('alles'); window.print(); setTimeout(() => document.body.classList.remove('alles'), 1000); };
 window.addEventListener('resize', massstab);
 window.addEventListener('afterprint', () => document.body.classList.remove('alles'));
