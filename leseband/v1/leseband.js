@@ -140,16 +140,17 @@ const METHODE = {
   tandem: ['Lautlese-Tandem', 'Ein Kind, das sicherer liest (Trainerin oder Trainer), und ein Kind, das noch übt (Sportlerin oder Sportler), lesen denselben Text gleichzeitig halblaut. Verliest sich das übende Kind, zeigt das andere auf das Wort, und beide lesen den Satz noch einmal. Gibt das übende Kind ein Zeichen (Tippen auf den Tisch), liest es allein weiter. Der Text wird mehrmals gelesen.'],
   wuerfel: ['Würfellesen', 'Gruppen mit 3 oder 4 Kindern, jede Gruppe mit ihrer Stufe. Ein Würfel zeigt Ich, Du oder Wir. Ich: Ich lese den nächsten Absatz. Du: Ich bestimme, wer liest. Wir: Alle lesen gemeinsam. Dann würfelt das nächste Kind.'],
   theater: ['Vorlesetheater', 'Der Text ist auf Rollen verteilt. Die Gruppe übt ihre Rollen mehrmals laut, mit Betonung und passender Stimme, und trägt am Ende vor. Die Rollen sind verschieden lang: Auch wer noch langsam liest, bekommt eine Rolle, die er schaffen kann.'],
-  minute: ['Ein-Minuten-Lesen', 'Ein Kind liest eine Minute lang halblaut vor, das Partnerkind schaut auf die Uhr. An der Zahl am rechten Rand sieht man, wie viele Wörter es geschafft hat. Das Kind trägt die Zahl unten auf seinem Blatt ein und vergleicht nur mit sich selbst. Das ist kein Test und ersetzt nicht die Lesediagnose der Schule.'] };
+  minute: ['Ein-Minuten-Lesen', 'Ein Kind liest eine Minute lang halblaut vor, das Partnerkind schaut auf die Uhr. An der Zahl am rechten Rand sieht man, wie viele Wörter es geschafft hat. Das Kind trägt die Zahl unten auf seinem Blatt ein: am Montag nach dem ersten Üben, am Freitag noch einmal. So sieht es selbst, wie viel flüssiger es geworden ist, und vergleicht nur mit sich selbst. Das ist kein Test und ersetzt nicht die Lesediagnose der Schule.'] };
 function plan(){
   const ueben = ['tandem', 'wuerfel', 'chor'].filter(hat);
   if(!ueben.length) ueben.push('chor');
   const tage = [];
   const t1 = [['Aufwärmwörter im Chor lesen', 3], ['Die Lehrkraft liest den Text vor', 3]];
-  if(hat('chor')) t1.push(['Chorlesen, zweimal', 8]);
-  t1.push(['Schwierige Wörter und Inhalt besprechen', 5]);
+  if(hat('chor')) t1.push(['Chorlesen, zweimal', 7]);
+  t1.push(['Schwierige Wörter und Inhalt besprechen', 4]);
   const erstes = ueben.find(v => v !== 'chor');
-  t1.push([erstes ? METHODE[erstes][0] + ': Gruppen oder Paare finden, erster Durchgang' : 'Chorlesen, dritter Durchgang', 6]);
+  t1.push([erstes ? METHODE[erstes][0] + ': Gruppen oder Paare finden, erster Durchgang' : 'Chorlesen, dritter Durchgang', 4]);
+  t1.push(['Ein-Minuten-Lesen: Wie viele Wörter schaffe ich am Anfang?', 4]);
   tage.push(t1);
   const mitte3 = [];
   for(let d = 0; d < 3; d++){ const v = ueben[d % ueben.length]; mitte3.push(v); }
@@ -165,7 +166,7 @@ function plan(){
   const t5 = [];
   if(hat('theater')) t5.push(['Vorlesetheater: noch einmal üben und vortragen', 13]);
   else t5.push(['Lieblingsabsatz vortragen (freiwillig, nach dem Üben)', 13]);
-  t5.push(['Ein-Minuten-Lesen: Wie viele Wörter schaffe ich jetzt?', 5]);
+  t5.push(['Ein-Minuten-Lesen: Wie viele Wörter schaffe ich jetzt? Mit Montag vergleichen', 5]);
   t5.push([fragen.length ? 'Fragen zum Text beantworten' : 'Gespräch über den Text', 7]);
   tage.push(t5);
   /* auf die Minuten des Lesebands umrechnen */
