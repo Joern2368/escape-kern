@@ -1,0 +1,93 @@
+@font-face{font-family:'Andika';font-weight:400;font-display:swap;src:url('../../fonts/Andika-Regular.ttf') format('truetype')}@font-face{font-family:'Andika';font-weight:700;font-display:swap;src:url('../../fonts/Andika-Bold.ttf') format('truetype')}
+:root{--schrift:'Grundschrift','Andika','Trebuchet MS',Arial,sans-serif;--tinte:#2e2118;--papier:#fffdf6;--gruen:#2f6b3a;--blau:#1f5fbf;--rot:#c0392b;--grau:#8a8073}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#e9e4da;color:var(--tinte);font-family:var(--schrift);-webkit-text-size-adjust:100%}
+button{font-family:var(--schrift);cursor:pointer}
+
+/* Leiste */
+.leiste{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--gruen);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.leiste .reiter,.leiste .werkzeug{display:flex;flex-wrap:wrap;gap:6px}
+.leiste button{border:0;border-radius:10px;padding:10px 14px;font-size:17px;background:rgba(255,255,255,.16);color:#fff;min-height:44px}
+.leiste button.an{background:#ffe9a8;color:var(--tinte);font-weight:700}
+.leiste .werkzeug button{background:rgba(0,0,0,.18)}
+.leiste .werkzeug button.an{background:#ffe9a8;color:var(--tinte)}
+
+/* Blätter: A4-breit, auf dem Bildschirm wie Papier */
+.blaetter{padding:20px 0 60px}
+.blatt{display:none;width:210mm;min-height:200mm;margin:0 auto 24px;padding:15mm;background:var(--papier);box-shadow:0 3px 14px rgba(0,0,0,.18);border-radius:4px}
+.blatt.sichtbar{display:block}
+.kopf{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid var(--gruen);padding-bottom:3mm;margin-bottom:6mm}
+.kopf .titel{font-size:20pt;font-weight:700;line-height:1.2}
+.kopf .unter{font-size:11pt;color:#5a4a3a;margin-top:1mm}
+.kopf .symbol{font-size:18pt;color:var(--gruen);letter-spacing:2px;white-space:nowrap}
+h2{font-size:14pt;color:var(--gruen);margin:7mm 0 2mm}
+p,li{font-size:11pt;line-height:1.5}
+.klein{font-size:9.5pt;color:#5a4a3a}
+
+/* Wochenplan und Zahlen */
+table{border-collapse:collapse;width:100%;font-size:10.5pt}
+.plan th{width:26mm;text-align:left;vertical-align:top;padding:2mm;border-bottom:1px solid #ddd3c2}
+.plan td{padding:2mm;border-bottom:1px solid #ddd3c2;line-height:1.45}
+.plan .min{display:inline-block;min-width:15mm;color:var(--gruen);font-weight:700}
+.zahlen th,.zahlen td{padding:1.5mm 2mm;border-bottom:1px solid #ddd3c2;text-align:right}
+.zahlen th:first-child{text-align:left;font-weight:400}
+.zahlen thead th{color:var(--gruen);font-size:12pt}
+.pruef{padding-left:0;list-style:none}
+.pruef li{padding-left:7mm;position:relative;margin:1mm 0}
+.pruef li::before{position:absolute;left:0;font-weight:700}
+.pruef li.ok::before{content:'✓';color:var(--gruen)}
+.pruef li.nein::before{content:'!';color:var(--rot)}
+.aufw-liste{font-size:13pt;line-height:1.8}
+.grundlage{margin-top:7mm;padding:3mm 5mm;border:2px solid var(--gruen);border-radius:6px;background:#f3f8f1}
+.grundlage h2{margin-top:2mm}
+.grundlage summary{font-size:10.5pt;cursor:pointer;color:var(--gruen);margin:2mm 0}
+.lit li{font-size:9pt;line-height:1.4}
+
+/* Lesetext mit Zeilennummern und Wortzahl */
+.textfeld{position:relative;width:100%}
+.messen{position:absolute;visibility:hidden;left:0;top:0;line-height:1.75}
+.zeilen{line-height:1.75}
+.z{display:flex;align-items:baseline;gap:2mm}
+.z .nr{flex:0 0 9mm;text-align:right;color:#a89e8f;font-size:.55em}
+.z .tx{flex:1;white-space:nowrap}
+.z .wz{flex:0 0 12mm;text-align:right;color:#a89e8f;font-size:.55em}
+.z.luecke{height:.6em}
+.sb{color:var(--blau)}
+.sr{color:var(--rot)}
+.pause{color:var(--rot);font-weight:700}
+.minute{margin-top:10mm;padding-top:3mm;border-top:1px dashed #c9bfae;font-size:11pt;color:#5a4a3a}
+
+/* Aufwärmwörter */
+.aufw{display:flex;flex-wrap:wrap;gap:6mm 10mm;padding-top:4mm}
+.aw{font-size:30pt;font-weight:700;letter-spacing:.02em}
+.aw .sb,.aw .sr{padding:0 .04em}
+
+/* Vorlesetheater */
+.rollen{display:flex;flex-wrap:wrap;gap:3mm;margin-bottom:3mm}
+.rolle{border:2px solid transparent;border-radius:10px;padding:2mm 4mm;font-size:12pt;font-weight:700;color:var(--tinte);display:flex;flex-direction:column;align-items:flex-start}
+.rolle small{font-weight:400;font-size:9pt}
+.rolle.an{border-color:var(--tinte)}
+.skript{line-height:1.6}
+.sz{display:flex;gap:3mm;margin:2mm 0;align-items:baseline}
+.sz .wer{flex:0 0 32mm;font-weight:700;font-size:.8em;border-radius:6px;padding:.5mm 2mm}
+.sz .was{flex:1;border-radius:6px;padding:.5mm 2mm}
+.sz.aus{color:#9a8f80}
+
+/* Fragen */
+.fragen li{margin-bottom:6mm;line-height:1.5;font-size:inherit}
+.linie{border-bottom:1px solid #b9ae9c;height:11mm}
+
+/* Druck: ein Blatt oder alle Blätter */
+@page{size:A4;margin:0}
+@media print{
+  body{background:#fff}
+  .leiste,.nurschirm{display:none!important}
+  .blaetter{padding:0;zoom:1!important}
+  .blatt{box-shadow:none;margin:0;border-radius:0;min-height:0}
+  body.alles .blatt{display:block;break-after:page}
+  body.alles .blatt:last-child{break-after:auto}
+  .grundlage details{display:block}
+  .sz .was,.sz .wer,.rolle{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sb,.sr,.pause{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
