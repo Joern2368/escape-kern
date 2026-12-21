@@ -124,9 +124,9 @@ function pruefen(){
   });
   const m2 = MESS[mitte.key];
   if(MESS.stufe1 && mitte.key === 'stufe2'){ const q = MESS.stufe1.woerter / m2.woerter;
-    p.push({ ok: q >= .5 && q <= .9, t: 'Stufe ● ist ' + Math.round(q * 100) + ' % so lang wie Stufe ●● (Ziel: etwa 70 %).' }); }
+    p.push({ ok: q >= .55 && q <= .8, t: 'Stufe ● ist ' + Math.round(q * 100) + ' % so lang wie Stufe ●● (Ziel: etwa 70 %).' }); }
   if(MESS.stufe3 && mitte.key === 'stufe2'){ const q = MESS.stufe3.woerter / m2.woerter;
-    p.push({ ok: q >= 1 && q <= 1.5, t: 'Stufe ●●● ist ' + Math.round(q * 100) + ' % so lang wie Stufe ●● (Ziel: etwa 120 %).' }); }
+    p.push({ ok: q >= 1.05 && q <= 1.35, t: 'Stufe ●●● ist ' + Math.round(q * 100) + ' % so lang wie Stufe ●● (Ziel: etwa 120 %).' }); }
   const abs = da.map(s => MESS[s.key].absaetze);
   if(da.length > 1) p.push({ ok: abs.every(a => a === abs[0]), t: abs.every(a => a === abs[0]) ? 'Alle Stufen haben gleich viele Absätze (' + abs[0] + '). Jeder Absatz handelt in allen Stufen vom Gleichen.' : 'Die Stufen haben verschieden viele Absätze (' + abs.join(', ') + '). Sie sollten gleich aufgebaut sein.' });
   const g = LAENGE[klasse];
@@ -140,16 +140,19 @@ const METHODE = {
   tandem: ['Lautlese-Tandem', 'Ein Kind, das sicherer liest (Trainerin oder Trainer), und ein Kind, das noch übt (Sportlerin oder Sportler), lesen denselben Text gleichzeitig halblaut. Verliest sich das übende Kind, zeigt das andere auf das Wort, und beide lesen den Satz noch einmal. Gibt das übende Kind ein Zeichen (Tippen auf den Tisch), liest es allein weiter. Der Text wird mehrmals gelesen.'],
   wuerfel: ['Würfellesen', 'Gruppen mit 3 oder 4 Kindern, jede Gruppe mit ihrer Stufe. Ein Würfel zeigt Ich, Du oder Wir. Ich: Ich lese den nächsten Absatz. Du: Ich bestimme, wer liest. Wir: Alle lesen gemeinsam. Dann würfelt das nächste Kind.'],
   theater: ['Vorlesetheater', 'Der Text ist auf Rollen verteilt. Die Gruppe übt ihre Rollen mehrmals laut, mit Betonung und passender Stimme, und trägt am Ende vor. Die Rollen sind verschieden lang: Auch wer noch langsam liest, bekommt eine Rolle, die er schaffen kann.'],
+  echo: ['Echolesen', 'Die Lehrkraft liest ein kurzes Stück vor, bis zur nächsten Pause. Die Klasse oder Gruppe spricht es sofort nach, im selben Tempo und mit derselben Betonung. So geht es Satz für Satz durch den Text. Beim nächsten Durchgang werden die Stücke länger, danach folgt Chorlesen. Gut als Einstieg und für Kinder, die gerade Deutsch lernen: Sie hören jedes Wort richtig, bevor sie es selbst sprechen.' + (C.betonung ? ' Die Striche auf dem Blatt Chorlesen zeigen, wo ein Stück endet.' : '')],
+  hoerbuch: ['Lesen mit Hörbuch', 'Die Kinder hören den Text und lesen still mit, das gesprochene Wort ist farbig markiert. Danach lesen sie denselben Absatz halblaut nach. Am iPad: das Blatt der eigenen Stufe öffnen, Kopfhörer aufsetzen, auf Vorlesen tippen. Das Tempo lässt sich einstellen (langsam, mittel, normal); mit langsam beginnen. Tippt man auf ein Wort, beginnt das Vorlesen bei diesem Satz. Ohne Geräte für alle geht es auch über Tafel oder Lautsprecher mit der ganzen Klasse. Die Stimme ist die Computerstimme des Geräts, kein gesprochenes Hörbuch: Aussprache und Betonung sind nicht immer perfekt. Dafür hat jede Stufe ihr eigenes Hörbuch.'],
   minute: ['Ein-Minuten-Lesen', 'Ein Kind liest eine Minute lang halblaut vor, das Partnerkind schaut auf die Uhr. An der Zahl am rechten Rand sieht man, wie viele Wörter es geschafft hat. Das Kind trägt die Zahl unten auf seinem Blatt ein: am Montag nach dem ersten Üben, am Freitag noch einmal. So sieht es selbst, wie viel flüssiger es geworden ist, und vergleicht nur mit sich selbst. Das ist kein Test und ersetzt nicht die Lesediagnose der Schule.'] };
 function plan(){
-  const ueben = ['tandem', 'wuerfel', 'chor'].filter(hat);
+  const ueben = ['tandem', 'wuerfel', 'hoerbuch', 'echo', 'chor'].filter(hat);
   if(!ueben.length) ueben.push('chor');
   const tage = [];
-  const t1 = [['Aufwärmwörter im Chor lesen', 3], ['Die Lehrkraft liest den Text vor', 3]];
-  if(hat('chor')) t1.push(['Chorlesen, zweimal', 7]);
+  const t1 = [['Aufwärmwörter im Chor lesen', 3], [hat('hoerbuch') ? 'Lesen mit Hörbuch: den Text hören und still mitlesen' : 'Die Lehrkraft liest den Text vor', 3]];
+  if(hat('echo')) t1.push([hat('chor') ? 'Echolesen Satz für Satz, dann Chorlesen' : 'Echolesen Satz für Satz, zweimal', 7]);
+  else if(hat('chor')) t1.push(['Chorlesen, zweimal', 7]);
   t1.push(['Schwierige Wörter und Inhalt besprechen', 4]);
-  const erstes = ueben.find(v => v !== 'chor');
-  t1.push([erstes ? METHODE[erstes][0] + ': Gruppen oder Paare finden, erster Durchgang' : 'Chorlesen, dritter Durchgang', 4]);
+  const erstes = ueben.find(v => v !== 'chor' && v !== 'echo');
+  t1.push([erstes === 'hoerbuch' ? 'Lesen mit Hörbuch: Geräte und Kopfhörer verteilen, erster Durchgang' : erstes ? METHODE[erstes][0] + ': Gruppen oder Paare finden, erster Durchgang' : hat('echo') && !hat('chor') ? 'Echolesen mit längeren Stücken' : 'Chorlesen, dritter Durchgang', 4]);
   t1.push(['Ein-Minuten-Lesen: Wie viele Wörter schaffe ich am Anfang?', 4]);
   tage.push(t1);
   const mitte3 = [];
@@ -159,6 +162,8 @@ function plan(){
     if(d === 2 && hat('theater')){ t.push([METHODE[v][0] + ', ein Durchgang', 10]); t.push(['Vorlesetheater: Rollen verteilen und üben', 13]); }
     else if(v === 'tandem') t.push([d === 2 ? 'Lautlese-Tandem: Das übende Kind liest immer öfter allein' : 'Lautlese-Tandem, drei Durchgänge', 21]);
     else if(v === 'wuerfel') t.push(['Würfellesen in Gruppen nach Stufen', 21]);
+    else if(v === 'hoerbuch') t.push(['Lesen mit Hörbuch: hören, mitlesen, jeden Absatz halblaut nachlesen', 21]);
+    else if(v === 'echo') t.push(['Echolesen mit längeren Stücken, dann im Chor', 21]);
     else t.push(['Chorlesen, dann Absatz für Absatz in Gruppen', 21]);
     t.push(['Kurzer Abschluss: Was ging heute schon flüssiger?', 2]);
     tage.push(t);
@@ -218,17 +223,20 @@ function zeilenSetzen(ziel, absaetze, opt){
   mess.style.fontSize = opt.pt + 'pt';
   mess.style.width = Math.floor((180 - 25) * 3.7795 * .97) + 'px';
   document.body.appendChild(mess);
-  let nr = 0, summe = 0, html = '';
+  let nr = 0, summe = 0, html = '', gi = 0;
+  const alle = [];
   absaetze.forEach((a, ai) => {
     const w = zerlegen(a);
+    w.forEach(x => { x.gi = gi++; x.abs = ai; alle.push(x); });
     mess.innerHTML = w.map((x, i) => '<span data-i="' + i + '">' + wortHtml(x, opt.silben, opt.betonung) + '</span>').join(' ');
     const zeilen = []; let oben = null;
     [...mess.children].forEach(sp => { const t = sp.offsetTop; if(oben === null || Math.abs(t - oben) > 3){ zeilen.push([]); oben = t; } zeilen[zeilen.length-1].push(w[+sp.dataset.i]); });
     if(ai > 0) html += '<div class="z luecke"></div>';
     zeilen.forEach(z => { nr++; summe += z.filter(zaehlt).length;
-      html += '<div class="z"><span class="nr">' + nr + '</span><span class="tx">' + z.map(x => wortHtml(x, opt.silben, opt.betonung)).join(' ') + '</span><span class="wz">' + (opt.zahlen ? summe : '') + '</span></div>'; });
+      html += '<div class="z"><span class="nr">' + nr + '</span><span class="tx">' + z.map(x => '<span class="w" data-w="' + x.gi + '">' + wortHtml(x, opt.silben, opt.betonung) + '</span>').join(' ') + '</span><span class="wz">' + (opt.zahlen ? summe : '') + '</span></div>'; });
   });
   mess.remove();
+  ziel._woerter = alle;
   ziel.innerHTML = '<div class="zeilen" style="font-size:' + opt.pt + 'pt">' + html + '</div>';
   return summe;
 }
@@ -301,12 +309,61 @@ function blattHtml(b){
   return '';
 }
 
+/* ---------- Lesen mit Hörbuch: Gerätestimme liest Satz für Satz, das Wort wird markiert ---------- */
+const HOER = { geht: hat('hoerbuch') && ('speechSynthesis' in window), an: false, tempo: 0, satz: [], si: 0, uhr: 0, grenzen: false, lauf: 0 };
+const TEMPI = [['langsam', .7], ['mittel', .85], ['normal', 1]];
+function besteStimme(){ const SPASS = ['eddy', 'flo', 'grandma', 'grandpa', 'oma', 'opa', 'reed', 'rocko', 'sandy', 'shelley', 'albert', 'bad news', 'bahh', 'bells', 'boing', 'bubbles', 'cellos', 'good news', 'jester', 'organ', 'superstar', 'trinoids', 'whisper', 'wobble', 'zarvox', 'junior', 'ralph', 'kathy', 'fred'];
+  const GUT = ['petra', 'anna', 'helena', 'marlene', 'vicki', 'markus', 'yannick', 'viktor', 'martin']; let beste = null, bp = -1;
+  speechSynthesis.getVoices().forEach(v => { const l = (v.lang || '').toLowerCase().split('_').join('-'); if(l.indexOf('de') !== 0) return;
+    const n = (v.name || '').toLowerCase(), u = (v.voiceURI || '').toLowerCase(); if(u.indexOf('eloquence') >= 0 || u.indexOf('novelty') >= 0 || SPASS.some(x => n.indexOf(x) === 0)) return;
+    let pk = 0; if(u.indexOf('premium') >= 0 || n.indexOf('premium') >= 0) pk += 100; else if(u.indexOf('enhanced') >= 0 || n.indexOf('erweitert') >= 0 || n.indexOf('enhanced') >= 0) pk += 50;
+    const g = GUT.findIndex(x => n.indexOf(x) === 0); if(g >= 0) pk += 20 - g; if(l === 'de-de') pk += 5; if(v.localService) pk += 1; if(pk > bp){ bp = pk; beste = v; } });
+  return beste; }
+function hoerFeld(){ return document.querySelector('#b-' + ST.blatt + ' .textfeld'); }
+function hoerMarke(gi, satz){ const f = hoerFeld(); if(!f) return;
+  f.querySelectorAll('.lesen-w,.lesen-s').forEach(e => e.classList.remove('lesen-w', 'lesen-s'));
+  if(satz) satz.forEach(w => { const e = f.querySelector('[data-w="' + w.gi + '"]'); if(e) e.classList.add('lesen-s'); });
+  if(gi !== null){ const e = f.querySelector('[data-w="' + gi + '"]'); if(e){ e.classList.add('lesen-w'); if(e.scrollIntoViewIfNeeded) e.scrollIntoViewIfNeeded(); } } }
+function hoerSaetze(woerter){ const out = []; let s = [];
+  woerter.forEach((w, i) => { s.push(w); const n = woerter[i + 1]; if(satzEnde(w) || !n || n.abs !== w.abs){ out.push(s); s = []; } });
+  return out; }
+function hoerStopp(){ HOER.an = false; HOER.lauf++; clearTimeout(HOER.uhr); if('speechSynthesis' in window) speechSynthesis.cancel(); hoerMarke(null, null); const k = document.getElementById('lb-hoer'); if(k){ k.textContent = 'Vorlesen'; k.classList.remove('an'); } }
+function hoerStart(abWort){ const f = hoerFeld(); if(!f || !f._woerter) return;
+  HOER.lauf++; speechSynthesis.cancel(); clearTimeout(HOER.uhr);
+  HOER.satz = hoerSaetze(f._woerter); HOER.si = 0;
+  if(abWort !== undefined){ const k = HOER.satz.findIndex(s => s.some(w => w.gi === abWort)); if(k >= 0) HOER.si = k; }
+  HOER.an = true; const kn = $('#lb-hoer'); kn.textContent = 'Stopp'; kn.classList.add('an');
+  const lauf = HOER.lauf; setTimeout(() => hoerSatz(lauf), 60); }
+/* lauf: jede neue Runde (Start, Stopp, Wort antippen) bekommt eine Nummer; Meldungen alter Runden werden übergangen */
+function hoerSatz(lauf){ if(!HOER.an || lauf !== HOER.lauf) return;
+  const satz = HOER.satz[HOER.si]; if(!satz){ hoerStopp(); return; }
+  let text = '', ab = [];
+  satz.forEach(w => { ab.push(text.length); text += w.t + ' '; });
+  const u = new SpeechSynthesisUtterance(text.trim()), st = besteStimme();
+  if(st){ u.voice = st; u.lang = st.lang; } else u.lang = 'de-DE';
+  u.rate = TEMPI[HOER.tempo][1];
+  hoerMarke(satz[0].gi, satz);
+  let gesehen = false, gestartet = false;
+  const alt = () => lauf !== HOER.lauf;
+  u.onboundary = e => { if(alt()) return; if(e.name && e.name !== 'word') return; gesehen = true; HOER.grenzen = true; clearTimeout(HOER.uhr);
+    let k = 0; ab.forEach((a, i) => { if(a <= e.charIndex) k = i; }); hoerMarke(satz[k].gi, satz); };
+  u.onstart = () => { if(alt()) return; gestartet = true; if(HOER.grenzen) return;
+    /* ohne Wortgrenzen vom Gerät: Wörter nach geschätzter Sprechdauer weiterschalten */
+    let i = 0; const schritt = () => { if(!HOER.an || alt() || gesehen || i >= satz.length) return; hoerMarke(satz[i].gi, satz);
+      const ms = (satz[i].t.length * 62 + 120) / TEMPI[HOER.tempo][1]; i++; HOER.uhr = setTimeout(schritt, ms); }; schritt(); };
+  u.onend = () => { if(!HOER.an || alt()) return; clearTimeout(HOER.uhr);
+    /* Gerät spricht nicht (keine Stimme, Ton gesperrt): anhalten statt durch den Text zu springen */
+    if(!gestartet){ hoerStopp(); $('#lb-hoer').textContent = 'Vorlesen geht hier nicht'; return; } const neu = HOER.satz[HOER.si + 1], abs = neu && neu[0].abs !== satz[0].abs;
+    HOER.si++; HOER.uhr = setTimeout(() => hoerSatz(lauf), abs ? 700 : 250); };
+  u.onerror = e => { if(!alt() && HOER.an && e.error !== 'interrupted' && e.error !== 'canceled') hoerStopp(); };
+  speechSynthesis.speak(u); }
+
 /* ---------- Aufbau ---------- */
 document.title = C.titel ? C.titel + ' · Leseband' : 'Leseband';
 const wurzel = document.createElement('div');
 wurzel.id = 'leseband';
 wurzel.innerHTML = '<nav class="leiste"><div class="reiter">' + BLAETTER.map(b => '<button data-blatt="' + b.id + '">' + b.knopf + '</button>').join('') + '</div>'
-  + '<div class="werkzeug"><button id="lb-silben" title="Silbenschrift">Silben</button><button id="lb-klein" title="Schrift kleiner">A−</button><button id="lb-gross" title="Schrift größer">A+</button><button id="lb-druck">Drucken</button><button id="lb-alles">Alles drucken</button></div></nav>'
+  + '<div class="werkzeug"><button id="lb-hoer" title="Text vorlesen">Vorlesen</button><button id="lb-tempo" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-silben" title="Silbenschrift">Silben</button><button id="lb-klein" title="Schrift kleiner">A−</button><button id="lb-gross" title="Schrift größer">A+</button><button id="lb-druck">Drucken</button><button id="lb-alles">Alles drucken</button></div></nav>'
   + '<main class="blaetter">' + BLAETTER.map(b => '<section class="blatt" id="b-' + b.id + '"></section>').join('') + '</main>';
 document.body.appendChild(wurzel);
 
@@ -323,6 +380,7 @@ function zeichnen(id){
   el.querySelectorAll('.rolle').forEach(k => k.onclick = () => { ST.rolle = ST.rolle === k.dataset.rolle ? '' : k.dataset.rolle; zeichnen('theater'); });
 }
 function zeigen(id){
+  hoerStopp();
   ST.blatt = id;
   document.querySelectorAll('.blatt').forEach(e => e.classList.toggle('sichtbar', e.id === 'b-' + id));
   document.querySelectorAll('.reiter button').forEach(k => k.classList.toggle('an', k.dataset.blatt === id));
@@ -330,6 +388,9 @@ function zeigen(id){
   sk.style.visibility = silbenGeht ? 'visible' : 'hidden';
   sk.classList.toggle('an', silbenGeht && !!ST.silben[b.stufe ? b.stufe.key : id]);
   zeichnen(id);
+  const hoerGeht = HOER.geht && !!(b.stufe || id === 'chor');
+  $('#lb-hoer').style.display = $('#lb-tempo').style.display = hoerGeht ? '' : 'none';
+  if(hoerGeht) $('#b-' + id).querySelectorAll('.w').forEach(sp => sp.onclick = () => hoerStart(+sp.dataset.w));
   massstab();
 }
 function alleZeichnen(){ BLAETTER.forEach(b => zeichnen(b.id)); }
@@ -339,10 +400,13 @@ function massstab(){
   el.style.zoom = w < voll ? String(Math.max(.4, w / voll)) : '1';
 }
 document.querySelectorAll('.reiter button').forEach(k => k.onclick = () => zeigen(k.dataset.blatt));
+$('#lb-hoer').onclick = () => { if(HOER.an) hoerStopp(); else hoerStart(); };
+$('#lb-tempo').onclick = () => { HOER.tempo = (HOER.tempo + 1) % TEMPI.length; $('#lb-tempo').textContent = 'Tempo: ' + TEMPI[HOER.tempo][0]; if(HOER.an){ const f = HOER.satz[HOER.si]; hoerStart(f ? f[0].gi : undefined); } };
+if('speechSynthesis' in window && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => {});
 $('#lb-silben').onclick = () => { const b = BLAETTER.find(x => x.id === ST.blatt), k = b.stufe ? b.stufe.key : b.id; ST.silben[k] = !ST.silben[k]; zeigen(ST.blatt); };
 $('#lb-klein').onclick = () => { ST.groesse = Math.max(.7, Math.round((ST.groesse - .1) * 10) / 10); zeigen(ST.blatt); };
 $('#lb-gross').onclick = () => { ST.groesse = Math.min(1.8, Math.round((ST.groesse + .1) * 10) / 10); zeigen(ST.blatt); };
-$('#lb-druck').onclick = () => { document.body.classList.remove('alles'); window.print(); };
+$('#lb-druck').onclick = () => { hoerStopp(); document.body.classList.remove('alles'); window.print(); };
 $('#lb-alles').onclick = () => { alleZeichnen(); document.body.classList.add('alles'); window.print(); setTimeout(() => document.body.classList.remove('alles'), 1000); };
 window.addEventListener('resize', massstab);
 window.addEventListener('afterprint', () => document.body.classList.remove('alles'));
