@@ -210,13 +210,13 @@ function wortHtml(w, mitSilben, mitBetonung){
 /* Zeilen werden einmal gemessen und dann fest gesetzt, damit Bildschirm und Druck gleich zählen */
 function zeilenSetzen(ziel, absaetze, opt){
   ziel.innerHTML = '';
+  /* Gemessen wird immer außerhalb des Blatts in fester Breite, auch wenn das Blatt gerade unsichtbar ist (Alles drucken).
+     Textbreite A4 ohne Ränder = 180 mm, abzüglich Zeilennummer (9 mm), Wortzahl (12 mm) und Abstände; etwas Luft für den Druck */
   const mess = document.createElement('div');
   mess.className = 'messen';
   mess.style.fontSize = opt.pt + 'pt';
-  ziel.appendChild(mess);
-  /* Platz für Zeilennummer (9 mm) und Wortzahl (12 mm) plus Abstände; etwas Luft, damit der Druck nicht anders umbricht */
-  const MM = 3.7795;
-  mess.style.width = Math.floor((ziel.clientWidth - 25 * MM) * .97) + 'px';
+  mess.style.width = Math.floor((180 - 25) * 3.7795 * .97) + 'px';
+  document.body.appendChild(mess);
   let nr = 0, summe = 0, html = '';
   absaetze.forEach((a, ai) => {
     const w = zerlegen(a);
@@ -227,6 +227,7 @@ function zeilenSetzen(ziel, absaetze, opt){
     zeilen.forEach(z => { nr++; summe += z.filter(zaehlt).length;
       html += '<div class="z"><span class="nr">' + nr + '</span><span class="tx">' + z.map(x => wortHtml(x, opt.silben, opt.betonung)).join(' ') + '</span><span class="wz">' + (opt.zahlen ? summe : '') + '</span></div>'; });
   });
+  mess.remove();
   ziel.innerHTML = '<div class="zeilen" style="font-size:' + opt.pt + 'pt">' + html + '</div>';
   return summe;
 }
@@ -249,9 +250,10 @@ function blattLehrkraft(){
   let h = kopf('Leseband · Klasse ' + klasse + ' · ' + art + ' · ' + minuten + ' Minuten am Tag' + (C.quelle ? ' · ' + esc(C.quelle) : ''));
   h += '<h2>Wochenplan</h2><table class="plan"><tbody>' + plan().map((t, i) => '<tr><th>' + tage[i] + '</th><td>' + t.map(x => '<div><span class="min">' + x[1] + ' Min.</span> ' + esc(x[0]) + '</div>').join('') + '</td></tr>').join('') + '</tbody></table>';
   h += '<p class="klein">Ein Vorschlag. Viele Schulen bleiben über Wochen beim selben Verfahren, damit es zur Routine wird. Wer welche Stufe liest: Beim Chorlesen lesen alle ' + mitte.name + '. Im Tandem lesen beide Kinder dieselbe Stufe, passend zum übenden Kind. Beim Würfellesen hat jede Gruppe ihre Stufe.</p>';
-  h += '<h2>So geht es</h2>' + verfahren.concat(['minute']).filter((v, i, a) => METHODE[v] && a.indexOf(v) === i).map(v => '<p><b>' + METHODE[v][0] + ':</b> ' + METHODE[v][1] + '</p>').join('');
   if(aufwaermen.length) h += '<h2>Aufwärmwörter</h2><p class="aufw-liste">' + aufwaermen.map(w => esc(silbenWort(w).join(PUNKT))).join(' &nbsp; ') + '</p>';
-  h += '<h2>Der Text in Zahlen</h2><p class="klein">Diese Werte rechnet das Blatt selbst aus dem Text aus.</p><table class="zahlen"><thead><tr><th></th>' + da.map(s => '<th>' + s.zeichen + '</th>').join('') + '</tr></thead><tbody>'
+  if(fragen.length) h += '<h2>Lösungen zu den Fragen</h2><ol>' + fragen.map(f => '<li>' + esc(f.frage) + '<br><i>' + esc(f.antwort || '') + '</i></li>').join('') + '</ol>';
+  h += '<h2 class="neueseite">So geht es</h2>' + verfahren.concat(['minute']).filter((v, i, a) => METHODE[v] && a.indexOf(v) === i).map(v => '<p><b>' + METHODE[v][0] + ':</b> ' + METHODE[v][1] + '</p>').join('');
+  h += '<h2 class="neueseite">Der Text in Zahlen</h2><p class="klein">Diese Werte rechnet das Blatt selbst aus dem Text aus.</p><table class="zahlen"><thead><tr><th></th>' + da.map(s => '<th>' + s.zeichen + '</th>').join('') + '</tr></thead><tbody>'
     + [['Wörter', m => m.woerter], ['Sätze', m => m.saetze], ['Wörter pro Satz (Durchschnitt)', m => m.schnitt.toFixed(1).replace('.', ',')], ['Längster Satz (Wörter)', m => m.laengster], ['Lange Wörter (mehr als 6 Buchstaben)', m => Math.round(m.langAnteil * 100) + ' %'], ['Lesbarkeitsindex LIX', m => Math.round(m.lix)]]
       .map(r => '<tr><th>' + r[0] + '</th>' + da.map(s => '<td>' + r[1](MESS[s.key]) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
   h += '<p class="klein">LIX = Wörter pro Satz + Anteil langer Wörter in Prozent. Grobe Einordnung: unter 30 sehr leicht, 30 bis 40 leicht, 40 bis 50 mittel, über 50 schwer. Der LIX misst nur die Länge von Sätzen und Wörtern, nicht, ob der Inhalt verständlich ist.</p>';
@@ -260,7 +262,6 @@ function blattLehrkraft(){
     + GRUND.map(g => '<li><b>' + g[0] + '.</b> ' + g[1] + '</li>').join('') + '</ul>'
     + '<p><b>Bitte beachten:</b> Die Stufen sind innerhalb Ihrer Klasse abgestuft, sie sind kein genormter Test. Die Regeln orientieren sich an der Forschung, der Text selbst wurde nicht wissenschaftlich erprobt. Bitte lesen Sie ihn vor dem Einsatz, besonders die Fakten. Eine KI kann Fehler machen.</p>'
     + '<details><summary>Literatur</summary><ul class="lit">' + LIT.map(l => '<li>' + esc(l) + '</li>').join('') + '</ul></details></div>';
-  if(fragen.length) h += '<h2>Lösungen zu den Fragen</h2><ol>' + fragen.map(f => '<li>' + esc(f.frage) + '<br><i>' + esc(f.antwort || '') + '</i></li>').join('') + '</ol>';
   return h;
 }
 function blattText(st, betonung){
