@@ -162,9 +162,9 @@ function pruefen(){
 /* ---------- Methoden und Wochenplan ---------- */
 const METHODE = {
   chor: ['Chorlesen', 'Die Lehrkraft liest vor und gibt das Tempo vor. Alle lesen laut und gemeinsam mit. Beim zweiten und dritten Mal liest die Lehrkraft leiser, die Klasse trägt das Lesen. Wer noch unsicher ist, liest im Schutz der Gruppe mit.'],
-  tandem: ['Lautlese-Tandem', 'Ein Kind, das sicherer liest (Trainerin oder Trainer), und ein Kind, das noch übt (Sportlerin oder Sportler), lesen denselben Text gleichzeitig halblaut. Verliest sich das übende Kind, zeigt das andere auf das Wort, und beide lesen den Satz noch einmal. Gibt das übende Kind ein Zeichen (Tippen auf den Tisch), liest es allein weiter. Der Text wird 3 bis 4 Mal gelesen, jedes Mal mit einem eigenen Ziel: zuerst den Text kennenlernen, dann genau, dann flüssig, dann betont lesen. Die Ziele stehen auch auf den Karten für Kinder.'],
+  tandem: ['Lautlese-Tandem', 'Ein Kind, das sicherer liest (Trainerin oder Trainer), und ein Kind, das noch übt (Sportlerin oder Sportler), lesen denselben Text gleichzeitig halblaut. Verliest sich das übende Kind, zeigt das andere auf das Wort, und beide lesen den Satz noch einmal. Gibt das übende Kind ein Zeichen (Tippen auf den Tisch), liest es allein weiter. Der Text wird mehrmals gelesen.'],
   wuerfel: ['Würfellesen', 'Gruppen mit 3 oder 4 Kindern, jede Gruppe mit ihrer Stufe. Ein Würfel zeigt Ich, Du oder Wir. Ich: Ich lese vor. Du: Ich bestimme, wer vorliest. Wir: Alle lesen gemeinsam halblaut. Die anderen lesen mit dem Finger mit. Wichtig ist die Wiederholung: Gelesen wird jedes Mal vom Anfang bis zum Ende des neuen Absatzes. In Runde 1 ist das Absatz 1, in Runde 2 sind es Absatz 1 und 2 und so weiter. Zum Schluss lesen alle gemeinsam den ganzen Text. Den Würfel gibt es im Menü Lesezeit und zum Ausschneiden auf dem Blatt Karten für Kinder.'],
-  theater: ['Vorlesetheater', 'Der Text ist auf Rollen verteilt. Zuerst liest jedes Kind das ganze Stück einmal leise, schwierige Wörter werden geklärt. Dann überlegt die Gruppe selbst, welche Stellen sie mit Stimme, Tempo, Lautstärke und Pausen gestalten will und warum. Sie liest das Stück laut, sagt sich, was gut klang, tauscht die Rollen und liest noch einmal. Am Ende trägt sie vor. Auswendig lernen und Kostüme sind nicht nötig. Die Rollen sind verschieden lang: Auch wer noch langsam liest, bekommt eine Rolle, die er schaffen kann.'],
+  theater: ['Vorlesetheater', 'Der Text ist auf Rollen verteilt. Die Gruppe übt ihre Rollen mehrmals laut, mit Betonung und passender Stimme, und trägt am Ende vor. Die Rollen sind verschieden lang: Auch wer noch langsam liest, bekommt eine Rolle, die er schaffen kann.'],
   echo: ['Echolesen', 'Die Lehrkraft liest ein kurzes Stück vor, bis zur nächsten Pause. Die Klasse oder Gruppe spricht es sofort nach, im selben Tempo und mit derselben Betonung. So geht es Satz für Satz durch den Text. Beim nächsten Durchgang werden die Stücke länger, danach folgt Chorlesen. Gut als Einstieg und für Kinder, die gerade Deutsch lernen: Sie hören jedes Wort richtig, bevor sie es selbst sprechen.' + (C.betonung ? ' Die Striche auf dem Blatt Chorlesen zeigen, wo ein Stück endet.' : '')],
   hoerbuch: ['Lesen mit Hörbuch', 'Die Kinder hören den Text und lesen still mit, das gesprochene Wort ist farbig markiert. Danach lesen sie denselben Absatz halblaut nach. Am iPad: das Blatt der eigenen Stufe öffnen, Kopfhörer aufsetzen, auf Vorlesen tippen. Das Tempo lässt sich einstellen (langsam, mittel, normal); mit langsam beginnen. Tippt man auf ein Wort, beginnt das Vorlesen bei diesem Satz. Ohne Geräte für alle geht es auch über Tafel oder Lautsprecher mit der ganzen Klasse. Die Stimme ist die Computerstimme des Geräts, kein gesprochenes Hörbuch: Aussprache und Betonung sind nicht immer perfekt. Dafür hat jede Stufe ihr eigenes Hörbuch. Natürlicher klingt die eigene Stimme: Auf einem Textblatt den Pfeil neben Vorlesen antippen, dann Einsprechen, den markierten Satz vorlesen und auf Weiter tippen (am Mac auch mit der Leertaste), bis der Text fertig ist. Danach mit Mit Stimme speichern eine neue Datei sichern und an die Kinder-iPads geben (zum Beispiel per AirDrop). Jede Stufe wird für sich eingesprochen; Chorlesen nutzt die Aufnahme von ●●.'],
   minute: ['Ein-Minuten-Lesen', 'Ein Kind liest eine Minute lang halblaut vor, das Partnerkind schaut auf die Uhr. An der Zahl am rechten Rand sieht man, wie viele Wörter es geschafft hat. Das Kind trägt die Zahl unten auf seinem Blatt ein: am Montag nach dem ersten Üben, am Freitag noch einmal. So sieht es selbst, wie viel flüssiger es geworden ist, und vergleicht nur mit sich selbst. Das ist kein Test und ersetzt nicht die Lesediagnose der Schule.'] };
@@ -184,8 +184,8 @@ function plan(){
   for(let d = 0; d < 3; d++){ const v = ueben[d % ueben.length]; mitte3.push(v); }
   mitte3.forEach((v, d) => {
     const t = [['Aufwärmwörter', 2]];
-    if(d === 2 && hat('theater')){ t.push([METHODE[v][0] + ', ein Durchgang', 10]); t.push(['Vorlesetheater: Stimme und Pausen planen, üben, Rollen tauschen', 13]); }
-    else if(v === 'tandem') t.push([d === 2 ? 'Lautlese-Tandem: Das übende Kind liest immer öfter allein' : 'Lautlese-Tandem: erst genau, dann flüssig, dann betont lesen', 21]);
+    if(d === 2 && hat('theater')){ t.push([METHODE[v][0] + ', ein Durchgang', 10]); t.push(['Vorlesetheater: Rollen verteilen und üben', 13]); }
+    else if(v === 'tandem') t.push([d === 2 ? 'Lautlese-Tandem: Das übende Kind liest immer öfter allein' : 'Lautlese-Tandem, drei Durchgänge', 21]);
     else if(v === 'wuerfel') t.push(['Würfellesen in Gruppen nach Stufen', 21]);
     else if(v === 'hoerbuch') t.push(['Lesen mit Hörbuch: hören, mitlesen, jeden Absatz halblaut nachlesen', 21]);
     else if(v === 'echo') t.push(['Echolesen mit längeren Stücken, dann im Chor', 21]);
@@ -236,7 +236,7 @@ const pt = st => (GRUNDPT + (st && st.nr === 1 ? 2 : 0)) * ST.groesse;
 function wortHtml(w, mitSilben, mitBetonung){
   let h = mitSilben ? silbenHtml(w.t) : esc(w.t);
   if(mitBetonung && w.fett) h = '<b>' + h + '</b>';
-  if(mitBetonung && w.pause) h += '<span class="pause' + (mitSilben ? ' ps' : '') + '"> ' + '|'.repeat(w.pause) + '</span>';
+  if(mitBetonung && w.pause) h += '<span class="pause' + (mitSilben ? ' ps' : '') + '"> ' + '/'.repeat(w.pause) + '</span>';
   return h;
 }
 /* Zeilen werden einmal gemessen und dann fest gesetzt, damit Bildschirm und Druck gleich zählen */
@@ -301,8 +301,7 @@ function blattLehrkraft(){
   return h;
 }
 function blattText(st, betonung){
-  const strich = n => '<b class="pause' + (ST.silben.chor ? ' ps' : '') + '">' + '|'.repeat(n) + '</b>';
-  let h = kopf(betonung ? 'Chorlesen' + (!ST.betonung ? '' : ' · ' + strich(1) + ' kurze Pause · ' + strich(2) + ' lange Pause · fett = betonen') : 'Leseband · ' + st.name, st);
+  let h = kopf(betonung ? 'Chorlesen' + (!ST.betonung ? '' : ' · / kurze Pause · ' + '/'.repeat(2) + ' lange Pause · fett = betonen') : 'Leseband · ' + st.name, st);
   h += '<div class="textfeld" data-stufe="' + st.key + '"' + (betonung ? ' data-betonung="1"' : '') + '></div>';
   if(!betonung) h += '<div class="minute">Ein-Minuten-Lesen: So viele Wörter schaffe ich in 1 Minute: &nbsp; Montag ______ &nbsp; Freitag ______</div>';
   return h;
@@ -606,16 +605,15 @@ ST.silben.karten = ST.silben.lesepass = C.silbenschrift !== false;
 try{ const q = new URLSearchParams(location.search).get('blatt'); if(BLAETTER.some(b => b.id === q)) ST.blatt = q; }catch(e){}
 
 /* Kurze Abläufe für die Kinder, je Verfahren */
-const TANDEM_ZIELE = ['Jedes Mal ein Ziel', [['1. Mal', 'Lest in Ruhe. Lernt den Text kennen.'], ['2. Mal', 'Lest genau. Jedes Wort stimmt.'], ['3. Mal', 'Lest flüssig. Bleibt nicht stecken.'], ['4. Mal', 'Lest betont. So hört man gern zu.']]];
 const LZ_KARTEN = {
   tandem: [
-    ['Tandem: Trainerkind', '#cfe6ff', ['Gib das Startzeichen: 1, 2, 3, los!', 'Lest zusammen halblaut. Lies so schnell wie dein Partnerkind.', 'Zeige mit dem Finger, wo ihr gerade lest.', 'Dein Partnerkind liest ein Wort falsch? Warte kurz. Vielleicht merkt es den Fehler selbst.', 'Sonst sage: Stopp! Zeige auf das Wort und lies es richtig vor. Lest dann den ganzen Satz noch einmal.', 'Dein Partnerkind tippt auf den Tisch? Dann liest es allein. Zeige weiter mit dem Finger mit.', 'Sage deinem Partnerkind, was schon gut klappt.'], TANDEM_ZIELE],
-    ['Tandem: Sportlerkind', '#fde2a8', ['Lies zusammen mit deinem Trainerkind halblaut.', 'Du merkst einen Fehler? Lies das Wort noch einmal richtig.', 'Dein Trainerkind sagt Stopp? Hör dir das Wort an und sprich es nach. Lest dann den ganzen Satz noch einmal.', 'Du fühlst dich sicher? Tippe auf den Tisch. Dann liest du allein weiter.', 'Sprecht nach dem ersten Lesen über den Text. Kennt ihr alle Wörter?'], TANDEM_ZIELE]],
+    ['Tandem: Trainerkind', '#cfe6ff', ['Gib das Startzeichen: 1, 2, 3, los!', 'Lest zusammen halblaut. Lies so schnell wie dein Partnerkind.', 'Zeige mit dem Finger, wo ihr gerade lest.', 'Dein Partnerkind liest ein Wort falsch? Warte kurz. Vielleicht merkt es den Fehler selbst.', 'Sonst sage: Stopp! Zeige auf das Wort und lies es richtig vor. Lest dann den ganzen Satz noch einmal.', 'Dein Partnerkind tippt auf den Tisch? Dann liest es allein. Zeige weiter mit dem Finger mit.', 'Sage deinem Partnerkind, was schon gut klappt.']],
+    ['Tandem: Sportlerkind', '#fde2a8', ['Lies zusammen mit deinem Trainerkind halblaut.', 'Du merkst einen Fehler? Lies das Wort noch einmal richtig.', 'Dein Trainerkind sagt Stopp? Hör dir das Wort an und sprich es nach. Lest dann den ganzen Satz noch einmal.', 'Du fühlst dich sicher? Tippe auf den Tisch. Dann liest du allein weiter.', 'Sprecht nach dem ersten Lesen über den Text. Kennt ihr alle Wörter?', 'Lest den Text 3 oder 4 Mal.']]],
   wuerfel: [['Würfellesen', '#d7f0d2', ['Würfelt der Reihe nach.', 'Der Würfel zeigt ICH? Dann liest du vor.', 'Der Würfel zeigt DU? Dann suchst du ein Kind aus. Es liest vor.', 'Der Würfel zeigt WIR? Dann lest ihr alle zusammen halblaut.', 'Runde 1: Lest Absatz 1.', 'Runde 2: Fangt wieder oben an. Lest Absatz 1 und 2.', 'Runde 3: Lest Absatz 1, 2 und 3. So geht es weiter.', 'Alle anderen lesen leise mit dem Finger mit und helfen.', 'Zum Schluss lest ihr alle zusammen den ganzen Text.']]],
-  chor: [['Chorlesen', '#e3dcff', ['Lege den Finger unter das erste Wort.', 'Hör gut zu. Lies mit den Augen mit.', 'Achte auf das Startzeichen.', 'Lies zusammen mit allen halblaut. Bleib im gleichen Tempo.', 'Ein Strich: Mache eine kurze Pause. Zwei Striche: Mache eine lange Pause.', 'Du hast ein Wort verpasst? Steig beim nächsten Wort wieder ein.']]],
+  chor: [['Chorlesen', '#e3dcff', ['Lege den Finger unter das erste Wort.', 'Hör gut zu. Lies mit den Augen mit.', 'Achte auf das Startzeichen.', 'Lies zusammen mit allen halblaut. Bleib im gleichen Tempo.', 'Bei einem Strich machst du eine kurze Pause.', 'Du hast ein Wort verpasst? Steig beim nächsten Wort wieder ein.']]],
   echo: [['Echolesen', '#d2f1ee', ['Hör gut zu. Zeige mit dem Finger mit.', 'Sprich das Stück sofort nach.', 'Sprich genauso schnell und mit der gleichen Betonung.']]],
   hoerbuch: [['Lesen mit Hörbuch', '#f7d3e3', ['Setze die Kopfhörer auf.', 'Tippe auf Vorlesen.', 'Hör zu und lies mit den Augen mit.', 'Halte nach einem Absatz an.', 'Lies den Absatz selbst halblaut.', 'Zu schnell? Stelle das Tempo langsamer.']]],
-  theater: [['Vorlesetheater', '#ffd9c7', ['Lies das ganze Stück einmal leise. Frage nach Wörtern, die du nicht kennst.', 'Verteilt die Rollen.', 'Überlegt zusammen: Wie fühlt sich deine Figur? Wo sprichst du laut, wo leise? Wo sprichst du schnell, wo langsam? Wo machst du eine Pause?', 'Lest das Stück laut mit verteilten Rollen.', 'Sagt euch: Was klang schon gut? Was wollt ihr anders lesen?', 'Tauscht die Rollen. Lest das Stück noch einmal.', 'Plant euren Auftritt: Wer liest welche Rolle? Wo steht ihr? Wer gibt das Startzeichen?', 'Lest das Stück den anderen vor.']]]
+  theater: [['Vorlesetheater', '#ffd9c7', ['Verteilt die Rollen.', 'Lies deine Rolle 2 Mal leise für dich.', 'Lest das Stück zusammen laut. Achte darauf, wann du dran bist.', 'Wie fühlt sich deine Figur? Lies so, dass man es hört.', 'Übt das Stück noch 2 Mal.', 'Lest es den anderen vor.']]]
 };
 const lzText = (t, id) => ST.silben[id] ? silbenHtml(t) : esc(t);
 const LZ_SEITEN = [['ICH', '#cfe6ff'], ['DU', '#fde2a8'], ['WIR', '#d7f0d2']];
@@ -633,7 +631,7 @@ function lzNetz(){
 function blattKarten(){
   const reihe = ['tandem', 'wuerfel', 'chor', 'echo', 'hoerbuch', 'theater'].filter(hat);
   let h = '<div class="kopf"><div><div class="titel">So geht es</div><div class="unter">Karten für Kinder zum Ausschneiden, für die Tafel oder den Gruppentisch</div></div></div>';
-  h += reihe.map(v => LZ_KARTEN[v].map(k => '<div class="lz-karte" style="border-color:' + k[1] + '"><h3 style="background:' + k[1] + '">' + lzText(k[0], 'karten') + '</h3><ol>' + k[2].map(z => '<li>' + lzText(z, 'karten') + '</li>').join('') + '</ol>' + (k[3] ? '<div class="lz-ziele" style="background:' + k[1] + '"><b>' + lzText(k[3][0], 'karten') + '</b>' + k[3][1].map(z => '<div><b>' + lzText(z[0], 'karten') + '</b><span>' + lzText(z[1], 'karten') + '</span></div>').join('') + '</div>' : '') + '</div>').join('')).join('');
+  h += reihe.map(v => LZ_KARTEN[v].map(k => '<div class="lz-karte" style="border-color:' + k[1] + '"><h3 style="background:' + k[1] + '">' + lzText(k[0], 'karten') + '</h3><ol>' + k[2].map(z => '<li>' + lzText(z, 'karten') + '</li>').join('') + '</ol></div>').join('')).join('');
   if(hat('wuerfel')) h += '<div class="lz-bogen neueseite"><h2>Würfel zum Ausschneiden</h2><p>Am besten auf festes Papier drucken. Außen ausschneiden, an allen Linien falten, an den hellen Laschen kleben.</p>' + lzNetz() + '</div>';
   return h;
 }
@@ -650,7 +648,7 @@ function lzLehrkraft(){
   let h = '';
   if(hat('tandem')) h += '<h2 class="neueseite">Tandems bilden</h2><ol><li>Schreiben Sie die Klasse nach Lesestärke untereinander, zum Beispiel nach dem Ergebnis der Lesediagnose Ihrer Schule. Diese Liste bleibt bei Ihnen.</li><li>Teilen Sie die Liste in der Mitte und legen Sie beide Hälften nebeneinander.</li><li>Wer nebeneinandersteht, liest zusammen. Bei 24 Kindern liest also Kind 1 mit Kind 13, Kind 2 mit Kind 14. So ist der Abstand weder zu groß noch zu klein. Prüfen Sie, ob sich die beiden verstehen.</li></ol><p><b>Ein Kind fehlt oder die Zahl ist ungerade:</b> Lesen Sie zu dritt. Erst lesen alle drei zusammen, danach wechseln sich die beiden Kinder mit der gleichen Rolle ab. Bilden Sie die Tandems nach einigen Wochen neu.</p>';
   return h + '<p><b>Bitte nicht reihum lesen lassen, ohne dass vorher geübt wurde.</b> Dabei liest jedes Kind nur kurz, und wer unsicher ist, wird vor allen bloßgestellt. Besser ist es, wenn alle gleichzeitig halblaut lesen.</p>'
-    + '<p class="klein">Nach den Handreichungen zum Leseband aus Berlin und Rheinland-Pfalz, den Unterlagen der Grundschule Kirchdorf in Hamburg und dem Material zum Bremer Leseband (Landesinstitut für Schule).</p>';
+    + '<p class="klein">Nach den Handreichungen zum Leseband aus Berlin und Rheinland-Pfalz und den Unterlagen der Grundschule Kirchdorf in Hamburg.</p>';
 }
 
 /* ---------- Lesezeit-Uhr ---------- */
