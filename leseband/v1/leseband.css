@@ -224,6 +224,8 @@ body.aufnahme .blaetter{padding-bottom:200px}
 .lz-karte h3 .sb,.lz-karte h3 .sr{color:inherit}
 .lz-karte ol{margin:3mm 0;padding:0 6mm 0 13mm}
 .lz-karte li{font-size:14pt;line-height:1.45;margin:1.4mm 0}
+.lz-ziele{margin:0 5mm 4mm;padding:2.5mm 5mm;border-radius:10px;font-size:14pt;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.lz-ziele>div{display:flex;gap:4mm}.lz-ziele>div b{flex:0 0 17mm}
 .lz-karte li::marker{font-weight:700;color:var(--tinte)}
 .lz-netz{display:block;margin:6mm auto 0;max-width:100%;font-family:var(--schrift);-webkit-print-color-adjust:exact;print-color-adjust:exact}
 /* Lesepass */
