@@ -348,7 +348,8 @@ function besteStimme(){ const SPASS = ['eddy', 'flo', 'grandma', 'grandpa', 'oma
     const n = (v.name || '').toLowerCase(), u = (v.voiceURI || '').toLowerCase(); if(u.indexOf('eloquence') >= 0 || u.indexOf('novelty') >= 0 || SPASS.some(x => n.indexOf(x) === 0)) return;
     let pk = 0; if(u.indexOf('premium') >= 0 || n.indexOf('premium') >= 0) pk += 100; else if(u.indexOf('enhanced') >= 0 || n.indexOf('erweitert') >= 0 || n.indexOf('enhanced') >= 0) pk += 50;
     const g = GUT.findIndex(x => n.indexOf(x) === 0); if(g >= 0) pk += 20 - g; if(l === 'de-de') pk += 5; if(v.localService) pk += 1; if(pk > bp){ bp = pk; beste = v; } });
-  return beste; }
+  /* Safari zeigt Webseiten nur die einfachen Stimmen (Anna). Ohne genannte Stimme nimmt das Gerät die in den Einstellungen gewählte, z. B. Petra Premium */
+  return bp < 50 && (navigator.vendor || '').indexOf('Apple') === 0 ? null : beste; }
 function hoerFeld(){ return FK.an ? FK.feld : document.querySelector('#b-' + ST.blatt + ' .textfeld'); }
 function hoerMarke(gi, satz){ const f = hoerFeld(); if(!f) return;
   f.querySelectorAll('.lesen-w,.lesen-s').forEach(e => e.classList.remove('lesen-w', 'lesen-s'));
@@ -481,9 +482,9 @@ function fokusAn(){
   else { const f = document.querySelector('#b-' + ST.blatt + ' .textfeld'); if(!f || !f._woerter) return; FK.woerter = f._woerter; }
   const el = document.createElement('div'); el.id = 'lb-fokus'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Zeilenfokus');
   el.innerHTML = '<div class="fk-buehne"><div class="fk-text"></div></div><div class="fk-band"></div>'
-    + '<div class="fk-leiste"><span class="fk-wahl"><button data-f="zeile">Zeile für Zeile</button><button data-f="wort">Wort für Wort</button></span><button data-f="silben">Silben</button><button data-f="hoer">Vorlesen</button><button data-f="klein" aria-label="Schrift kleiner">A−</button><button data-f="gross" aria-label="Schrift größer">A+</button><button data-f="zu">Schließen</button></div>'
+    + '<div class="fk-leiste"><span class="fk-wahl"><button data-f="zeile">Zeile für Zeile</button><button data-f="wort">Wort für Wort</button></span><button data-f="silben">Silben</button><button data-f="hoer">Vorlesen</button><button data-f="klein" aria-label="Schrift kleiner">A−</button><button data-f="gross" aria-label="Schrift größer">A+</button><button class="lb-voll">Vollbild</button><button data-f="zu">Schließen</button></div>'
     + '<button class="fk-pfeil fk-hoch" data-f="hoch" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><button class="fk-pfeil fk-runter" data-f="runter" aria-label="Weiter"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>';
-  document.body.appendChild(el); document.body.classList.add('fokus');
+  document.body.appendChild(el); document.body.classList.add('fokus'); vollKnoepfe();
   FK.an = true; FK.i = 0; FK.feld = el.querySelector('.fk-text'); FK.feld._woerter = FK.woerter;
   const tun = { zeile: () => { FK.art = 'zeile'; fokusSetzen(); }, wort: () => { FK.art = 'wort'; fokusSetzen(); },
     silben: () => { const k = fokusKey(); ST.silben[k] = !ST.silben[k]; fokusSetzen(); },
@@ -578,10 +579,10 @@ function buchAuf(art){
   const b = BLAETTER.find(x => x.id === ST.blatt), st = b && b.stufe; if(!buchGeht(st)) return;
   hoerStopp(); if(AUF.an) aufAus(); knoepfe();
   const html = buchHtml(art, st), el = document.createElement('div'); el.id = 'lb-buch';
-  el.innerHTML = '<div class="bu-leiste"><button data-u="zu">Zurück zum Leseband</button><span>' + BUCH[art].name + ' ' + st.zeichen + '</span><button data-u="sichern">Als Datei speichern</button></div><div class="bu-warte">Die Bilder werden geladen …</div>';
+  el.innerHTML = '<div class="bu-leiste"><button data-u="zu">Zurück zum Leseband</button><span>' + BUCH[art].name + ' ' + st.zeichen + '</span><span class="bu-rechts">' + (art === 'klapp' ? '<button class="lb-voll">Vollbild</button>' : '') + '<button data-u="sichern">Als Datei speichern</button></span></div><div class="bu-warte">Die Bilder werden geladen …</div>';
   const f = document.createElement('iframe'); f.title = BUCH[art].name; f.setAttribute('allow', 'fullscreen; autoplay'); f.setAttribute('allowfullscreen', '');
   f.onload = () => { const w = el.querySelector('.bu-warte'); if(w) w.remove(); };
-  f.srcdoc = html; el.appendChild(f); document.body.appendChild(el); document.body.classList.add('fokus');
+  f.srcdoc = html; el.appendChild(f); document.body.appendChild(el); vollKnoepfe(); document.body.classList.add('fokus');
   el.querySelector('[data-u=zu]').onclick = () => { const br = bruecke(); if(br){ try{ br.stopp(); }catch(e){} } if('speechSynthesis' in window) speechSynthesis.cancel(); el.remove(); document.body.classList.remove('fokus'); };
   el.querySelector('[data-u=sichern]').onclick = () => dateiSichern(html, dateiName() + ' ' + BUCH[art].name + '.html'); }
 const dateiName = () => String(C.titel || 'Leseband').split('/').join(' ').split(':').join(' ').trim();
@@ -593,7 +594,7 @@ document.title = C.titel ? C.titel + ' · Leseband' : 'Leseband';
 const wurzel = document.createElement('div');
 wurzel.id = 'leseband';
 wurzel.innerHTML = '<nav class="leiste"><div class="reiter">' + BLAETTER.map(b => '<button data-blatt="' + b.id + '">' + b.knopf + '</button>').join('') + '</div>'
-  + '<div class="werkzeug"><button id="lb-hoer" title="Text vorlesen">Vorlesen</button><button id="lb-tempo" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-einspr" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button><button id="lb-silben" title="Silbenschrift ein- und ausschalten">Silben</button><button id="lb-beton" title="Betonungszeichen ein- und ausschalten">Betonung</button><button id="lb-zfokus" title="Nur eine Zeile oder ein Wort hell zeigen">Zeilenfokus</button><button id="lb-klapp" title="Aus diesem Text ein Klappbuch machen">Klappbuch</button><button id="lb-kino" title="Aus diesem Text ein Bilderbuchkino machen">Bilderbuchkino</button><button id="lb-klein" title="Schrift kleiner">A−</button><button id="lb-gross" title="Schrift größer">A+</button><button id="lb-druck">Drucken</button><button id="lb-alles">Alles drucken</button></div></nav>'
+  + '<div class="werkzeug"><button id="lb-hoer" title="Text vorlesen">Vorlesen</button><button id="lb-tempo" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-einspr" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button><button id="lb-silben" title="Silbenschrift ein- und ausschalten">Silben</button><button id="lb-beton" title="Betonungszeichen ein- und ausschalten">Betonung</button><button id="lb-zfokus" title="Nur eine Zeile oder ein Wort hell zeigen">Zeilenfokus</button><button id="lb-klapp" title="Aus diesem Text ein Klappbuch machen">Klappbuch</button><button id="lb-kino" title="Aus diesem Text ein Bilderbuchkino machen">Bilderbuchkino</button><button id="lb-klein" title="Schrift kleiner">A−</button><button id="lb-gross" title="Schrift größer">A+</button><button class="lb-voll" title="Ganzer Bildschirm">Vollbild</button><button id="lb-druck">Drucken</button><button id="lb-alles">Alles drucken</button></div></nav>'
   + '<main class="blaetter">' + BLAETTER.map(b => '<section class="blatt" id="b-' + b.id + '"></section>').join('') + '</main>';
 document.body.appendChild(wurzel);
 
@@ -633,12 +634,19 @@ function knoepfe(){ const b = BLAETTER.find(x => x.id === ST.blatt), text = !!(b
   $('#lb-einspr').classList.toggle('an', AUF.an);
   const s = $('#lb-sichern'); s.style.display = hat('hoerbuch') && tonDa() && (AUF.neu || AUF.an) ? '' : 'none'; s.classList.toggle('an', AUF.neu); }
 function alleZeichnen(){ BLAETTER.forEach(b => zeichnen(b.id)); }
-/* Das Blatt ist so breit wie A4. Auf schmalen Bildschirmen wird es verkleinert, die Zeilen bleiben gleich. */
+/* Vollbild: Leseband, Zeilenfokus und Klappbuch nutzen denselben Knopf. Er fehlt, wo das Gerät kein Vollbild erlaubt (z. B. App html-klick) */
+const VDOK = document.documentElement, vollAn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const vollGeht = () => !!((VDOK.requestFullscreen || VDOK.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
+function vollKnoepfe(){ document.querySelectorAll('.lb-voll').forEach(k => { k.style.display = vollGeht() ? '' : 'none'; k.textContent = vollAn() ? 'Vollbild beenden' : 'Vollbild'; k.classList.toggle('an', vollAn()); k.onclick = vollbild; }); }
+function vollbild(){ const p = vollAn() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (VDOK.requestFullscreen || VDOK.webkitRequestFullscreen).call(VDOK); if(p && p.catch) p.catch(() => {}); }
+['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, () => { vollKnoepfe(); massstab(); }));
+/* Das Blatt ist so breit wie A4. Auf schmalen Bildschirmen wird es verkleinert, im Vollbild vergrößert, die Zeilen bleiben gleich. */
 function massstab(){
   const el = $('.blaetter'), voll = 794 + 40, w = window.innerWidth;
-  el.style.zoom = w < voll ? String(Math.max(.4, w / voll)) : '1';
+  el.style.zoom = w < voll ? String(Math.max(.4, w / voll)) : vollAn() ? String(Math.min(1.8, w / voll)) : '1';
 }
 document.querySelectorAll('.reiter button').forEach(k => k.onclick = () => zeigen(k.dataset.blatt));
+vollKnoepfe();
 $('#lb-hoer').onclick = () => { if(AUF.an) aufAus(); if(HOER.an) hoerStopp(); else hoerStart(); knoepfe(); };
 $('#lb-einspr').onclick = () => { if(AUF.an){ aufAus(); knoepfe(); } else aufAn(); };
 $('#lb-sichern').onclick = tonSichern;
