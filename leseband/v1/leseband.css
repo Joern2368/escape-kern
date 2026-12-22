@@ -33,7 +33,10 @@ button{font-family:var(--schrift);cursor:pointer}
 .mn-zeile{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 43px;font-size:17px}.mn-zeile span{margin-right:auto}
 .leiste .werkzeug .mn-zeile button{width:54px;justify-content:center;background:#ece5d5;font-weight:700}
 @media (hover:none){.leiste .mn-feld button:hover{background:none}.leiste .mn-feld button.an:hover{background:#ffe9a8}}
-/* Eine Zeile, wenn der Platz reicht (Stufen z1 bis z6 setzt leistePassen) */
+/* Vorlesen mit Pfeil daneben: Tempo und Einsprechen */
+.split{display:inline-flex}.leiste .split>#lb-hoer{border-radius:10px 0 0 10px;padding-right:8px}
+.leiste .split>.mn-knopf{border-radius:0 10px 10px 0;padding:10px 9px 10px 11px;border-left:1.5px solid rgba(255,255,255,.22);min-width:38px;justify-content:center}
+/* Eine Zeile, wenn der Platz reicht (Stufen z1 bis z5 setzt leistePassen) */
 .gruppe{display:inline-flex;align-items:center;gap:3px;background:rgba(0,0,0,.2);border-radius:12px;padding:0 3px 0 0;color:#fff;font-size:17px}
 .gr-name{padding:0 5px 0 13px}
 .leiste .gruppe button{min-width:46px;justify-content:center;padding-left:9px;padding-right:9px}
@@ -45,11 +48,11 @@ button{font-family:var(--schrift);cursor:pointer}
 .leiste.z0 .reiter{margin-bottom:8px}
 .leiste.z2 button,.leiste.z3 button,.leiste.z4 button,.leiste.z2 .gruppe,.leiste.z3 .gruppe,.leiste.z4 .gruppe{font-size:16px}
 .leiste.z2 button,.leiste.z3 button{padding-left:11px;padding-right:11px}
-.leiste.z3 .wz>button::before,.leiste.z3 .mn-knopf::before,.leiste.z4 .wz>button::before,.leiste.z4 .mn-knopf::before{display:none}
+.leiste.z3 #lb-hoer::before,.leiste.z4 #lb-hoer::before,.leiste.z3 .wz>button::before,.leiste.z3 .mn-knopf::before,.leiste.z4 .wz>button::before,.leiste.z4 .mn-knopf::before{display:none}
 .leiste.z3{gap:16px}
-.leiste.z4{gap:12px;padding-left:8px;padding-right:8px}.leiste.z4 .reiter,.leiste.z4 .wz,.leiste.z4 .werkzeug{gap:4px}
-.leiste.z4 button{padding-left:8px;padding-right:8px}.leiste.z4 .mn-knopf{gap:5px}.leiste.z4 .gr-name{padding-left:9px}.leiste.z4 .gruppe button{min-width:44px;padding-left:5px;padding-right:5px}
-@media (max-width:900px){.leiste button{padding:10px 10px;font-size:16px}.leiste{padding:8px}.leiste .reiter,.wz{gap:5px}.leiste .wz>button::before,.leiste .mn-knopf::before{display:none}}
+.leiste.z4{gap:8px;padding-left:6px;padding-right:6px}.leiste.z4 .reiter,.leiste.z4 .wz,.leiste.z4 .werkzeug{gap:3px}
+.leiste.z4 button{padding-left:7.5px;padding-right:7.5px}.leiste.z4 .mn-knopf{gap:4px}.leiste.z4 .split>#lb-hoer{padding-right:5px}.leiste.z4 .split>.mn-knopf{padding:10px 6px 10px 7px;min-width:32px}.leiste.z4 .gr-name{padding-left:9px}.leiste.z4 .gruppe button{min-width:44px;padding-left:5px;padding-right:5px}
+@media (max-width:900px){.leiste button{padding:10px 10px;font-size:16px}.leiste{padding:8px}.leiste .reiter,.wz{gap:5px}.leiste .wz>button::before,.leiste #lb-hoer::before,.leiste .mn-knopf::before{display:none}}
 /* Symbole der Knöpfe */
 .i-ton{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209v6h4l5%204V5L8%209zM16.5%208.5a5%205%200%200%201%200%207M19%206a9%209%200%200%201%200%2012%22/%3E%3C/svg%3E")}
 .i-tempo{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2018a9%209%200%201%201%2014%200M12%2014l4-5%22/%3E%3C/svg%3E")}
@@ -67,6 +70,7 @@ button{font-family:var(--schrift);cursor:pointer}
 
 /* Blätter: A4-breit, auf dem Bildschirm wie Papier */
 .blaetter{padding:20px 0 60px}
+.druckfenster .blatt{display:block}.druckhinweis{padding:16px;background:var(--gruen);color:#fff;font-size:22px;text-align:center}
 .blatt{display:none;width:210mm;min-height:200mm;margin:0 auto 24px;padding:15mm;background:var(--papier);box-shadow:0 3px 14px rgba(0,0,0,.18);border-radius:4px}
 .blatt.sichtbar{display:block}
 .kopf{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid var(--gruen);padding-bottom:3mm;margin-bottom:6mm}
