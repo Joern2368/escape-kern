@@ -177,7 +177,9 @@ const TON = {
 /* ---------- Silbenschrift (wie im Escape Game) ---------- */
 const VOK='aeiouäöüy', DIPH=['ei','ai','au','eu','äu','ie','ey','ay'];
 const ONSET=['schl','schr','schw','str','spr','spl','sch','ch','ck','ph','qu','bl','br','dr','fl','fr','gl','gr','kl','kr','pl','pr','tr','zw','th'];
+/* C.silben (wahlweise, schreibt die Leseband-Datei): Wort klein geschrieben -> Längen der Silben, z. B. { beispiel: [3, 5] } */
 function silbenWort(w){ const l=w.toLowerCase(), k=[]; let i=0;
+  const eig=C.silben && C.silben[l]; if(Array.isArray(eig)){ let a=0; return eig.map(n=>{ const s=w.slice(a,a+n); a+=n; return s; }); }
   while(i<l.length){ if(VOK.includes(l[i]) && !(l[i]==='u' && l[i-1]==='q')){ let j=i+1; if(DIPH.includes(l.slice(i,i+2)) || (l[i+1]===l[i] && 'aeo'.includes(l[i]))) j=i+2; k.push([i,j]); i=j; } else i++; }
   if(k.length<2) return [w]; const out=[]; let s=0;
   for(let n=0;n<k.length-1;n++){ const a=k[n][1], b=k[n+1][0], kons=l.slice(a,b); let on=kons.slice(-1); for(const o of ONSET) if(kons.endsWith(o) && o.length>on.length) on=o; const cut=b-on.length; if(cut>s){ out.push(w.slice(s,cut)); s=cut; } }

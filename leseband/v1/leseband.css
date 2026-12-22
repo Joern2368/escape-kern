@@ -109,6 +109,14 @@ body.fokus{overflow:hidden}
 @media (prefers-reduced-motion:reduce){.fk-text{transition:none}}
 @media print{#lb-fokus{display:none!important}}
 
+/* Klappbuch und Bilderbuchkino im eigenen Rahmen */
+#lb-buch{position:fixed;inset:0;z-index:30;background:#221e1a;display:flex;flex-direction:column}
+.bu-leiste{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:max(6px,env(safe-area-inset-top)) 12px 6px;background:var(--gruen);color:#fff;font-size:17px}
+.bu-leiste button{border:0;border-radius:10px;padding:8px 14px;font-size:17px;min-height:44px;background:rgba(255,255,255,.18);color:#fff}
+.bu-warte{position:absolute;inset:60px 0 0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px}
+#lb-buch iframe{position:relative;flex:1;width:100%;border:0}
+@media print{#lb-buch{display:none!important}}
+
 /* Druck: ein Blatt oder alle Blätter */
 @page{size:A4;margin:15mm}
 .aufleiste{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;background:var(--gruen);color:#fff;border-radius:16px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.28);width:max-content;max-width:calc(100% - 24px);font-size:17px}

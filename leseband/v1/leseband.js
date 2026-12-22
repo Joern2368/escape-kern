@@ -55,6 +55,8 @@ function silbenWort(w){
   if(w.indexOf(PUNKT) >= 0) return w.split(PUNKT).filter(Boolean);
   const g = gelernt(w); if(g) return g;
   const v = vorsilbe(w); if(v) return silbenWort(w.slice(0, v)).concat(silbenWort(w.slice(v)));
+  return silbenAuto(w); }
+function silbenAuto(w){
   const l = w.toLowerCase(), kerne = [];
   let i = 0;
   while(i < l.length){
@@ -151,6 +153,7 @@ function pruefen(){
     p.push({ ok: q >= 1.05 && q <= 1.35, t: 'Stufe ●●● ist ' + Math.round(q * 100) + ' % so lang wie Stufe ●● (Ziel: etwa 120 %).' }); }
   const abs = da.map(s => MESS[s.key].absaetze);
   if(da.length > 1) p.push({ ok: abs.every(a => a === abs[0]), t: abs.every(a => a === abs[0]) ? 'Alle Stufen haben gleich viele Absätze (' + abs[0] + '). Jeder Absatz handelt in allen Stufen vom Gleichen.' : 'Die Stufen haben verschieden viele Absätze (' + abs.join(', ') + '). Sie sollten gleich aufgebaut sein.' });
+  if(bilder.length && !da.every(s => C[s.key].length === bilder.length)) p.push({ ok: false, t: 'Klappbuch und Bilderbuchkino: Es gibt ' + bilder.length + ' Bilder. Die Knöpfe erscheinen nur bei Stufen mit genauso vielen Absätzen.' });
   const g = LAENGE[klasse];
   if(g) p.push({ ok: m2.woerter >= g[0] * .85 && m2.woerter <= g[1] * 1.15, t: mitte.name + ' hat ' + m2.woerter + ' Wörter. Vorschlag für Klasse ' + klasse + ': ' + g[0] + ' bis ' + g[1] + ' Wörter, damit der Text in einer Lesezeit mehrmals gelesen werden kann.' });
   return p;
@@ -463,9 +466,7 @@ function tonSichern(){ if(AUF.laeuft) aufPause();
   if(a >= 0 && e > a) q = q.slice(0, a) + q.slice(e + E.length);
   const block = A + '<script>window.LB_TON=' + JSON.stringify(daten) + ';</' + 'script>' + E, i = q.indexOf('<body>');
   q = i >= 0 ? q.slice(0, i + 6) + block + q.slice(i + 6) : q.split('</head>').join(block + '</head>');
-  const name = String(C.titel || 'Leseband').split('/').join(' ').split(':').join(' ').trim() + ' mit Stimme.html';
-  const url = URL.createObjectURL(new Blob([q], { type: 'text/html' })), l = document.createElement('a');
-  l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 120000);
+  const name = dateiName() + ' mit Stimme.html'; dateiSichern(q, name);
   AUF.neu = false; AUF.text = 'Gespeichert als „' + name + '“. Diese Datei an die Kinder geben.'; if(AUF.an) aufLeiste(); knoepfe(); }
 
 /* ---------- Zeilenfokus: Vollbild, nur eine Zeile (oder ein Wort) ist hell, der Rest liegt im Dunkeln ---------- */
@@ -537,12 +538,62 @@ document.addEventListener('keydown', e => { if(!FK.an) return; const aufKnopf = 
   else if(['ArrowUp', 'ArrowLeft', 'PageUp'].indexOf(e.key) >= 0){ e.preventDefault(); fokusGeh(-1); } });
 window.addEventListener('resize', () => { if(FK.an) fokusSetzen(); });
 
+/* ---------- Bücher: aus einer Stufe ein Klappbuch oder ein Bilderbuchkino machen ----------
+   bilder im CONFIG: je Absatz eine Szene { buehne, nah, film }, für alle Stufen dieselbe. Aussehen der Personen einmal in personen.
+   Die Bücher laufen in einem eigenen Rahmen mit ihrer Engine aus dem Netz, das Leseband bleibt dahinter offen. */
+const BUCH = {
+  klapp: { name: 'Klappbuch', ort: 'klappbuch/v1/', css: 'klappbuch.css', js: 'klappbuch.js', unter: 'Ein Klappbuch zum Lesen und Entdecken' },
+  kino: { name: 'Bilderbuchkino', ort: 'bilderbuchkino/v1/', css: 'kino.css', js: 'kino.js', unter: 'Ein Bilderbuchkino zum gemeinsamen Lesen' } };
+/* window.LB_NETZ: nur zum Prüfen mit einem lokalen Server */
+const netz = () => window.LB_NETZ || 'https:' + '/'.repeat(2) + 'joern2368.github.io/escape-kern/';
+const bilder = Array.isArray(C.bilder) ? C.bilder.filter(b => b && b.buehne) : [];
+const buchGeht = st => !!st && bilder.length > 0 && C[st.key].length === bilder.length;
+/* Lange Absätze werden am Satzende auf mehrere Seiten verteilt: Im Kino soll wenig Text stehen, im Klappbuch soll niemand scrollen */
+function buchTeilen(woerter, hoechstens){
+  if(woerter.length <= hoechstens) return [woerter];
+  let best = -1; woerter.forEach((w, i) => { if(i < woerter.length - 1 && satzEnde(w) && (best < 0 || Math.abs(i + 1 - woerter.length / 2) < Math.abs(best - woerter.length / 2))) best = i + 1; });
+  return best < 0 ? [woerter] : buchTeilen(woerter.slice(0, best), hoechstens).concat(buchTeilen(woerter.slice(best), hoechstens)); }
+function buchInhalt(art, st){
+  const leute = {}; (Array.isArray(C.personen) ? C.personen : []).forEach(p => { leute[p.name] = p; });
+  const seiten = [];
+  C[st.key].forEach((absatz, i) => { const b = bilder[i];
+    const szene = Object.assign({}, b.buehne, { teile: (b.buehne.teile || []).map(t => Object.assign({}, leute[t.name] || {}, t)) });
+    buchTeilen(zerlegen(absatz), art === 'kino' ? 26 : 40).forEach((w, k) => {
+      const s = { seite: seiten.length + 1, buehne: JSON.parse(JSON.stringify(szene)), text: w.map(x => x.t).join(' ') };
+      if(art === 'kino'){ const film = k ? (k === 1 ? b.film2 : null) : b.film, nah = k ? (k === 1 ? b.nah2 : null) : b.nah; if(film) s.film = film; if(nah) s.nah = nah; }
+      seiten.push(s); }); });
+  /* Wörter, die das Buch sonst anders trennen würde als das Leseband */
+  const silben = {}; seiten.forEach(s => { let w = ''; [...s.text + ' '].forEach(c => { if(istLaut(c)){ w += c; return; } if(w){ const t = silbenWort(w); if(t.join(PUNKT) !== silbenAuto(w).join(PUNKT)) silben[w.toLowerCase()] = t.map(x => x.length); } w = ''; }); });
+  return { titel: C.titel || 'Lesetext', untertitel: BUCH[art].unter, stil: 'popup', silbenschrift: !!ST.silben[st.key], silben: silben, ablauf: seiten }; }
+function buchHtml(art, st){
+  const B = BUCH[art], a = '<scr' + 'ipt', z = '</scr' + 'ipt>';
+  return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="htmlklick-kategorie" content="buch"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>' + esc(C.titel || 'Lesetext') + '</title>'
+    + a + '>function zeigeFehler(t){var d=document.createElement("div");d.style.cssText="position:fixed;left:0;right:0;top:0;z-index:999;background:#a8321f;color:#fff;padding:16px;font:17px sans-serif;line-height:1.4";d.textContent=t;(document.body||document.documentElement).appendChild(d)}'
+    + 'function laden(){zeigeFehler("Die Buchdateien konnten nicht geladen werden. Bitte das Internet prüfen und das Buch noch einmal öffnen.")}'
+    + 'try{if(window.parent!==window&&window.parent.htmlKlickSprache)window.htmlKlickSprache=window.parent.htmlKlickSprache}catch(e){}' + z
+    + '<link rel="stylesheet" href="' + netz() + B.ort + B.css + '" onerror="laden()"></head><body>'
+    + a + '>const CONFIG = ' + JSON.stringify(buchInhalt(art, st)).split('<').join('') + ';' + z
+    + a + ' src="' + netz() + B.ort + B.js + '" onerror="laden()">' + z + '</body></html>'; }
+function buchAuf(art){
+  const b = BLAETTER.find(x => x.id === ST.blatt), st = b && b.stufe; if(!buchGeht(st)) return;
+  hoerStopp(); if(AUF.an) aufAus(); knoepfe();
+  const html = buchHtml(art, st), el = document.createElement('div'); el.id = 'lb-buch';
+  el.innerHTML = '<div class="bu-leiste"><button data-u="zu">Zurück zum Leseband</button><span>' + BUCH[art].name + ' ' + st.zeichen + '</span><button data-u="sichern">Als Datei speichern</button></div><div class="bu-warte">Die Bilder werden geladen …</div>';
+  const f = document.createElement('iframe'); f.title = BUCH[art].name; f.setAttribute('allow', 'fullscreen; autoplay'); f.setAttribute('allowfullscreen', '');
+  f.onload = () => { const w = el.querySelector('.bu-warte'); if(w) w.remove(); };
+  f.srcdoc = html; el.appendChild(f); document.body.appendChild(el); document.body.classList.add('fokus');
+  el.querySelector('[data-u=zu]').onclick = () => { const br = bruecke(); if(br){ try{ br.stopp(); }catch(e){} } if('speechSynthesis' in window) speechSynthesis.cancel(); el.remove(); document.body.classList.remove('fokus'); };
+  el.querySelector('[data-u=sichern]').onclick = () => dateiSichern(html, dateiName() + ' ' + BUCH[art].name + '.html'); }
+const dateiName = () => String(C.titel || 'Leseband').split('/').join(' ').split(':').join(' ').trim();
+function dateiSichern(html, name){ const url = URL.createObjectURL(new Blob([html], { type: 'text/html' })), l = document.createElement('a');
+  l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 120000); }
+
 /* ---------- Aufbau ---------- */
 document.title = C.titel ? C.titel + ' · Leseband' : 'Leseband';
 const wurzel = document.createElement('div');
 wurzel.id = 'leseband';
 wurzel.innerHTML = '<nav class="leiste"><div class="reiter">' + BLAETTER.map(b => '<button data-blatt="' + b.id + '">' + b.knopf + '</button>').join('') + '</div>'
-  + '<div class="werkzeug"><button id="lb-hoer" title="Text vorlesen">Vorlesen</button><button id="lb-tempo" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-einspr" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button><button id="lb-silben" title="Silbenschrift ein- und ausschalten">Silben</button><button id="lb-beton" title="Betonungszeichen ein- und ausschalten">Betonung</button><button id="lb-zfokus" title="Nur eine Zeile oder ein Wort hell zeigen">Zeilenfokus</button><button id="lb-klein" title="Schrift kleiner">A−</button><button id="lb-gross" title="Schrift größer">A+</button><button id="lb-druck">Drucken</button><button id="lb-alles">Alles drucken</button></div></nav>'
+  + '<div class="werkzeug"><button id="lb-hoer" title="Text vorlesen">Vorlesen</button><button id="lb-tempo" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-einspr" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button><button id="lb-silben" title="Silbenschrift ein- und ausschalten">Silben</button><button id="lb-beton" title="Betonungszeichen ein- und ausschalten">Betonung</button><button id="lb-zfokus" title="Nur eine Zeile oder ein Wort hell zeigen">Zeilenfokus</button><button id="lb-klapp" title="Aus diesem Text ein Klappbuch machen">Klappbuch</button><button id="lb-kino" title="Aus diesem Text ein Bilderbuchkino machen">Bilderbuchkino</button><button id="lb-klein" title="Schrift kleiner">A−</button><button id="lb-gross" title="Schrift größer">A+</button><button id="lb-druck">Drucken</button><button id="lb-alles">Alles drucken</button></div></nav>'
   + '<main class="blaetter">' + BLAETTER.map(b => '<section class="blatt" id="b-' + b.id + '"></section>').join('') + '</main>';
 document.body.appendChild(wurzel);
 
@@ -567,6 +618,7 @@ function zeigen(id){
   sk.style.display = silbenGeht ? '' : 'none';
   bk.style.display = id === 'chor' ? '' : 'none';
   bk.classList.toggle('an', ST.betonung);
+  $('#lb-klapp').style.display = $('#lb-kino').style.display = buchGeht(b.stufe) ? '' : 'none';
   $('#lb-zfokus').style.display = fokusGeht(id) ? '' : 'none';
   sk.classList.toggle('an', silbenGeht && !!ST.silben[b.stufe ? b.stufe.key : id]);
   zeichnen(id);
@@ -596,6 +648,8 @@ $('#lb-tempo').onclick = () => { HOER.tempo = (HOER.tempo + 1) % TEMPI.length; $
 if('speechSynthesis' in window && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => {});
 $('#lb-silben').onclick = () => { const b = BLAETTER.find(x => x.id === ST.blatt), k = b.stufe ? b.stufe.key : b.id; ST.silben[k] = !ST.silben[k]; zeigen(ST.blatt); };
 $('#lb-beton').onclick = () => { ST.betonung = !ST.betonung; zeigen(ST.blatt); };
+$('#lb-klapp').onclick = () => buchAuf('klapp');
+$('#lb-kino').onclick = () => buchAuf('kino');
 $('#lb-zfokus').onclick = fokusAn;
 $('#lb-klein').onclick = () => { ST.groesse = Math.max(.7, Math.round((ST.groesse - .1) * 10) / 10); zeigen(ST.blatt); };
 $('#lb-gross').onclick = () => { ST.groesse = Math.min(1.8, Math.round((ST.groesse + .1) * 10) / 10); zeigen(ST.blatt); };
