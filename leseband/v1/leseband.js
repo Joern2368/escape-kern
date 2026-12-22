@@ -201,8 +201,9 @@ const LIT = [
   'Yano, Y., Long, M. H. und Ross, S. (1994): The effects of simplified and elaborated texts on foreign language reading comprehension. Language Learning 44 (2), S. 189–219.' ];
 
 /* ---------- Zustand ---------- */
-const ST = { blatt: 'lehrkraft', groesse: 1, silben: {}, rolle: '' };
-da.forEach(s => { ST.silben[s.key] = !!C.silbenschrift; });
+/* Silbenschrift ist auf allen Kinderblättern an, außer der Code sagt ausdrücklich false (ältere Dateien) */
+const ST = { blatt: 'lehrkraft', groesse: 1, silben: {}, betonung: true, rolle: '' };
+da.map(s => s.key).concat(['chor', 'theater', 'fragen']).forEach(k => { ST.silben[k] = C.silbenschrift !== false; });
 ST.silben.aufwaermen = true;
 try{ const q = new URLSearchParams(location.search).get('blatt'); if(q) ST.blatt = q; }catch(e){}
 const GRUNDPT = klasse <= 2 ? 19 : klasse <= 4 ? 16 : klasse <= 6 ? 14 : 13;
@@ -212,7 +213,7 @@ const pt = st => (GRUNDPT + (st && st.nr === 1 ? 2 : 0)) * ST.groesse;
 function wortHtml(w, mitSilben, mitBetonung){
   let h = mitSilben ? silbenHtml(w.t) : esc(w.t);
   if(mitBetonung && w.fett) h = '<b>' + h + '</b>';
-  if(mitBetonung && w.pause) h += '<span class="pause"> ' + '/'.repeat(w.pause) + '</span>';
+  if(mitBetonung && w.pause) h += '<span class="pause' + (mitSilben ? ' ps' : '') + '"> ' + '/'.repeat(w.pause) + '</span>';
   return h;
 }
 /* Zeilen werden einmal gemessen und dann fest gesetzt, damit Bildschirm und Druck gleich zählen */
@@ -262,7 +263,7 @@ function blattLehrkraft(){
   h += '<h2>Wochenplan</h2><table class="plan"><tbody>' + plan().map((t, i) => '<tr><th>' + tage[i] + '</th><td>' + t.map(x => '<div><span class="min">' + x[1] + ' Min.</span> ' + esc(x[0]) + '</div>').join('') + '</td></tr>').join('') + '</tbody></table>';
   h += '<p class="klein">Ein Vorschlag. Viele Schulen bleiben über Wochen beim selben Verfahren, damit es zur Routine wird. Wer welche Stufe liest: Beim Chorlesen lesen alle ' + mitte.name + '. Im Tandem lesen beide Kinder dieselbe Stufe, passend zum übenden Kind. Beim Würfellesen hat jede Gruppe ihre Stufe.</p>';
   if(aufwaermen.length) h += '<h2>Aufwärmwörter</h2><p class="aufw-liste">' + aufwaermen.map(w => esc(silbenWort(w).join(PUNKT))).join(' &nbsp; ') + '</p>';
-  if(fragen.length) h += '<h2>Lösungen zu den Fragen</h2><ol>' + fragen.map(f => '<li>' + esc(f.frage) + '<br><i>' + esc(f.antwort || '') + '</i></li>').join('') + '</ol>';
+  if(fragen.length) h += '<h2>Lösungen zu den Fragen</h2><ol class="loesung">' + fragen.map(f => '<li>' + esc(f.frage) + ' <i>' + esc(f.antwort || '') + '</i></li>').join('') + '</ol>';
   h += '<h2 class="neueseite">So geht es</h2>' + verfahren.concat(['minute']).filter((v, i, a) => METHODE[v] && a.indexOf(v) === i).map(v => '<p><b>' + METHODE[v][0] + ':</b> ' + METHODE[v][1] + '</p>').join('');
   h += '<h2 class="neueseite">Der Text in Zahlen</h2><p class="klein">Diese Werte rechnet das Blatt selbst aus dem Text aus.</p><table class="zahlen"><thead><tr><th></th>' + da.map(s => '<th>' + s.zeichen + '</th>').join('') + '</tr></thead><tbody>'
     + [['Wörter', m => m.woerter], ['Sätze', m => m.saetze], ['Wörter pro Satz (Durchschnitt)', m => m.schnitt.toFixed(1).replace('.', ',')], ['Längster Satz (Wörter)', m => m.laengster], ['Lange Wörter (mehr als 6 Buchstaben)', m => Math.round(m.langAnteil * 100) + ' %'], ['Lesbarkeitsindex LIX', m => Math.round(m.lix)]]
@@ -276,7 +277,7 @@ function blattLehrkraft(){
   return h;
 }
 function blattText(st, betonung){
-  let h = kopf(betonung ? 'Chorlesen · / kurze Pause · ' + '/'.repeat(2) + ' lange Pause · fett = betonen' : 'Leseband · ' + st.name, st);
+  let h = kopf(betonung ? 'Chorlesen' + (!ST.betonung ? '' : ' · / kurze Pause · ' + '/'.repeat(2) + ' lange Pause · fett = betonen') : 'Leseband · ' + st.name, st);
   h += '<div class="textfeld" data-stufe="' + st.key + '"' + (betonung ? ' data-betonung="1"' : '') + '></div>';
   if(!betonung) h += '<div class="minute">Ein-Minuten-Lesen: So viele Wörter schaffe ich in 1 Minute: &nbsp; Montag ______ &nbsp; Freitag ______</div>';
   return h;
@@ -295,11 +296,11 @@ function blattTheater(){
   h += '<div class="rollen">' + rollen.map(r => '<button class="rolle' + (ST.rolle === r ? ' an' : '') + '" data-rolle="' + esc(r) + '" style="background:' + farbe(r) + '">' + esc(r) + '<small>' + art(r) + '</small></button>').join('') + '</div>';
   h += '<p class="klein nurschirm">Tippe auf eine Rolle: Dann ist nur ihr Text farbig.</p>';
   h += '<div class="skript" style="font-size:' + pt(mitte) + 'pt">' + theater.map(z => { const r = String(z[0]), an = !ST.rolle || ST.rolle === r;
-    return '<div class="sz' + (an ? '' : ' aus') + '"><span class="wer" style="background:' + farbe(r) + '">' + esc(r) + '</span><span class="was"' + (an ? ' style="background:' + farbe(r) + '"' : '') + '>' + zerlegen(z[1]).map(w => esc(w.t)).join(' ') + '</span></div>'; }).join('') + '</div>';
+    return '<div class="sz' + (an ? '' : ' aus') + '"><span class="wer" style="background:' + farbe(r) + '">' + esc(r) + '</span><span class="was"' + (an ? ' style="background:' + farbe(r) + '"' : '') + '>' + zerlegen(z[1]).map(w => wortHtml(w, an && ST.silben.theater, false)).join(' ') + '</span></div>'; }).join('') + '</div>';
   return h;
 }
 function blattFragen(){
-  return kopf('Fragen zum Text') + '<ol class="fragen" style="font-size:' + pt(mitte) + 'pt">' + fragen.map(f => '<li>' + esc(f.frage) + '<div class="linie"></div><div class="linie"></div></li>').join('') + '</ol>';
+  return kopf('Fragen zum Text') + '<ol class="fragen" style="font-size:' + pt(mitte) + 'pt">' + fragen.map(f => '<li>' + (ST.silben.fragen ? silbenHtml(String(f.frage)) : esc(f.frage)) + '<div class="linie"></div><div class="linie"></div></li>').join('') + '</ol>';
 }
 function blattHtml(b){
   if(b.id === 'lehrkraft') return blattLehrkraft();
@@ -452,14 +453,14 @@ document.title = C.titel ? C.titel + ' · Leseband' : 'Leseband';
 const wurzel = document.createElement('div');
 wurzel.id = 'leseband';
 wurzel.innerHTML = '<nav class="leiste"><div class="reiter">' + BLAETTER.map(b => '<button data-blatt="' + b.id + '">' + b.knopf + '</button>').join('') + '</div>'
-  + '<div class="werkzeug"><button id="lb-hoer" title="Text vorlesen">Vorlesen</button><button id="lb-tempo" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-einspr" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button><button id="lb-silben" title="Silbenschrift">Silben</button><button id="lb-klein" title="Schrift kleiner">A−</button><button id="lb-gross" title="Schrift größer">A+</button><button id="lb-druck">Drucken</button><button id="lb-alles">Alles drucken</button></div></nav>'
+  + '<div class="werkzeug"><button id="lb-hoer" title="Text vorlesen">Vorlesen</button><button id="lb-tempo" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-einspr" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button><button id="lb-silben" title="Silbenschrift ein- und ausschalten">Silben</button><button id="lb-beton" title="Betonungszeichen ein- und ausschalten">Betonung</button><button id="lb-klein" title="Schrift kleiner">A−</button><button id="lb-gross" title="Schrift größer">A+</button><button id="lb-druck">Drucken</button><button id="lb-alles">Alles drucken</button></div></nav>'
   + '<main class="blaetter">' + BLAETTER.map(b => '<section class="blatt" id="b-' + b.id + '"></section>').join('') + '</main>';
 document.body.appendChild(wurzel);
 
 function textfelderSetzen(blatt){
   blatt.querySelectorAll('.textfeld').forEach(f => {
     const st = STUFEN.find(s => s.key === f.dataset.stufe), bet = !!f.dataset.betonung;
-    zeilenSetzen(f, C[st.key], { pt: bet ? pt(st) * 1.25 : pt(st), silben: !bet && ST.silben[st.key], betonung: bet, zahlen: !bet });
+    zeilenSetzen(f, C[st.key], { pt: bet ? pt(st) * 1.25 : pt(st), silben: ST.silben[bet ? 'chor' : st.key], betonung: bet && ST.betonung, zahlen: !bet });
   });
 }
 function zeichnen(id){
@@ -473,8 +474,10 @@ function zeigen(id){
   ST.blatt = id;
   document.querySelectorAll('.blatt').forEach(e => e.classList.toggle('sichtbar', e.id === 'b-' + id));
   document.querySelectorAll('.reiter button').forEach(k => k.classList.toggle('an', k.dataset.blatt === id));
-  const sk = $('#lb-silben'), b = BLAETTER.find(x => x.id === id), silbenGeht = !!(b.stufe || id === 'aufwaermen');
-  sk.style.visibility = silbenGeht ? 'visible' : 'hidden';
+  const sk = $('#lb-silben'), b = BLAETTER.find(x => x.id === id), silbenGeht = id !== 'lehrkraft', bk = $('#lb-beton');
+  sk.style.display = silbenGeht ? '' : 'none';
+  bk.style.display = id === 'chor' ? '' : 'none';
+  bk.classList.toggle('an', ST.betonung);
   sk.classList.toggle('an', silbenGeht && !!ST.silben[b.stufe ? b.stufe.key : id]);
   zeichnen(id);
   knoepfe();
@@ -502,6 +505,7 @@ idbLesen().then(() => { knoepfe(); });
 $('#lb-tempo').onclick = () => { HOER.tempo = (HOER.tempo + 1) % TEMPI.length; $('#lb-tempo').textContent = 'Tempo: ' + TEMPI[HOER.tempo][0]; if(HOER.an){ const f = HOER.satz[HOER.si]; hoerStart(f ? f[0].gi : undefined); } };
 if('speechSynthesis' in window && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => {});
 $('#lb-silben').onclick = () => { const b = BLAETTER.find(x => x.id === ST.blatt), k = b.stufe ? b.stufe.key : b.id; ST.silben[k] = !ST.silben[k]; zeigen(ST.blatt); };
+$('#lb-beton').onclick = () => { ST.betonung = !ST.betonung; zeigen(ST.blatt); };
 $('#lb-klein').onclick = () => { ST.groesse = Math.max(.7, Math.round((ST.groesse - .1) * 10) / 10); zeigen(ST.blatt); };
 $('#lb-gross').onclick = () => { ST.groesse = Math.min(1.8, Math.round((ST.groesse + .1) * 10) / 10); zeigen(ST.blatt); };
 $('#lb-druck').onclick = () => { hoerStopp(); if(AUF.an){ aufAus(); knoepfe(); } document.body.classList.remove('alles'); window.print(); };
