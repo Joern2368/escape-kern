@@ -163,7 +163,7 @@ function pruefen(){
 const METHODE = {
   chor: ['Chorlesen', 'Die Lehrkraft liest vor und gibt das Tempo vor. Alle lesen laut und gemeinsam mit. Beim zweiten und dritten Mal liest die Lehrkraft leiser, die Klasse trägt das Lesen. Wer noch unsicher ist, liest im Schutz der Gruppe mit.'],
   tandem: ['Lautlese-Tandem', 'Ein Kind, das sicherer liest (Trainerin oder Trainer), und ein Kind, das noch übt (Sportlerin oder Sportler), lesen denselben Text gleichzeitig halblaut. Verliest sich das übende Kind, zeigt das andere auf das Wort, und beide lesen den Satz noch einmal. Gibt das übende Kind ein Zeichen (Tippen auf den Tisch), liest es allein weiter. Der Text wird mehrmals gelesen.'],
-  wuerfel: ['Würfellesen', 'Gruppen mit 3 oder 4 Kindern, jede Gruppe mit ihrer Stufe. Ein Würfel zeigt Ich, Du oder Wir. Ich: Ich lese den nächsten Absatz. Du: Ich bestimme, wer liest. Wir: Alle lesen gemeinsam. Dann würfelt das nächste Kind.'],
+  wuerfel: ['Würfellesen', 'Gruppen mit 3 oder 4 Kindern, jede Gruppe mit ihrer Stufe. Ein Würfel zeigt Ich, Du oder Wir. Ich: Ich lese vor. Du: Ich bestimme, wer vorliest. Wir: Alle lesen gemeinsam halblaut. Die anderen lesen mit dem Finger mit. Wichtig ist die Wiederholung: Gelesen wird jedes Mal vom Anfang bis zum Ende des neuen Absatzes. In Runde 1 ist das Absatz 1, in Runde 2 sind es Absatz 1 und 2 und so weiter. Zum Schluss lesen alle gemeinsam den ganzen Text. Den Würfel gibt es im Menü Lesezeit und zum Ausschneiden auf dem Blatt Karten für Kinder.'],
   theater: ['Vorlesetheater', 'Der Text ist auf Rollen verteilt. Die Gruppe übt ihre Rollen mehrmals laut, mit Betonung und passender Stimme, und trägt am Ende vor. Die Rollen sind verschieden lang: Auch wer noch langsam liest, bekommt eine Rolle, die er schaffen kann.'],
   echo: ['Echolesen', 'Die Lehrkraft liest ein kurzes Stück vor, bis zur nächsten Pause. Die Klasse oder Gruppe spricht es sofort nach, im selben Tempo und mit derselben Betonung. So geht es Satz für Satz durch den Text. Beim nächsten Durchgang werden die Stücke länger, danach folgt Chorlesen. Gut als Einstieg und für Kinder, die gerade Deutsch lernen: Sie hören jedes Wort richtig, bevor sie es selbst sprechen.' + (C.betonung ? ' Die Striche auf dem Blatt Chorlesen zeigen, wo ein Stück endet.' : '')],
   hoerbuch: ['Lesen mit Hörbuch', 'Die Kinder hören den Text und lesen still mit, das gesprochene Wort ist farbig markiert. Danach lesen sie denselben Absatz halblaut nach. Am iPad: das Blatt der eigenen Stufe öffnen, Kopfhörer aufsetzen, auf Vorlesen tippen. Das Tempo lässt sich einstellen (langsam, mittel, normal); mit langsam beginnen. Tippt man auf ein Wort, beginnt das Vorlesen bei diesem Satz. Ohne Geräte für alle geht es auch über Tafel oder Lautsprecher mit der ganzen Klasse. Die Stimme ist die Computerstimme des Geräts, kein gesprochenes Hörbuch: Aussprache und Betonung sind nicht immer perfekt. Dafür hat jede Stufe ihr eigenes Hörbuch. Natürlicher klingt die eigene Stimme: Auf einem Textblatt den Pfeil neben Vorlesen antippen, dann Einsprechen, den markierten Satz vorlesen und auf Weiter tippen (am Mac auch mit der Leertaste), bis der Text fertig ist. Danach mit Mit Stimme speichern eine neue Datei sichern und an die Kinder-iPads geben (zum Beispiel per AirDrop). Jede Stufe wird für sich eingesprochen; Chorlesen nutzt die Aufnahme von ●●.'],
@@ -288,6 +288,7 @@ function blattLehrkraft(){
   if(aufwaermen.length) h += '<h2>Aufwärmwörter</h2><p class="aufw-liste">' + aufwaermen.map(w => esc(silbenWort(w).join(PUNKT))).join(' &nbsp; ') + '</p>';
   if(fragen.length) h += '<h2>Lösungen zu den Fragen</h2><ol class="loesung">' + fragen.map(f => '<li>' + esc(f.frage) + ' <i>' + esc(f.antwort || '') + '</i></li>').join('') + '</ol>';
   h += '<h2 class="neueseite">So geht es</h2>' + verfahren.concat(['minute']).filter((v, i, a) => METHODE[v] && a.indexOf(v) === i).map(v => '<p><b>' + METHODE[v][0] + ':</b> ' + METHODE[v][1] + '</p>').join('');
+  h += lzLehrkraft();
   h += '<h2 class="neueseite">Der Text in Zahlen</h2><p class="klein">Diese Werte rechnet das Blatt selbst aus dem Text aus.</p><table class="zahlen"><thead><tr><th></th>' + da.map(s => '<th>' + s.zeichen + '</th>').join('') + '</tr></thead><tbody>'
     + [['Wörter', m => m.woerter], ['Sätze', m => m.saetze], ['Wörter pro Satz (Durchschnitt)', m => m.schnitt.toFixed(1).replace('.', ',')], ['Längster Satz (Wörter)', m => m.laengster], ['Lange Wörter (mehr als 6 Buchstaben)', m => Math.round(m.langAnteil * 100) + ' %'], ['Lesbarkeitsindex LIX', m => Math.round(m.lix)]]
       .map(r => '<tr><th>' + r[0] + '</th>' + da.map(s => '<td>' + r[1](MESS[s.key]) + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
@@ -332,6 +333,8 @@ function blattHtml(b){
   if(b.id === 'aufwaermen') return blattAufwaermen();
   if(b.id === 'theater') return blattTheater();
   if(b.id === 'fragen') return blattFragen();
+  if(b.id === 'karten') return blattKarten();
+  if(b.id === 'lesepass') return blattLesepass();
   return '';
 }
 
@@ -476,7 +479,11 @@ const fokusGeht = id => { const b = BLAETTER.find(x => x.id === id); return !!(b
 const fokusKey = () => tonKey(ST.blatt) && ST.blatt !== 'chor' ? tonKey(ST.blatt) : ST.blatt;
 function fokusWort(w){ const an = ST.silben[fokusKey()];
   return '<span class="w" data-w="' + w.gi + '">' + (w.silben ? (an ? silbenHtml(w.silben) : esc(w.t)) : wortHtml(w, an, ST.blatt === 'chor' && ST.betonung)) + '</span>'; }
+/* Ist die Seite trotzdem vergrößert (zwei Finger), stellt das kurze Begrenzen auf Faktor 1 sie wieder auf normale Größe */
+function zoomNormal(){ const m = document.querySelector('meta[name=viewport]'), v = window.visualViewport; if(!m || !v || v.scale < 1.02) return;
+  const alt = m.getAttribute('content'); m.setAttribute('content', alt + ',maximum-scale=1'); setTimeout(() => m.setAttribute('content', alt), 350); }
 function fokusAn(){
+  zoomNormal();
   hoerStopp(); if(AUF.an) aufAus();
   if(ST.blatt === 'aufwaermen') FK.woerter = aufwaermen.map((w, i) => ({ t: ohnePunkte(w), silben: silbenWort(w).join(PUNKT), gi: i, abs: 0, pause: 0 }));
   else { const f = document.querySelector('#b-' + ST.blatt + ' .textfeld'); if(!f || !f._woerter) return; FK.woerter = f._woerter; }
@@ -532,7 +539,7 @@ function fokusKnopf(){ const el = document.getElementById('lb-fokus'); if(!el) r
   k('zeile').classList.toggle('an', FK.art === 'zeile'); k('wort').classList.toggle('an', FK.art === 'wort'); k('silben').classList.toggle('an', !!ST.silben[fokusKey()]);
   el.querySelector('.fk-wahl').style.display = ST.blatt === 'aufwaermen' ? 'none' : '';
   k('hoer').style.display = HOER.geht && ST.blatt !== 'aufwaermen' ? '' : 'none'; k('hoer').textContent = $('#lb-hoer').textContent; k('hoer').classList.toggle('an', HOER.an); }
-function fokusAus(){ hoerStopp(); FK.an = false; FK.feld = null; FK.reihen = []; const el = $('#lb-fokus'); if(el) el.remove(); document.body.classList.remove('fokus'); zeigen(ST.blatt); }
+function fokusAus(){ zoomNormal(); hoerStopp(); FK.an = false; FK.feld = null; FK.reihen = []; const el = $('#lb-fokus'); if(el) el.remove(); document.body.classList.remove('fokus'); zeigen(ST.blatt); }
 document.addEventListener('keydown', e => { if(!FK.an) return; const aufKnopf = e.target.closest && e.target.closest('button');
   if(e.key === 'Escape') fokusAus();
   else if(['ArrowDown', 'ArrowRight', 'PageDown'].indexOf(e.key) >= 0 || (e.key === ' ' && !aufKnopf)){ e.preventDefault(); fokusGeh(1); }
@@ -591,20 +598,162 @@ function dateiSichern(html, name){ const url = URL.createObjectURL(new Blob([htm
 
 /* ---------- Aufbau ---------- */
 document.title = C.titel ? C.titel + ' · Leseband' : 'Leseband';
+/* ---------- Hilfen für die Lesezeit: Uhr, Würfel, Karten, Lesepass, Tandems ---------- */
+BLAETTER.push({ id: 'karten', knopf: 'Karten für Kinder', extra: true });
+BLAETTER.push({ id: 'lesepass', knopf: 'Lesepass', extra: true });
+ST.silben.karten = ST.silben.lesepass = C.silbenschrift !== false;
+try{ const q = new URLSearchParams(location.search).get('blatt'); if(BLAETTER.some(b => b.id === q)) ST.blatt = q; }catch(e){}
+
+/* Kurze Abläufe für die Kinder, je Verfahren */
+const LZ_KARTEN = {
+  tandem: [
+    ['Tandem: Trainerkind', '#cfe6ff', ['Gib das Startzeichen: 1, 2, 3, los!', 'Lest zusammen halblaut. Lies so schnell wie dein Partnerkind.', 'Zeige mit dem Finger, wo ihr gerade lest.', 'Dein Partnerkind liest ein Wort falsch? Warte kurz. Vielleicht merkt es den Fehler selbst.', 'Sonst sage: Stopp! Zeige auf das Wort und lies es richtig vor. Lest dann den ganzen Satz noch einmal.', 'Dein Partnerkind tippt auf den Tisch? Dann liest es allein. Zeige weiter mit dem Finger mit.', 'Sage deinem Partnerkind, was schon gut klappt.']],
+    ['Tandem: Sportlerkind', '#fde2a8', ['Lies zusammen mit deinem Trainerkind halblaut.', 'Du merkst einen Fehler? Lies das Wort noch einmal richtig.', 'Dein Trainerkind sagt Stopp? Hör dir das Wort an und sprich es nach. Lest dann den ganzen Satz noch einmal.', 'Du fühlst dich sicher? Tippe auf den Tisch. Dann liest du allein weiter.', 'Sprecht nach dem ersten Lesen über den Text. Kennt ihr alle Wörter?', 'Lest den Text 3 oder 4 Mal.']]],
+  wuerfel: [['Würfellesen', '#d7f0d2', ['Würfelt der Reihe nach.', 'Der Würfel zeigt ICH? Dann liest du vor.', 'Der Würfel zeigt DU? Dann suchst du ein Kind aus. Es liest vor.', 'Der Würfel zeigt WIR? Dann lest ihr alle zusammen halblaut.', 'Runde 1: Lest Absatz 1.', 'Runde 2: Fangt wieder oben an. Lest Absatz 1 und 2.', 'Runde 3: Lest Absatz 1, 2 und 3. So geht es weiter.', 'Alle anderen lesen leise mit dem Finger mit und helfen.', 'Zum Schluss lest ihr alle zusammen den ganzen Text.']]],
+  chor: [['Chorlesen', '#e3dcff', ['Lege den Finger unter das erste Wort.', 'Hör gut zu. Lies mit den Augen mit.', 'Achte auf das Startzeichen.', 'Lies zusammen mit allen halblaut. Bleib im gleichen Tempo.', 'Bei einem Strich machst du eine kurze Pause.', 'Du hast ein Wort verpasst? Steig beim nächsten Wort wieder ein.']]],
+  echo: [['Echolesen', '#d2f1ee', ['Hör gut zu. Zeige mit dem Finger mit.', 'Sprich das Stück sofort nach.', 'Sprich genauso schnell und mit der gleichen Betonung.']]],
+  hoerbuch: [['Lesen mit Hörbuch', '#f7d3e3', ['Setze die Kopfhörer auf.', 'Tippe auf Vorlesen.', 'Hör zu und lies mit den Augen mit.', 'Halte nach einem Absatz an.', 'Lies den Absatz selbst halblaut.', 'Zu schnell? Stelle das Tempo langsamer.']]],
+  theater: [['Vorlesetheater', '#ffd9c7', ['Verteilt die Rollen.', 'Lies deine Rolle 2 Mal leise für dich.', 'Lest das Stück zusammen laut. Achte darauf, wann du dran bist.', 'Wie fühlt sich deine Figur? Lies so, dass man es hört.', 'Übt das Stück noch 2 Mal.', 'Lest es den anderen vor.']]]
+};
+const lzText = (t, id) => ST.silben[id] ? silbenHtml(t) : esc(t);
+const LZ_SEITEN = [['ICH', '#cfe6ff'], ['DU', '#fde2a8'], ['WIR', '#d7f0d2']];
+/* Würfel zum Ausschneiden: Kreuznetz mit Klebelaschen, Seitenlänge 42 mm */
+function lzNetz(){
+  const a = 42, r = 12, feld = [[1, 0, 0], [0, 1, 1], [1, 1, 2], [2, 1, 0], [3, 1, 1], [1, 2, 2]];
+  const lasche = (x, y, dx, dy, nx, ny) => '<path d="M' + x + ' ' + y + 'L' + (x + dx * .15 + nx * r) + ' ' + (y + dy * .15 + ny * r) + 'L' + (x + dx * .85 + nx * r) + ' ' + (y + dy * .85 + ny * r) + 'L' + (x + dx) + ' ' + (y + dy) + '" fill="#f4f0e6" stroke="#8a8073" stroke-width=".4"/>';
+  const X = 3, Y = 3;
+  let s = '<svg class="lz-netz" viewBox="0 0 ' + (4 * a + r + 6) + ' ' + (3 * a + 6) + '" style="width:' + ((4 * a + r + 6) * .95).toFixed(0) + 'mm">';
+  s += lasche(X, Y + a, a, 0, 0, -1) + lasche(X + 2 * a, Y + a, a, 0, 0, -1) + lasche(X, Y + 2 * a, a, 0, 0, 1) + lasche(X + 2 * a, Y + 2 * a, a, 0, 0, 1) + lasche(X + 4 * a, Y + a, 0, a, 1, 0) + lasche(X + 3 * a, Y + a, a, 0, 0, -1) + lasche(X + 3 * a, Y + 2 * a, a, 0, 0, 1);
+  feld.forEach(f => { const w = LZ_SEITEN[f[2]], x = X + f[0] * a, y = Y + f[1] * a;
+    s += '<rect x="' + x + '" y="' + y + '" width="' + a + '" height="' + a + '" fill="' + w[1] + '" stroke="#2e2118" stroke-width=".5"/><text x="' + (x + a / 2) + '" y="' + (y + a / 2 + 4.5) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#2e2118">' + w[0] + '</text>'; });
+  return s + '</svg>';
+}
+function blattKarten(){
+  const reihe = ['tandem', 'wuerfel', 'chor', 'echo', 'hoerbuch', 'theater'].filter(hat);
+  let h = '<div class="kopf"><div><div class="titel">So geht es</div><div class="unter">Karten für Kinder zum Ausschneiden, für die Tafel oder den Gruppentisch</div></div></div>';
+  h += reihe.map(v => LZ_KARTEN[v].map(k => '<div class="lz-karte" style="border-color:' + k[1] + '"><h3 style="background:' + k[1] + '">' + lzText(k[0], 'karten') + '</h3><ol>' + k[2].map(z => '<li>' + lzText(z, 'karten') + '</li>').join('') + '</ol></div>').join('')).join('');
+  if(hat('wuerfel')) h += '<div class="lz-bogen neueseite"><h2>Würfel zum Ausschneiden</h2><p>Am besten auf festes Papier drucken. Außen ausschneiden, an allen Linien falten, an den hellen Laschen kleben.</p>' + lzNetz() + '</div>';
+  return h;
+}
+const lzGesicht = art => '<svg class="lz-ges" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="9.5" r=".9" class="voll"/><circle cx="15.5" cy="9.5" r=".9" class="voll"/><path d="' + ['M7.5 14.5Q12 19 16.5 14.5', 'M8 15.5H16', 'M7.5 17Q12 12.5 16.5 17'][art] + '"/></svg>';
+function blattLesepass(){
+  const t = x => lzText(x, 'lesepass');
+  let h = '<div class="kopf"><div><div class="titel">' + t('Mein Lesepass') + '</div></div><div class="lz-name">Name: ____________________ &nbsp; Klasse: ______</div></div>';
+  h += '<table class="lz-pass"><thead><tr><th style="width:20mm">' + t('Datum') + '</th><th>' + t('Das habe ich gelesen') + '</th><th style="width:40mm">' + t('So oft habe ich den Text gelesen') + '</th><th style="width:40mm">' + t('So gut ging es heute') + '</th></tr></thead><tbody>';
+  for(let i = 0; i < 10; i++) h += '<tr><td></td><td>' + (i === 0 ? titel : '') + '</td><td class="mitte">' + '<span class="lz-kreis"></span>'.repeat(5) + '</td><td class="mitte">' + [0, 1, 2].map(lzGesicht).join('') + '</td></tr>';
+  return h + '</tbody></table><p class="klein">' + t('Male für jedes Lesen einen Kreis aus. Kreise das passende Gesicht ein.') + '</p>';
+}
+/* Zusatz auf dem Blatt für die Lehrkraft */
+function lzLehrkraft(){
+  let h = '';
+  if(hat('tandem')) h += '<h2 class="neueseite">Tandems bilden</h2><ol><li>Schreiben Sie die Klasse nach Lesestärke untereinander, zum Beispiel nach dem Ergebnis der Lesediagnose Ihrer Schule. Diese Liste bleibt bei Ihnen.</li><li>Teilen Sie die Liste in der Mitte und legen Sie beide Hälften nebeneinander.</li><li>Wer nebeneinandersteht, liest zusammen. Bei 24 Kindern liest also Kind 1 mit Kind 13, Kind 2 mit Kind 14. So ist der Abstand weder zu groß noch zu klein. Prüfen Sie, ob sich die beiden verstehen.</li></ol><p><b>Ein Kind fehlt oder die Zahl ist ungerade:</b> Lesen Sie zu dritt. Erst lesen alle drei zusammen, danach wechseln sich die beiden Kinder mit der gleichen Rolle ab. Bilden Sie die Tandems nach einigen Wochen neu.</p>';
+  return h + '<p><b>Bitte nicht reihum lesen lassen, ohne dass vorher geübt wurde.</b> Dabei liest jedes Kind nur kurz, und wer unsicher ist, wird vor allen bloßgestellt. Besser ist es, wenn alle gleichzeitig halblaut lesen.</p>'
+    + '<p class="klein">Nach den Handreichungen zum Leseband aus Berlin und Rheinland-Pfalz und den Unterlagen der Grundschule Kirchdorf in Hamburg.</p>';
+}
+
+/* ---------- Lesezeit-Uhr ---------- */
+const LZ = { offen: false, klein: false, laeuft: false, fertig: false, tag: 0, i: 0, rest: 0, voll: 1, begonnen: false, ende: 0, takt: 0, ton: true, ctx: null, wach: null };
+const LZ_TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
+const lzPlan = () => plan()[LZ.tag];
+const lzRest = () => LZ.laeuft ? Math.max(0, LZ.ende - Date.now()) : LZ.rest;
+const lzZeit = ms => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const lzMinuten = () => Math.ceil((lzRest() + lzPlan().slice(LZ.i + 1).reduce((a, x) => a + x[1] * 60000, 0)) / 60000);
+function lzTonAn(){ try{ if(!LZ.ctx) LZ.ctx = new (window.AudioContext || window.webkitAudioContext)(); if(LZ.ctx.state !== 'running') LZ.ctx.resume(); }catch(e){} }
+/* Gong aus mehreren Schwingungen, die verschieden schnell ausklingen; leise = Zeichen für den nächsten Schritt */
+function lzGong(leise){ if(!LZ.ton) return; lzTonAn(); const c = LZ.ctx; if(!c) return;
+  const t = c.currentTime + .03, laut = leise ? .16 : .42, g0 = leise ? 392 : 174;
+  [[1, 1, 4.5], [2.01, .5, 3.2], [2.74, .32, 2.4], [4.1, .16, 1.5], [5.4, .09, .9]].forEach(p => { const o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = g0 * p[0]; const d = p[2] * (leise ? .45 : 1); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(laut * p[1], t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + .05); }); }
+function lzWach(an){ try{ if(an && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { if(LZ.laeuft) LZ.wach = w; else w.release(); }).catch(() => {}); else if(LZ.wach){ LZ.wach.release(); LZ.wach = null; } }catch(e){} }
+/* Welches Blatt und welche Karte gehören zu diesem Schritt? */
+function lzZiel(text){ const t = text.toLowerCase(), da2 = id => BLAETTER.some(b => b.id === id) ? id : mitte.key;
+  if(t.indexOf('aufwärm') === 0) return da2('aufwaermen'); if(t.indexOf('vorlesetheater') === 0) return da2('theater'); if(t.indexOf('fragen') === 0) return da2('fragen');
+  if(t.indexOf('chorlesen') === 0 || t.indexOf('echolesen') === 0 || t.indexOf('die lehrkraft liest') === 0) return da2('chor'); return mitte.key; }
+const lzWuerfelt = t => t.indexOf('Würfellesen') === 0;
+const lzMitKarte = t => ['Chorlesen', 'Echolesen', 'Lautlese-Tandem', 'Würfellesen', 'Lesen mit Hörbuch', 'Vorlesetheater'].some(x => t.indexOf(x) === 0);
+function lzStellen(i){ LZ.i = i; LZ.rest = LZ.voll = lzPlan()[i][1] * 60000; if(LZ.laeuft) LZ.ende = Date.now() + LZ.rest; }
+/* Zeit für den laufenden Schritt ändern: eine Minute mehr oder weniger, höchstens 60 Minuten; weniger geht nur, solange mehr als eine Minute übrig ist */
+function lzMinute(d){ const neu = lzRest() + d * 60000; if(neu <= 0 || neu > 3600000) return; LZ.rest = neu; LZ.voll = Math.max(60000, LZ.voll + d * 60000, neu); if(LZ.laeuft) LZ.ende = Date.now() + neu; lzUhr(); }
+function lzWeiter(vonSelbst){ const p = lzPlan(); if(LZ.i + 1 < p.length){ lzStellen(LZ.i + 1); if(vonSelbst) lzGong(true); } else { LZ.laeuft = false; LZ.fertig = true; LZ.rest = 0; clearInterval(LZ.takt); lzWach(false); lzGong(false); } lzMalen(); }
+function lzTakt(){ if(!LZ.laeuft) return; if(LZ.ende - Date.now() <= 0) lzWeiter(true); else lzUhr(); }
+function lzStart(){ if(LZ.fertig){ LZ.fertig = LZ.begonnen = false; lzStellen(0); }
+  const erste = LZ.i === 0 && !LZ.begonnen; LZ.begonnen = true; LZ.laeuft = true; LZ.ende = Date.now() + LZ.rest; clearInterval(LZ.takt); LZ.takt = setInterval(lzTakt, 250); lzTonAn(); lzWach(true); if(erste) lzGong(false); lzMalen(); }
+function lzPause(){ LZ.rest = lzRest(); LZ.laeuft = false; clearInterval(LZ.takt); lzWach(false); lzMalen(); }
+function lzZu(){ LZ.laeuft = false; LZ.offen = false; LZ.klein = false; clearInterval(LZ.takt); lzWach(false); lzMalen(); }
+function lzAuf(){ hoerStopp(); if(AUF.an) aufAus(); lzWuerfelZu();
+  if(!LZ.offen){ const d = new Date().getDay(); LZ.tag = d >= 1 && d <= 5 ? d - 1 : 0; LZ.fertig = LZ.begonnen = false; LZ.offen = true; lzStellen(0); } LZ.klein = false; lzMalen(); }
+function lzUhr(){ document.querySelectorAll('.lz-uhr').forEach(e => { e.textContent = lzZeit(lzRest()); });
+  const r = document.querySelector('#lb-lz .lz-rest'); if(r) r.textContent = 'Noch ' + lzMinuten() + ' Min. Lesezeit';
+  const b = document.querySelector('#lb-lz .lz-balken i'); if(b) b.style.width = Math.min(100, 100 * (1 - lzRest() / LZ.voll)) + '%';
+  const m = document.querySelector('#lb-lz [data-l=minus]'), pl = document.querySelector('#lb-lz [data-l=plus]'); if(m){ m.disabled = lzRest() <= 60000; pl.disabled = lzRest() > 3540000; } }
+function lzMalen(){
+  let el = $('#lb-lz'); document.body.classList.toggle('lz-offen', LZ.offen && !LZ.klein);
+  if(!LZ.offen){ if(el) el.remove(); lzOrt(); return; }
+  if(!el){ el = document.createElement('div'); el.id = 'lb-lz'; document.body.appendChild(el); }
+  el.className = LZ.klein ? 'klein' : ''; const p = lzPlan(), s = p[LZ.i];
+  if(LZ.klein){ el.innerHTML = '<button data-l="gross"><b class="lz-uhr"></b><span>' + esc(LZ.fertig ? 'Die Lesezeit ist zu Ende.' : s[0].split(':')[0]) + '</span></button>'; }
+  else el.innerHTML = '<div class="lz-kopf"><div class="lz-tage">' + LZ_TAGE.map((t, i) => '<button data-tag="' + i + '" class="' + (i === LZ.tag ? 'an' : '') + '">' + t + '</button>').join('') + '</div><div class="lz-re"><button data-l="ton" class="' + (LZ.ton ? 'an' : '') + '">Gong ' + (LZ.ton ? 'an' : 'aus') + '</button><button data-l="zu">Schließen</button></div></div>'
+    + '<div class="lz-mitte">' + (LZ.fertig
+      ? '<div class="lz-schritt">Geschafft!</div><div class="lz-danach">Die Lesezeit ist zu Ende. Füllt jetzt euren Lesepass aus.</div><div class="lz-knoepfe"><button data-l="start" class="haupt">Noch einmal von vorn</button></div>'
+      : '<div class="lz-schritt">' + esc(s[0]) + '</div><div class="lz-reihe"><button data-l="minus" aria-label="Eine Minute weniger">− 1 Min.</button><div class="lz-uhr gross"></div><button data-l="plus" aria-label="Eine Minute mehr">+ 1 Min.</button></div><div class="lz-balken"><i></i></div><div class="lz-rest"></div>'
+        + '<div class="lz-knoepfe"><button data-l="zurueck"' + (LZ.i ? '' : ' disabled') + '>Zurück</button><button data-l="' + (LZ.laeuft ? 'pause' : 'start') + '" class="haupt">' + (LZ.laeuft ? 'Pause' : 'Start') + '</button><button data-l="weiter">Weiter</button></div>'
+        + '<div class="lz-knoepfe zwei"><button data-l="neu">Zeit neu starten</button><button data-l="blatt">Blatt zeigen</button>' + (lzMitKarte(s[0]) ? '<button data-l="karte">So geht es</button>' : '') + (lzWuerfelt(s[0]) ? '<button data-l="wuerfel">Würfel</button>' : '') + '</div>') + '</div>'
+    + '<ol class="lz-liste">' + p.map((x, i) => '<li class="' + (LZ.fertig || i < LZ.i ? 'war' : i === LZ.i ? 'ist' : '') + '"><button data-schritt="' + i + '"><span>' + x[1] + ' Min.</span>' + esc(x[0]) + '</button></li>').join('') + '</ol>';
+  const tun = { minus: () => lzMinute(-1), plus: () => lzMinute(1), neu: () => { lzStellen(LZ.i); lzMalen(); }, gross: () => { LZ.klein = false; lzMalen(); }, zu: lzZu, start: lzStart, pause: lzPause, weiter: () => { lzTonAn(); lzWeiter(false); }, zurueck: () => { lzStellen(LZ.i - 1); lzMalen(); }, ton: () => { LZ.ton = !LZ.ton; lzMalen(); if(LZ.ton) lzGong(true); },
+    blatt: () => { LZ.klein = true; lzMalen(); zeigen(lzZiel(s[0])); window.scrollTo(0, 0); }, karte: () => { LZ.klein = true; lzMalen(); zeigen('karten'); lzKarteSuchen(s[0]); }, wuerfel: () => { LZ.klein = true; lzMalen(); lzWuerfelAuf(); } };
+  el.querySelectorAll('[data-l]').forEach(k => { k.onclick = tun[k.dataset.l]; });
+  el.querySelectorAll('[data-tag]').forEach(k => { k.onclick = () => { if(LZ.laeuft) lzPause(); LZ.tag = +k.dataset.tag; LZ.fertig = LZ.begonnen = false; lzStellen(0); lzMalen(); }; });
+  el.querySelectorAll('[data-schritt]').forEach(k => { k.onclick = () => { LZ.fertig = false; lzStellen(+k.dataset.schritt); lzMalen(); }; });
+  if(!LZ.fertig) lzUhr(); else if(LZ.klein) el.querySelector('.lz-uhr').textContent = 'Fertig';
+  lzOrt();
+}
+/* Kleine Uhr nie über dem Text: am freien Rand links neben dem Blatt, ohne Rand als Streifen ganz unten */
+function lzOrt(){ const el = $('#lb-lz'), an = !!el && LZ.klein; if(el){ el.style.top = el.style.width = ''; el.classList.remove('streifen'); }
+  const rand = (document.documentElement.clientWidth - 794 * (parseFloat($('.blaetter').style.zoom) || 1)) / 2, streifen = an && rand < 165;
+  document.body.classList.toggle('lz-streifen', streifen); if(!an) return;
+  if(streifen) el.classList.add('streifen'); else { el.style.top = (LEISTE.offsetHeight + 14) + 'px'; el.style.width = Math.min(230, Math.floor(rand) - 24) + 'px'; } }
+function lzKarteSuchen(t){ const name = t.indexOf('Lautlese-Tandem') === 0 ? 'Tandem' : t.split(',')[0].split(':')[0].split(' Satz')[0].split(' mit längeren')[0].split(' in Gruppen')[0];
+  const k = Array.from(document.querySelectorAll('.lz-karte h3')).find(x => x.textContent.indexOf(name) === 0); if(k) window.scrollTo(0, k.getBoundingClientRect().top + window.scrollY - 90); }
+
+/* ---------- Ich-Du-Wir-Würfel ---------- */
+const LW = { runde: 0, seite: -1, rollt: false };
+const LW_TEXT = ['Du liest vor.', 'Suche ein Kind aus. Es liest vor.', 'Lest alle zusammen halblaut.'];
+function lzWuerfelZu(){ const e = $('#lb-wuerfel'); if(e) e.remove(); LW.rollt = false; }
+function lzWuerfelAuf(){ hoerStopp(); if(AUF.an) aufAus(); lzWuerfelZu(); LW.runde = 0; LW.seite = -1; const e = document.createElement('div'); e.id = 'lb-wuerfel'; document.body.appendChild(e); lwMalen(); }
+function lwMalen(){ const e = $('#lb-wuerfel'); if(!e) return; const n = C[mitte.key].length, w = LW.seite < 0 ? null : LZ_SEITEN[LW.seite], schluss = LW.runde > n;
+  const auftrag = LW.runde === 1 ? 'Lest Absatz 1.' : LW.runde === 2 ? 'Fangt oben an. Lest Absatz 1 und 2.' : LW.runde === n ? 'Fangt oben an. Lest bis zum Ende.' : 'Fangt oben an. Lest Absatz 1 bis ' + LW.runde + '.';
+  e.innerHTML = '<div class="lw-kopf"><button data-w="neu">Von vorn</button><button data-w="zu">Schließen</button></div><div class="lw-mitte">'
+    + (schluss ? '<div class="lw-wer">Zum Schluss</div><div class="lw-was">Lest alle zusammen den ganzen Text.</div><button class="lw-los" data-w="neu">Neues Spiel</button>'
+      : '<button class="lw-wuerfel' + (LW.rollt ? ' rollt' : '') + '" data-w="los" aria-label="Würfeln" style="background:' + (w ? w[1] : '#fffdf6') + '">' + (w ? w[0] : '?') + '</button><div class="lw-wer">' + (LW.rollt ? ' ' : w ? LW_TEXT[LW.seite] : 'Das erste Kind würfelt.') + '</div><div class="lw-was">' + (LW.rollt || !w ? ' ' : auftrag) + '</div>'
+        + '<button class="lw-los" data-w="los"' + (LW.rollt ? ' disabled' : '') + '>' + (!w ? 'Würfeln' : LW.runde < n || LW.rollt ? 'Nächstes Kind würfelt' : 'Alles gelesen') + '</button>') + '</div>'
+    + '<div class="lw-punkte" aria-label="Runde ' + LW.runde + ' von ' + n + '">' + C[mitte.key].map((x, i) => '<span class="' + (i < LW.runde ? 'an' : '') + '">' + (i + 1) + '</span>').join('') + '</div>';
+  e.querySelectorAll('[data-w]').forEach(k => { k.onclick = { neu: () => { if(LW.rollt) return; LW.runde = 0; LW.seite = -1; lwMalen(); }, zu: lzWuerfelZu, los: lwLos }[k.dataset.w]; }); }
+function lwLos(){ if(LW.rollt) return; LW.runde++; if(LW.runde > C[mitte.key].length){ lwMalen(); return; }
+  LW.rollt = true; let n = 0; const dreh = () => { if(!LW.rollt || !$('#lb-wuerfel')) return; n++; LW.seite = n < 8 ? (LW.seite + 1) % 3 : Math.floor(Math.random() * 3); if(n >= 8) LW.rollt = false; lwMalen(); if(LW.rollt) setTimeout(dreh, 50 + n * 14); }; dreh(); }
+
+const LZ_MENUE = menueHtml0 => menueHtml0('lesezeit', 'uhr', 'Lesezeit', '<button id="lb-lzstart" class="i-uhr">Lesezeit starten</button><button id="lb-lzwuerfel" class="i-wuerfel">Ich-Du-Wir-Würfel</button><button id="lb-lzkarten" class="i-karten">Karten für Kinder</button><button id="lb-lzpass" class="i-pass">Lesepass</button>');
+function lzAnschliessen(){
+  ['resize', 'fullscreenchange', 'webkitfullscreenchange'].forEach(n => window.addEventListener(n, () => setTimeout(lzOrt, 60), true));
+  $('#lb-lzstart').onclick = lzAuf; $('#lb-lzwuerfel').onclick = lzWuerfelAuf;
+  $('#lb-lzkarten').onclick = () => { zeigen('karten'); window.scrollTo(0, 0); }; $('#lb-lzpass').onclick = () => { zeigen('lesepass'); window.scrollTo(0, 0); };
+  document.addEventListener('keydown', e => { if(e.key !== 'Escape') return; if($('#lb-wuerfel')) lzWuerfelZu(); else if(LZ.offen && !LZ.klein){ LZ.klein = true; lzMalen(); } });
+}
 const wurzel = document.createElement('div');
 wurzel.id = 'leseband';
 /* Menüleiste: links die Blätter (Textstufen als eine Gruppe), rechts die Werkzeuge; Seltenes steckt in Klappmenüs */
 const KURZNAME = { lehrkraft: 'Lehrkraft', aufwaermen: 'Aufwärmen', chor: 'Chor', theater: 'Theater' };
 const reiterKnopf = b => '<button data-blatt="' + b.id + '" title="' + b.knopf + '" aria-label="' + b.knopf + '">' + (b.stufe ? b.stufe.zeichen : KURZNAME[b.id] || b.knopf) + '</button>';
-const reiterHtml = () => { const st = BLAETTER.filter(b => b.stufe); return BLAETTER.map(b => !b.stufe ? reiterKnopf(b) : b === st[0] ? '<span class="gruppe"><span class="gr-name">Text</span>' + st.map(reiterKnopf).join('') + '</span>' : '').join(''); };
+const reiterHtml = () => { const st = BLAETTER.filter(b => b.stufe); return BLAETTER.map(b => b.extra ? '' : !b.stufe ? reiterKnopf(b) : b === st[0] ? '<span class="gruppe"><span class="gr-name">Text</span>' + st.map(reiterKnopf).join('') + '</span>' : '').join(''); };
 const menueHtml = (id, zeichen, text, inhalt) => '<div class="mn" id="lb-m-' + id + '"><button class="mn-knopf i-' + zeichen + '" aria-expanded="false"><span>' + text + '</span></button><div class="mn-feld">' + inhalt + '</div></div>';
 wurzel.innerHTML = '<nav class="leiste"><div class="reiter">' + reiterHtml() + '</div><div class="werkzeug"><div class="wz">'
-  + '<div class="mn split" id="lb-m-ton"><button id="lb-hoer" class="i-ton" title="Text vorlesen">Vorlesen</button><button class="mn-knopf" aria-expanded="false" title="Tempo und Einsprechen" aria-label="Tempo und Einsprechen"></button><div class="mn-feld"><button id="lb-tempo" class="i-tempo" data-offen="1" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-einspr" class="i-mikro" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" class="i-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button></div></div><button id="lb-zfokus" class="i-fokus" title="Nur eine Zeile oder ein Wort hell zeigen">Zeilenfokus</button><button class="lb-voll i-voll" title="Ganzer Bildschirm">Vollbild</button></div><div class="wz rechts">'
-  + menueHtml('ansicht', 'ansicht', 'Ansicht', '<button id="lb-silben" class="i-silben" data-offen="1" title="Silbenschrift ein- und ausschalten">Silben</button><button id="lb-beton" class="i-beton" data-offen="1" title="Betonungszeichen ein- und ausschalten">Betonung</button><div class="mn-zeile"><span>Schrift</span><button id="lb-klein" data-offen="1" title="Schrift kleiner">A−</button><button id="lb-gross" data-offen="1" title="Schrift größer">A+</button></div>')
+  + '<div class="mn split" id="lb-m-ton"><button id="lb-hoer" class="i-ton" title="Text vorlesen">Vorlesen</button><button class="mn-knopf" aria-expanded="false" title="Tempo und Einsprechen" aria-label="Tempo und Einsprechen"></button><div class="mn-feld"><button id="lb-tempo" class="i-tempo" data-offen="1" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-einspr" class="i-mikro" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" class="i-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button></div></div><button id="lb-zfokus" class="i-fokus" title="Nur eine Zeile oder ein Wort hell zeigen">Zeilenfokus</button></div><div class="wz rechts">'
+  + LZ_MENUE(menueHtml)
+  + menueHtml('ansicht', 'ansicht', 'Ansicht', '<button id="lb-silben" class="i-silben" data-offen="1" title="Silbenschrift ein- und ausschalten">Silben</button><button id="lb-beton" class="i-beton" data-offen="1" title="Betonungszeichen ein- und ausschalten">Betonung</button><div class="mn-zeile"><span>Schrift</span><button id="lb-klein" data-offen="1" title="Schrift kleiner">A−</button><button id="lb-gross" data-offen="1" title="Schrift größer">A+</button></div><button class="lb-voll i-voll" title="Ganzer Bildschirm">Vollbild</button>')
   + menueHtml('buch', 'buch', 'Buch', '<button id="lb-klapp" class="i-buch" title="Aus diesem Text ein Klappbuch machen">Klappbuch</button><button id="lb-kino" class="i-film" title="Aus diesem Text ein Bilderbuchkino machen">Bilderbuchkino</button>')
   + menueHtml('druck', 'druck', 'Drucken', '<button id="lb-druck" class="i-druck">Dieses Blatt</button><button id="lb-alles" class="i-alle">Alle Blätter</button>')
   + '</div></div></nav>'
-  + '<main class="blaetter">' + BLAETTER.map(b => '<section class="blatt" id="b-' + b.id + '"></section>').join('') + '</main>';
+  + '<main class="blaetter">' + BLAETTER.slice().sort((a, b) => (b.extra ? 1 : 0) - (a.extra ? 1 : 0)).map(b => '<section class="blatt' + (b.extra ? ' extra' : '') + '" id="b-' + b.id + '"></section>').join('') + '</main>';
 document.body.appendChild(wurzel);
 
 function textfelderSetzen(blatt){
@@ -669,7 +818,7 @@ document.addEventListener('click', e => { if(!e.target.closest('.mn')) menueZu()
 document.addEventListener('keydown', e => { if(e.key === 'Escape') menueZu(); });
 /* Passt alles in eine Zeile? (Bremer iPads: 1180 Pixel quer) Gemessen wird mit allen Knöpfen, die auf irgendeinem Blatt vorkommen, damit die Leiste beim Blättern nicht springt.
    z1 Symbole und Wörter, z2 kleinere Schrift, z3 ohne Symbole, z4 enger, z5 Fokus statt Zeilenfokus, z0 zwei Zeilen */
-const EINZEILIG = ['z1', 'z2', 'z3', 'z4', 'z4 z5'];
+const EINZEILIG = ['z1', 'z2', 'z3', 'z4', 'z4 z5', 'z4 z5 z6', 'z4 z5 z6 z7'];
 let leisteBreite = 0;
 function leistePassen(){
   const platz = document.documentElement.clientWidth, h = $('#lb-hoer'), bm = $('#lb-m-buch'), text = h.textContent;
@@ -683,6 +832,7 @@ window.addEventListener('resize', () => { if(document.documentElement.clientWidt
 document.querySelectorAll('.reiter button').forEach(k => k.onclick = () => zeigen(k.dataset.blatt));
 vollKnoepfe();
 leistePassen();
+lzAnschliessen();
 $('#lb-hoer').onclick = () => { if(AUF.an) aufAus(); if(HOER.an) hoerStopp(); else hoerStart(); knoepfe(); };
 $('#lb-einspr').onclick = () => { if(AUF.an){ aufAus(); knoepfe(); } else aufAn(); };
 $('#lb-sichern').onclick = tonSichern;
@@ -702,7 +852,7 @@ $('#lb-gross').onclick = () => { ST.groesse = Math.min(1.8, Math.round((ST.groes
 const inApp = () => !!bruecke() || (String(navigator.vendor).indexOf('Apple') === 0 && navigator.maxTouchPoints > 0 && navigator.userAgent.indexOf('Safari') < 0);
 function druckHtml(alle){
   const stil = Array.from(document.querySelectorAll('link[rel=stylesheet]')).map(l => '<link rel="stylesheet" href="' + l.href + '">').join('') + Array.from(document.querySelectorAll('head style')).map(s => s.outerHTML).join('');
-  const blaetter = Array.from(document.querySelectorAll(alle ? '.blatt' : '.blatt.sichtbar')).map(b => { const k = b.cloneNode(true); k.classList.add('sichtbar'); k.querySelectorAll('details').forEach(d => { d.setAttribute('open', ''); }); return k.outerHTML; }).join('');
+  const blaetter = Array.from(document.querySelectorAll(alle ? '.blatt:not(.extra)' : '.blatt.sichtbar')).map(b => { const k = b.cloneNode(true); k.classList.add('sichtbar'); k.querySelectorAll('details').forEach(d => { d.setAttribute('open', ''); }); return k.outerHTML; }).join('');
   return '<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=834"><title>' + esc(dateiName()) + '</title>' + stil
     + '</head><body class="druckfenster' + (alle ? ' alles' : '') + '"><div class="druckhinweis nurschirm">Zum Drucken oben links auf Drucken tippen.</div><div id="leseband"><main class="blaetter">' + blaetter + '</main></div></body></html>'; }
 function drucken(alle){
@@ -722,7 +872,7 @@ fertig.then(() => { leistePassen(); alleZeichnen(); zeigen(ST.blatt);
 zeigen(ST.blatt);
 
 /* Für Prüfungen im Browser */
-window.__leseband = { silben: w => silbenWort(w).join(PUNKT), messen: k => MESS[k], pruefen: pruefen, plan: plan, zerlegen: zerlegen };
+window.__leseband = { LZ: LZ, LW: LW, lzTakt: lzTakt, silben: w => silbenWort(w).join(PUNKT), messen: k => MESS[k], pruefen: pruefen, plan: plan, zerlegen: zerlegen };
 
 /* Vorschaubild für die App HTML-Klick (Name fest mit der App abgesprochen): Deckblatt 600 x 800 */
 window.htmlKlickVorschau = async function(){
