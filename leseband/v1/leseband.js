@@ -26,15 +26,35 @@ const verfahren = (Array.isArray(C.verfahren) && C.verfahren.length ? C.verfahre
 const hat = v => verfahren.indexOf(v) >= 0;
 const theater = Array.isArray(C.theater) ? C.theater.filter(z => Array.isArray(z) && z.length >= 2) : [];
 const fragen = Array.isArray(C.fragen) ? C.fragen.filter(f => f && f.frage) : [];
-const aufwaermen = Array.isArray(C.aufwaermen) ? C.aufwaermen.map(String).filter(Boolean) : [];
+const aufwaermen = Array.isArray(C.aufwaermen) ? C.aufwaermen.map(String).filter(Boolean).map(ieHeilen) : [];
+/* Häufiger Trennfehler der KI: ge·fri·ert statt ge·friert, fri·e·ren statt frie·ren (Fe·ri·en, Spa·ni·er bleiben) */
+function ieHeilen(w){ return w.split('i·ert').join('iert').split('i·er·t').join('ier·t').split('i·e·ren').join('ie·ren'); }
 
 /* ---------- Silben (wie in der Escape-Engine) ---------- */
 const PUNKT = '·';
 const VOK = 'aeiouäöüy', DIPH = ['ei','ai','au','eu','äu','ie','ey','ay'];
 const ONSET = ['schl','schr','schw','str','spr','spl','sch','ch','ck','ph','qu','bl','br','dr','fl','fr','gl','gr','kl','kr','pl','pr','tr','zw','th'];
 const istLaut = c => !!c && (c === 'ß' || c.toLowerCase() !== c.toUpperCase());
+/* Von Hand getrennte Aufwärmwörter gelten auch in allen Texten (Bie·nen·stock statt Bie·nens·tock) */
+const GELERNT = {};
+aufwaermen.forEach(e => e.split(' ').forEach(x => { const t = [...x].filter(c => c === PUNKT || istLaut(c)).join('').split(PUNKT).filter(Boolean);
+  if(t.length > 1) GELERNT[t.join('').toLowerCase()] = t.map(s => s.length); }));
+function gelernt(w){ const l = w.toLowerCase(); let n = GELERNT[l];
+  /* Endung nur aus Mitlauten (Bienenstocks): gehört zur letzten Silbe */
+  for(let k = 1; !n && k <= 2 && l.length - k > 3; k++) if([...l.slice(-k)].every(c => VOK.indexOf(c) < 0)) n = GELERNT[l.slice(0, -k)];
+  if(!n) return null;
+  let a = 0; return n.map((len, i) => { const s = i === n.length - 1 ? w.slice(a) : w.slice(a, a + len); a += len; return s; }); }
+/* Vorsilbe vor st und sp abtrennen: ent·ste·hen, Zu·stand, Bei·spiel (nicht ents·te·hen). Bei be, ge und er nur sichere Wortanfänge (bes·te, ges·tern, ers·te bleiben) */
+const VORSILBEN = ['zurück', 'unter', 'über', 'nach', 'ent', 'ver', 'zer', 'auf', 'aus', 'ein', 'vor', 'bei', 'hin', 'mit', 'ab', 'an', 'um', 'zu'];
+const KURZVOR = ['besteh', 'bestand', 'bestimm', 'bestell', 'bestätig', 'bestraf', 'bestreu', 'bestaun', 'besprech', 'besproch', 'bespiel', 'gestell', 'gestalt', 'gestand', 'gestieg', 'gestoh', 'gestorb', 'gestreu', 'gestrich', 'gestreich', 'gestreif', 'gespiel', 'gespann', 'gespräch', 'gesproch', 'gesprung', 'gespens', 'gespei', 'gespür', 'erstaun', 'erstell', 'erspar'];
+function vorsilbe(w){ const l = w.toLowerCase();
+  if(KURZVOR.some(x => l.indexOf(x) === 0)) return 2;
+  const v = VORSILBEN.find(x => l.indexOf(x + 'st') === 0 || l.indexOf(x + 'sp') === 0);
+  return v && [...l.slice(v.length)].some(c => VOK.indexOf(c) >= 0) ? v.length : 0; }
 function silbenWort(w){
   if(w.indexOf(PUNKT) >= 0) return w.split(PUNKT).filter(Boolean);
+  const g = gelernt(w); if(g) return g;
+  const v = vorsilbe(w); if(v) return silbenWort(w.slice(0, v)).concat(silbenWort(w.slice(v)));
   const l = w.toLowerCase(), kerne = [];
   let i = 0;
   while(i < l.length){
@@ -326,21 +346,21 @@ function besteStimme(){ const SPASS = ['eddy', 'flo', 'grandma', 'grandpa', 'oma
     let pk = 0; if(u.indexOf('premium') >= 0 || n.indexOf('premium') >= 0) pk += 100; else if(u.indexOf('enhanced') >= 0 || n.indexOf('erweitert') >= 0 || n.indexOf('enhanced') >= 0) pk += 50;
     const g = GUT.findIndex(x => n.indexOf(x) === 0); if(g >= 0) pk += 20 - g; if(l === 'de-de') pk += 5; if(v.localService) pk += 1; if(pk > bp){ bp = pk; beste = v; } });
   return beste; }
-function hoerFeld(){ return document.querySelector('#b-' + ST.blatt + ' .textfeld'); }
+function hoerFeld(){ return FK.an ? FK.feld : document.querySelector('#b-' + ST.blatt + ' .textfeld'); }
 function hoerMarke(gi, satz){ const f = hoerFeld(); if(!f) return;
   f.querySelectorAll('.lesen-w,.lesen-s').forEach(e => e.classList.remove('lesen-w', 'lesen-s'));
   if(satz) satz.forEach(w => { const e = f.querySelector('[data-w="' + w.gi + '"]'); if(e) e.classList.add('lesen-s'); });
-  if(gi !== null){ const e = f.querySelector('[data-w="' + gi + '"]'); if(e){ e.classList.add('lesen-w'); if(e.scrollIntoViewIfNeeded) e.scrollIntoViewIfNeeded(); } } }
+  if(gi !== null){ const e = f.querySelector('[data-w="' + gi + '"]'); if(e){ e.classList.add('lesen-w'); if(FK.an) fokusZuWort(gi); else if(e.scrollIntoViewIfNeeded) e.scrollIntoViewIfNeeded(); } } }
 function hoerSaetze(woerter){ const out = []; let s = [];
   woerter.forEach((w, i) => { s.push(w); const n = woerter[i + 1]; if(satzEnde(w) || !n || n.abs !== w.abs){ out.push(s); s = []; } });
   return out; }
 function hoerStopp(){ HOER.an = false; HOER.lauf++; clearTimeout(HOER.uhr); if('speechSynthesis' in window) speechSynthesis.cancel();
-  if(HOER.audio){ try{ HOER.audio.pause(); }catch(e){} HOER.audio = null; } const b = bruecke(); if(b){ try{ b.stopp(); }catch(e){} } hoerMarke(null, null); const k = document.getElementById('lb-hoer'); if(k){ k.textContent = 'Vorlesen'; k.classList.remove('an'); } }
+  if(HOER.audio){ try{ HOER.audio.pause(); }catch(e){} HOER.audio = null; } const b = bruecke(); if(b){ try{ b.stopp(); }catch(e){} } hoerMarke(null, null); const k = document.getElementById('lb-hoer'); if(k){ k.textContent = 'Vorlesen'; k.classList.remove('an'); } fokusKnopf(); }
 function hoerStart(abWort){ const f = hoerFeld(); if(!f || !f._woerter) return;
   hoerStopp();
   HOER.satz = hoerSaetze(f._woerter); HOER.si = 0;
   if(abWort !== undefined){ const k = HOER.satz.findIndex(s => s.some(w => w.gi === abWort)); if(k >= 0) HOER.si = k; }
-  HOER.an = true; const kn = $('#lb-hoer'); kn.textContent = 'Stopp'; kn.classList.add('an');
+  HOER.an = true; const kn = $('#lb-hoer'); kn.textContent = 'Stopp'; kn.classList.add('an'); fokusKnopf();
   const lauf = HOER.lauf; setTimeout(() => hoerSatz(lauf), 60); }
 /* lauf: jede neue Runde (Start, Stopp, Wort antippen) bekommt eine Nummer; Meldungen alter Runden werden übergangen */
 function hoerSatz(lauf){ if(!HOER.an || lauf !== HOER.lauf) return;
@@ -370,7 +390,7 @@ function hoerSatz(lauf){ if(!HOER.an || lauf !== HOER.lauf) return;
       const ms = (satz[i].t.length * 62 + 120) / TEMPI[HOER.tempo][1]; i++; HOER.uhr = setTimeout(schritt, ms); }; schritt(); };
   u.onend = () => { if(!HOER.an || alt()) return; clearTimeout(HOER.uhr);
     /* Gerät spricht nicht (keine Stimme, Ton gesperrt): anhalten statt durch den Text zu springen */
-    if(!gestartet){ hoerStopp(); $('#lb-hoer').textContent = 'Vorlesen geht hier nicht'; return; } hoerWeiter(lauf, satz, false); };
+    if(!gestartet){ hoerStopp(); $('#lb-hoer').textContent = 'Vorlesen geht hier nicht'; fokusKnopf(); return; } hoerWeiter(lauf, satz, false); };
   u.onerror = e => { if(!alt() && HOER.an && e.error !== 'interrupted' && e.error !== 'canceled') hoerStopp(); };
   speechSynthesis.speak(u); }
 function hoerWeiter(lauf, satz, eigen){ const neu = HOER.satz[HOER.si + 1], abs = neu && neu[0].abs !== satz[0].abs;
@@ -448,12 +468,81 @@ function tonSichern(){ if(AUF.laeuft) aufPause();
   l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 120000);
   AUF.neu = false; AUF.text = 'Gespeichert als „' + name + '“. Diese Datei an die Kinder geben.'; if(AUF.an) aufLeiste(); knoepfe(); }
 
+/* ---------- Zeilenfokus: Vollbild, nur eine Zeile (oder ein Wort) ist hell, der Rest liegt im Dunkeln ---------- */
+const FK = { an: false, art: 'zeile', feld: null, woerter: [], reihen: [], i: 0 };
+const fokusGeht = id => { const b = BLAETTER.find(x => x.id === id); return !!(b && (b.stufe || id === 'chor' || id === 'aufwaermen')); };
+const fokusKey = () => tonKey(ST.blatt) && ST.blatt !== 'chor' ? tonKey(ST.blatt) : ST.blatt;
+function fokusWort(w){ const an = ST.silben[fokusKey()];
+  return '<span class="w" data-w="' + w.gi + '">' + (w.silben ? (an ? silbenHtml(w.silben) : esc(w.t)) : wortHtml(w, an, ST.blatt === 'chor' && ST.betonung)) + '</span>'; }
+function fokusAn(){
+  hoerStopp(); if(AUF.an) aufAus();
+  if(ST.blatt === 'aufwaermen') FK.woerter = aufwaermen.map((w, i) => ({ t: ohnePunkte(w), silben: silbenWort(w).join(PUNKT), gi: i, abs: 0, pause: 0 }));
+  else { const f = document.querySelector('#b-' + ST.blatt + ' .textfeld'); if(!f || !f._woerter) return; FK.woerter = f._woerter; }
+  const el = document.createElement('div'); el.id = 'lb-fokus'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Zeilenfokus');
+  el.innerHTML = '<div class="fk-buehne"><div class="fk-text"></div></div><div class="fk-band"></div>'
+    + '<div class="fk-leiste"><span class="fk-wahl"><button data-f="zeile">Zeile für Zeile</button><button data-f="wort">Wort für Wort</button></span><button data-f="silben">Silben</button><button data-f="hoer">Vorlesen</button><button data-f="klein" aria-label="Schrift kleiner">A−</button><button data-f="gross" aria-label="Schrift größer">A+</button><button data-f="zu">Schließen</button></div>'
+    + '<button class="fk-pfeil fk-hoch" data-f="hoch" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button><button class="fk-pfeil fk-runter" data-f="runter" aria-label="Weiter"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>';
+  document.body.appendChild(el); document.body.classList.add('fokus');
+  FK.an = true; FK.i = 0; FK.feld = el.querySelector('.fk-text'); FK.feld._woerter = FK.woerter;
+  const tun = { zeile: () => { FK.art = 'zeile'; fokusSetzen(); }, wort: () => { FK.art = 'wort'; fokusSetzen(); },
+    silben: () => { const k = fokusKey(); ST.silben[k] = !ST.silben[k]; fokusSetzen(); },
+    klein: () => { ST.groesse = Math.max(.7, Math.round((ST.groesse - .1) * 10) / 10); fokusSetzen(); },
+    gross: () => { ST.groesse = Math.min(1.8, Math.round((ST.groesse + .1) * 10) / 10); fokusSetzen(); },
+    hoer: () => { if(HOER.an) hoerStopp(); else hoerStart(FK.i ? FK.reihen[FK.i][0].gi : undefined); },
+    hoch: () => fokusGeh(-1), runter: () => fokusGeh(1), zu: fokusAus };
+  el.querySelectorAll('[data-f]').forEach(k => k.onclick = () => { if(['zeile', 'wort', 'silben'].indexOf(k.dataset.f) >= 0) hoerStopp(); tun[k.dataset.f](); });
+  /* Wischen: nach oben weiter, nach unten zurück; Tippen auf eine Stelle springt dorthin */
+  const b = el.querySelector('.fk-buehne'); let y0 = null, gewischt = false;
+  b.addEventListener('pointerdown', e => { y0 = e.clientY; gewischt = false; });
+  b.addEventListener('pointerup', e => { if(y0 === null) return; const d = e.clientY - y0; y0 = null; if(Math.abs(d) > 35){ gewischt = true; fokusGeh(d < 0 ? 1 : -1); } });
+  b.addEventListener('pointercancel', () => { y0 = null; });
+  b.onclick = e => { if(gewischt) return; const w = e.target.closest('.w'), r = e.target.closest('.fk-r'); if(!r) return;
+    if(HOER.an && w){ hoerStart(+w.dataset.w); return; } FK.i = +r.dataset.r; fokusStelle(); };
+  let radZeit = 0;
+  b.addEventListener('wheel', e => { e.preventDefault(); if(Math.abs(e.deltaY) < 4 || Date.now() - radZeit < 260) return; radZeit = Date.now(); fokusGeh(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+  fokusSetzen(); }
+/* Reihen bilden: im Wort-Modus ein Wort je Reihe, sonst so viele Wörter, wie in die Breite passen */
+function fokusSetzen(){
+  if(!FK.an) return;
+  const f = FK.feld, erst = FK.reihen.length && FK.reihen[FK.i] ? FK.reihen[FK.i][0].gi : 0, wort = FK.art === 'wort' || ST.blatt === 'aufwaermen';
+  const px = Math.round(Math.max(24, wort ? Math.min(76, innerWidth * .085, innerHeight * .13) : Math.min(46, innerWidth * .052, innerHeight * .09)) * ST.groesse);
+  f.style.transition = 'none'; f.style.fontSize = px + 'px'; f.classList.toggle('fk-wort', wort);
+  const reihen = [];
+  if(wort) FK.woerter.forEach(w => { if(!zaehlt(w) && reihen.length) reihen[reihen.length - 1].push(w); else reihen.push([w]); });
+  else { let abs = -1, oben = null;
+    f.innerHTML = '<div class="fk-mess">' + FK.woerter.map((w, i) => (i && w.abs !== FK.woerter[i - 1].abs ? '<br>' : '') + fokusWort(w)).join(' ') + '</div>';
+    f.querySelectorAll('.w').forEach((s, i) => { const w = FK.woerter[i], t = s.offsetTop; if(oben === null || w.abs !== abs || Math.abs(t - oben) > px * .5){ reihen.push([]); oben = t; abs = w.abs; } reihen[reihen.length - 1].push(w); }); }
+  FK.reihen = reihen;
+  f.innerHTML = reihen.map((r, i) => '<div class="fk-r' + (i && r[0].abs !== reihen[i - 1][0].abs ? ' fk-abs' : '') + '" data-r="' + i + '"><span class="fk-i">' + r.map(fokusWort).join(' ') + '</span></div>').join('');
+  /* sehr lange Wörter: Schrift dieser Reihe verkleinern, bis sie passt */
+  f.querySelectorAll('.fk-i').forEach(s => { const platz = s.parentNode.clientWidth; if(s.offsetWidth > platz) s.style.fontSize = Math.floor(px * platz / s.offsetWidth * .98) + 'px'; });
+  FK.i = Math.max(0, reihen.findIndex(r => r.some(w => w.gi === erst)));
+  fokusStelle(); void f.offsetHeight; f.style.transition = ''; fokusKnopf(); }
+function fokusStelle(){ const r = FK.feld.children[FK.i], el = $('#lb-fokus'); if(!r) return;
+  const h = r.offsetHeight, mitte = Math.round(innerHeight * .48), band = Math.round(h * 1.12);
+  FK.feld.style.transform = 'translateY(' + (mitte - r.offsetTop - h / 2) + 'px)';
+  const b = el.querySelector('.fk-band'); b.style.top = (mitte - band / 2) + 'px'; b.style.height = band + 'px';
+  el.querySelector('.fk-hoch').style.top = (mitte - band / 2 - 76) + 'px'; el.querySelector('.fk-runter').style.top = (mitte + band / 2 + 16) + 'px';
+  el.querySelector('.fk-hoch').disabled = FK.i === 0; el.querySelector('.fk-runter').disabled = FK.i === FK.reihen.length - 1; }
+function fokusGeh(d){ hoerStopp(); const n = Math.max(0, Math.min(FK.reihen.length - 1, FK.i + d)); if(n !== FK.i){ FK.i = n; fokusStelle(); } }
+function fokusZuWort(gi){ const k = FK.reihen.findIndex(r => r.some(w => w.gi === gi)); if(k >= 0 && k !== FK.i){ FK.i = k; fokusStelle(); } }
+function fokusKnopf(){ const el = document.getElementById('lb-fokus'); if(!el) return; const k = n => el.querySelector('[data-f="' + n + '"]');
+  k('zeile').classList.toggle('an', FK.art === 'zeile'); k('wort').classList.toggle('an', FK.art === 'wort'); k('silben').classList.toggle('an', !!ST.silben[fokusKey()]);
+  el.querySelector('.fk-wahl').style.display = ST.blatt === 'aufwaermen' ? 'none' : '';
+  k('hoer').style.display = HOER.geht && ST.blatt !== 'aufwaermen' ? '' : 'none'; k('hoer').textContent = $('#lb-hoer').textContent; k('hoer').classList.toggle('an', HOER.an); }
+function fokusAus(){ hoerStopp(); FK.an = false; FK.feld = null; FK.reihen = []; const el = $('#lb-fokus'); if(el) el.remove(); document.body.classList.remove('fokus'); zeigen(ST.blatt); }
+document.addEventListener('keydown', e => { if(!FK.an) return; const aufKnopf = e.target.closest && e.target.closest('button');
+  if(e.key === 'Escape') fokusAus();
+  else if(['ArrowDown', 'ArrowRight', 'PageDown'].indexOf(e.key) >= 0 || (e.key === ' ' && !aufKnopf)){ e.preventDefault(); fokusGeh(1); }
+  else if(['ArrowUp', 'ArrowLeft', 'PageUp'].indexOf(e.key) >= 0){ e.preventDefault(); fokusGeh(-1); } });
+window.addEventListener('resize', () => { if(FK.an) fokusSetzen(); });
+
 /* ---------- Aufbau ---------- */
 document.title = C.titel ? C.titel + ' · Leseband' : 'Leseband';
 const wurzel = document.createElement('div');
 wurzel.id = 'leseband';
 wurzel.innerHTML = '<nav class="leiste"><div class="reiter">' + BLAETTER.map(b => '<button data-blatt="' + b.id + '">' + b.knopf + '</button>').join('') + '</div>'
-  + '<div class="werkzeug"><button id="lb-hoer" title="Text vorlesen">Vorlesen</button><button id="lb-tempo" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-einspr" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button><button id="lb-silben" title="Silbenschrift ein- und ausschalten">Silben</button><button id="lb-beton" title="Betonungszeichen ein- und ausschalten">Betonung</button><button id="lb-klein" title="Schrift kleiner">A−</button><button id="lb-gross" title="Schrift größer">A+</button><button id="lb-druck">Drucken</button><button id="lb-alles">Alles drucken</button></div></nav>'
+  + '<div class="werkzeug"><button id="lb-hoer" title="Text vorlesen">Vorlesen</button><button id="lb-tempo" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-einspr" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button><button id="lb-silben" title="Silbenschrift ein- und ausschalten">Silben</button><button id="lb-beton" title="Betonungszeichen ein- und ausschalten">Betonung</button><button id="lb-zfokus" title="Nur eine Zeile oder ein Wort hell zeigen">Zeilenfokus</button><button id="lb-klein" title="Schrift kleiner">A−</button><button id="lb-gross" title="Schrift größer">A+</button><button id="lb-druck">Drucken</button><button id="lb-alles">Alles drucken</button></div></nav>'
   + '<main class="blaetter">' + BLAETTER.map(b => '<section class="blatt" id="b-' + b.id + '"></section>').join('') + '</main>';
 document.body.appendChild(wurzel);
 
@@ -478,6 +567,7 @@ function zeigen(id){
   sk.style.display = silbenGeht ? '' : 'none';
   bk.style.display = id === 'chor' ? '' : 'none';
   bk.classList.toggle('an', ST.betonung);
+  $('#lb-zfokus').style.display = fokusGeht(id) ? '' : 'none';
   sk.classList.toggle('an', silbenGeht && !!ST.silben[b.stufe ? b.stufe.key : id]);
   zeichnen(id);
   knoepfe();
@@ -506,6 +596,7 @@ $('#lb-tempo').onclick = () => { HOER.tempo = (HOER.tempo + 1) % TEMPI.length; $
 if('speechSynthesis' in window && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => {});
 $('#lb-silben').onclick = () => { const b = BLAETTER.find(x => x.id === ST.blatt), k = b.stufe ? b.stufe.key : b.id; ST.silben[k] = !ST.silben[k]; zeigen(ST.blatt); };
 $('#lb-beton').onclick = () => { ST.betonung = !ST.betonung; zeigen(ST.blatt); };
+$('#lb-zfokus').onclick = fokusAn;
 $('#lb-klein').onclick = () => { ST.groesse = Math.max(.7, Math.round((ST.groesse - .1) * 10) / 10); zeigen(ST.blatt); };
 $('#lb-gross').onclick = () => { ST.groesse = Math.min(1.8, Math.round((ST.groesse + .1) * 10) / 10); zeigen(ST.blatt); };
 $('#lb-druck').onclick = () => { hoerStopp(); if(AUF.an){ aufAus(); knoepfe(); } document.body.classList.remove('alles'); window.print(); };
@@ -520,7 +611,7 @@ fertig.then(() => { alleZeichnen(); zeigen(ST.blatt);
 zeigen(ST.blatt);
 
 /* Für Prüfungen im Browser */
-window.__leseband = { messen: k => MESS[k], pruefen: pruefen, plan: plan, zerlegen: zerlegen };
+window.__leseband = { silben: w => silbenWort(w).join(PUNKT), messen: k => MESS[k], pruefen: pruefen, plan: plan, zerlegen: zerlegen };
 
 /* Vorschaubild für die App HTML-Klick (Name fest mit der App abgesprochen): Deckblatt 600 x 800 */
 window.htmlKlickVorschau = async function(){
