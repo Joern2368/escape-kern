@@ -12,6 +12,58 @@ button{font-family:var(--schrift);cursor:pointer}
 .leiste button.an{background:#ffe9a8;color:var(--tinte);font-weight:700}
 .leiste .werkzeug button{background:rgba(0,0,0,.18)}
 .leiste .werkzeug button.an{background:#ffe9a8;color:var(--tinte)}
+.leiste{display:block;padding:8px 12px}
+.leiste button{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.leiste .werkzeug{display:flex;gap:6px}
+.wz{display:flex;flex-wrap:wrap;gap:6px}.wz.rechts{margin-left:auto}
+.leiste [class*="i-"]::before{content:'';flex:none;width:21px;height:21px;background:currentColor;-webkit-mask:var(--z) center/contain no-repeat;mask:var(--z) center/contain no-repeat}
+/* Klappmenü */
+.mn{position:relative}
+.mn-knopf::after{content:'';flex:none;width:8px;height:8px;margin:-4px 2px 0 2px;border-right:2.5px solid;border-bottom:2.5px solid;transform:rotate(45deg)}
+.mn.auf .mn-knopf::after{transform:rotate(225deg);margin-top:5px}
+.leiste .mn.auf>.mn-knopf{background:#fffdf6;color:var(--tinte)}
+.mn-feld{display:none;position:absolute;top:calc(100% + 6px);left:0;z-index:20;min-width:240px;padding:6px;background:var(--papier);color:var(--tinte);border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.32)}
+.mn.auf .mn-feld{display:block}
+.leiste .mn-feld button,.leiste .werkzeug .mn-feld button{display:flex;width:100%;background:none;color:var(--tinte);text-align:left;font-weight:400;min-height:48px}
+.leiste .mn-feld button:hover{background:#f0ead9}
+.mn-feld button::before{color:var(--gruen)}
+.leiste .werkzeug .mn-feld #lb-sichern.an{background:#ffe9a8;font-weight:700}
+.mn-feld #lb-silben::after,.mn-feld #lb-beton::after{content:'aus';margin-left:auto;padding:3px 12px;border-radius:20px;background:#e6dfcf;color:#5a4a3a}
+.mn-feld #lb-silben.an::after,.mn-feld #lb-beton.an::after{content:'an';background:var(--gruen);color:#fff;font-weight:700}
+.mn-zeile{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 43px;font-size:17px}.mn-zeile span{margin-right:auto}
+.leiste .werkzeug .mn-zeile button{width:54px;justify-content:center;background:#ece5d5;font-weight:700}
+@media (hover:none){.leiste .mn-feld button:hover{background:none}.leiste .mn-feld button.an:hover{background:#ffe9a8}}
+/* Eine Zeile, wenn der Platz reicht (Stufen z1 bis z6 setzt leistePassen) */
+.gruppe{display:inline-flex;align-items:center;gap:3px;background:rgba(0,0,0,.2);border-radius:12px;padding:0 3px 0 0;color:#fff;font-size:17px}
+.gr-name{padding:0 5px 0 13px}
+.leiste .gruppe button{min-width:46px;justify-content:center;padding-left:9px;padding-right:9px}
+.leiste.mess{position:absolute;visibility:hidden;width:max-content}
+.leiste:not(.z0){display:flex;flex-wrap:nowrap;gap:22px}
+.leiste:not(.z0) .reiter,.leiste:not(.z0) .werkzeug,.leiste:not(.z0) .wz{flex-wrap:nowrap;margin:0}
+.leiste:not(.z0)>.werkzeug{margin-left:auto}
+.leiste:not(.z0) #lb-hoer{max-width:11em;overflow:hidden}
+.leiste.z0 .reiter{margin-bottom:8px}
+.leiste.z2 button,.leiste.z3 button,.leiste.z4 button,.leiste.z2 .gruppe,.leiste.z3 .gruppe,.leiste.z4 .gruppe{font-size:16px}
+.leiste.z2 button,.leiste.z3 button{padding-left:11px;padding-right:11px}
+.leiste.z3 .wz>button::before,.leiste.z3 .mn-knopf::before,.leiste.z4 .wz>button::before,.leiste.z4 .mn-knopf::before{display:none}
+.leiste.z3{gap:16px}
+.leiste.z4{gap:12px;padding-left:8px;padding-right:8px}.leiste.z4 .reiter,.leiste.z4 .wz,.leiste.z4 .werkzeug{gap:4px}
+.leiste.z4 button{padding-left:8px;padding-right:8px}.leiste.z4 .mn-knopf{gap:5px}.leiste.z4 .gr-name{padding-left:9px}.leiste.z4 .gruppe button{min-width:44px;padding-left:5px;padding-right:5px}
+@media (max-width:900px){.leiste button{padding:10px 10px;font-size:16px}.leiste{padding:8px}.leiste .reiter,.wz{gap:5px}.leiste .wz>button::before,.leiste .mn-knopf::before{display:none}}
+/* Symbole der Knöpfe */
+.i-ton{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209v6h4l5%204V5L8%209zM16.5%208.5a5%205%200%200%201%200%207M19%206a9%209%200%200%201%200%2012%22/%3E%3C/svg%3E")}
+.i-tempo{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2018a9%209%200%201%201%2014%200M12%2014l4-5%22/%3E%3C/svg%3E")}
+.i-mikro{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203a3%203%200%200%200-3%203v5a3%203%200%200%200%206%200V6a3%203%200%200%200-3-3zM5%2011a7%207%200%200%200%2014%200M12%2018v3%22/%3E%3C/svg%3E")}
+.i-sichern{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%204v11M7%2010l5%205%205-5M4%2020h16%22/%3E%3C/svg%3E")}
+.i-silben{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%208h7v8H3zM14%208h7v8h-7z%22/%3E%3C/svg%3E")}
+.i-beton{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M5%2019L12%205l7%2014M8%2014h8%22/%3E%3C/svg%3E")}
+.i-fokus{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%205h16M4%2019h16M3%209.5h18v5H3z%22/%3E%3C/svg%3E")}
+.i-buch{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%206c-2-1.5-5-2-9-2v14c4%200%207%20.5%209%202%202-1.5%205-2%209-2V4c-4%200-7%20.5-9%202zM12%206v14%22/%3E%3C/svg%3E")}
+.i-film{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%205h18v14H3zM10%209v6l5-3z%22/%3E%3C/svg%3E")}
+.i-druck{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%208V3h10v5M7%2017H4V8h16v9h-3M7%2014h10v7H7z%22/%3E%3C/svg%3E")}
+.i-alle{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M8%203h9l3%203v11H8zM8%207H4v14h12v-4%22/%3E%3C/svg%3E")}
+.i-voll{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209V4h5M15%204h5v5M20%2015v5h-5M9%2020H4v-5%22/%3E%3C/svg%3E")}
+.i-ansicht{--z:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M2%2012c3-5%206-7%2010-7s7%202%2010%207c-3%205-6%207-10%207s-7-2-10-7zM12%209a3%203%200%201%200%200%206%203%203%200%200%200%200-6z%22/%3E%3C/svg%3E")}
 
 /* Blätter: A4-breit, auf dem Bildschirm wie Papier */
 .blaetter{padding:20px 0 60px}

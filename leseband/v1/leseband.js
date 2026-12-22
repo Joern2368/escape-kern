@@ -166,7 +166,7 @@ const METHODE = {
   wuerfel: ['Würfellesen', 'Gruppen mit 3 oder 4 Kindern, jede Gruppe mit ihrer Stufe. Ein Würfel zeigt Ich, Du oder Wir. Ich: Ich lese den nächsten Absatz. Du: Ich bestimme, wer liest. Wir: Alle lesen gemeinsam. Dann würfelt das nächste Kind.'],
   theater: ['Vorlesetheater', 'Der Text ist auf Rollen verteilt. Die Gruppe übt ihre Rollen mehrmals laut, mit Betonung und passender Stimme, und trägt am Ende vor. Die Rollen sind verschieden lang: Auch wer noch langsam liest, bekommt eine Rolle, die er schaffen kann.'],
   echo: ['Echolesen', 'Die Lehrkraft liest ein kurzes Stück vor, bis zur nächsten Pause. Die Klasse oder Gruppe spricht es sofort nach, im selben Tempo und mit derselben Betonung. So geht es Satz für Satz durch den Text. Beim nächsten Durchgang werden die Stücke länger, danach folgt Chorlesen. Gut als Einstieg und für Kinder, die gerade Deutsch lernen: Sie hören jedes Wort richtig, bevor sie es selbst sprechen.' + (C.betonung ? ' Die Striche auf dem Blatt Chorlesen zeigen, wo ein Stück endet.' : '')],
-  hoerbuch: ['Lesen mit Hörbuch', 'Die Kinder hören den Text und lesen still mit, das gesprochene Wort ist farbig markiert. Danach lesen sie denselben Absatz halblaut nach. Am iPad: das Blatt der eigenen Stufe öffnen, Kopfhörer aufsetzen, auf Vorlesen tippen. Das Tempo lässt sich einstellen (langsam, mittel, normal); mit langsam beginnen. Tippt man auf ein Wort, beginnt das Vorlesen bei diesem Satz. Ohne Geräte für alle geht es auch über Tafel oder Lautsprecher mit der ganzen Klasse. Die Stimme ist die Computerstimme des Geräts, kein gesprochenes Hörbuch: Aussprache und Betonung sind nicht immer perfekt. Dafür hat jede Stufe ihr eigenes Hörbuch. Natürlicher klingt die eigene Stimme: Auf einem Textblatt auf Einsprechen tippen, den markierten Satz vorlesen und auf Weiter tippen (am Mac auch mit der Leertaste), bis der Text fertig ist. Danach mit Mit Stimme speichern eine neue Datei sichern und an die Kinder-iPads geben (zum Beispiel per AirDrop). Jede Stufe wird für sich eingesprochen; Chorlesen nutzt die Aufnahme von ●●.'],
+  hoerbuch: ['Lesen mit Hörbuch', 'Die Kinder hören den Text und lesen still mit, das gesprochene Wort ist farbig markiert. Danach lesen sie denselben Absatz halblaut nach. Am iPad: das Blatt der eigenen Stufe öffnen, Kopfhörer aufsetzen, auf Vorlesen tippen. Das Tempo lässt sich einstellen (langsam, mittel, normal); mit langsam beginnen. Tippt man auf ein Wort, beginnt das Vorlesen bei diesem Satz. Ohne Geräte für alle geht es auch über Tafel oder Lautsprecher mit der ganzen Klasse. Die Stimme ist die Computerstimme des Geräts, kein gesprochenes Hörbuch: Aussprache und Betonung sind nicht immer perfekt. Dafür hat jede Stufe ihr eigenes Hörbuch. Natürlicher klingt die eigene Stimme: Auf einem Textblatt im Menü Buch und Ton (auf dem iPad: Mehr) auf Einsprechen tippen, den markierten Satz vorlesen und auf Weiter tippen (am Mac auch mit der Leertaste), bis der Text fertig ist. Danach mit Mit Stimme speichern eine neue Datei sichern und an die Kinder-iPads geben (zum Beispiel per AirDrop). Jede Stufe wird für sich eingesprochen; Chorlesen nutzt die Aufnahme von ●●.'],
   minute: ['Ein-Minuten-Lesen', 'Ein Kind liest eine Minute lang halblaut vor, das Partnerkind schaut auf die Uhr. An der Zahl am rechten Rand sieht man, wie viele Wörter es geschafft hat. Das Kind trägt die Zahl unten auf seinem Blatt ein: am Montag nach dem ersten Üben, am Freitag noch einmal. So sieht es selbst, wie viel flüssiger es geworden ist, und vergleicht nur mit sich selbst. Das ist kein Test und ersetzt nicht die Lesediagnose der Schule.'] };
 function plan(){
   const ueben = ['tandem', 'wuerfel', 'hoerbuch', 'echo', 'chor'].filter(hat);
@@ -593,8 +593,17 @@ function dateiSichern(html, name){ const url = URL.createObjectURL(new Blob([htm
 document.title = C.titel ? C.titel + ' · Leseband' : 'Leseband';
 const wurzel = document.createElement('div');
 wurzel.id = 'leseband';
-wurzel.innerHTML = '<nav class="leiste"><div class="reiter">' + BLAETTER.map(b => '<button data-blatt="' + b.id + '">' + b.knopf + '</button>').join('') + '</div>'
-  + '<div class="werkzeug"><button id="lb-hoer" title="Text vorlesen">Vorlesen</button><button id="lb-tempo" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-einspr" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button><button id="lb-silben" title="Silbenschrift ein- und ausschalten">Silben</button><button id="lb-beton" title="Betonungszeichen ein- und ausschalten">Betonung</button><button id="lb-zfokus" title="Nur eine Zeile oder ein Wort hell zeigen">Zeilenfokus</button><button id="lb-klapp" title="Aus diesem Text ein Klappbuch machen">Klappbuch</button><button id="lb-kino" title="Aus diesem Text ein Bilderbuchkino machen">Bilderbuchkino</button><button id="lb-klein" title="Schrift kleiner">A−</button><button id="lb-gross" title="Schrift größer">A+</button><button class="lb-voll" title="Ganzer Bildschirm">Vollbild</button><button id="lb-druck">Drucken</button><button id="lb-alles">Alles drucken</button></div></nav>'
+/* Menüleiste: links die Blätter (Textstufen als eine Gruppe), rechts die Werkzeuge; Seltenes steckt in Klappmenüs */
+const KURZNAME = { lehrkraft: 'Lehrkraft', aufwaermen: 'Aufwärmen', chor: 'Chor', theater: 'Theater' };
+const reiterKnopf = b => '<button data-blatt="' + b.id + '" title="' + b.knopf + '" aria-label="' + b.knopf + '">' + (b.stufe ? b.stufe.zeichen : KURZNAME[b.id] || b.knopf) + '</button>';
+const reiterHtml = () => { const st = BLAETTER.filter(b => b.stufe); return BLAETTER.map(b => !b.stufe ? reiterKnopf(b) : b === st[0] ? '<span class="gruppe"><span class="gr-name">Text</span>' + st.map(reiterKnopf).join('') + '</span>' : '').join(''); };
+const menueHtml = (id, zeichen, text, inhalt) => '<div class="mn" id="lb-m-' + id + '"><button class="mn-knopf i-' + zeichen + '" aria-expanded="false"><span>' + text + '</span></button><div class="mn-feld">' + inhalt + '</div></div>';
+wurzel.innerHTML = '<nav class="leiste"><div class="reiter">' + reiterHtml() + '</div><div class="werkzeug"><div class="wz">'
+  + '<button id="lb-hoer" class="i-ton" title="Text vorlesen">Vorlesen</button><button id="lb-zfokus" class="i-fokus" title="Nur eine Zeile oder ein Wort hell zeigen">Zeilenfokus</button><button class="lb-voll i-voll" title="Ganzer Bildschirm">Vollbild</button></div><div class="wz rechts">'
+  + menueHtml('ansicht', 'ansicht', 'Ansicht', '<button id="lb-silben" class="i-silben" data-offen="1" title="Silbenschrift ein- und ausschalten">Silben</button><button id="lb-beton" class="i-beton" data-offen="1" title="Betonungszeichen ein- und ausschalten">Betonung</button><div class="mn-zeile"><span>Schrift</span><button id="lb-klein" data-offen="1" title="Schrift kleiner">A−</button><button id="lb-gross" data-offen="1" title="Schrift größer">A+</button></div><button id="lb-tempo" class="i-tempo" data-offen="1" title="Tempo des Vorlesens">Tempo: langsam</button>')
+  + menueHtml('buch', 'buch', 'Buch und Ton', '<button id="lb-klapp" class="i-buch" title="Aus diesem Text ein Klappbuch machen">Klappbuch</button><button id="lb-kino" class="i-film" title="Aus diesem Text ein Bilderbuchkino machen">Bilderbuchkino</button><button id="lb-einspr" class="i-mikro" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" class="i-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button>')
+  + menueHtml('druck', 'druck', 'Drucken', '<button id="lb-druck" class="i-druck">Dieses Blatt</button><button id="lb-alles" class="i-alle">Alle Blätter</button>')
+  + '</div></div></nav>'
   + '<main class="blaetter">' + BLAETTER.map(b => '<section class="blatt" id="b-' + b.id + '"></section>').join('') + '</main>';
 document.body.appendChild(wurzel);
 
@@ -632,12 +641,12 @@ function knoepfe(){ const b = BLAETTER.find(x => x.id === ST.blatt), text = !!(b
   $('#lb-hoer').style.display = $('#lb-tempo').style.display = HOER.geht && text ? '' : 'none';
   $('#lb-einspr').style.display = hat('hoerbuch') && kannAufnehmen && text ? '' : 'none';
   $('#lb-einspr').classList.toggle('an', AUF.an);
-  const s = $('#lb-sichern'); s.style.display = hat('hoerbuch') && tonDa() && (AUF.neu || AUF.an) ? '' : 'none'; s.classList.toggle('an', AUF.neu); }
+  const s = $('#lb-sichern'); s.style.display = hat('hoerbuch') && tonDa() && (AUF.neu || AUF.an) ? '' : 'none'; s.classList.toggle('an', AUF.neu); menueStand(); }
 function alleZeichnen(){ BLAETTER.forEach(b => zeichnen(b.id)); }
 /* Vollbild: Leseband, Zeilenfokus und Klappbuch nutzen denselben Knopf. Er fehlt, wo das Gerät kein Vollbild erlaubt (z. B. App html-klick) */
 const VDOK = document.documentElement, vollAn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 const vollGeht = () => !!((VDOK.requestFullscreen || VDOK.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled));
-function vollKnoepfe(){ document.querySelectorAll('.lb-voll').forEach(k => { k.style.display = vollGeht() ? '' : 'none'; k.textContent = vollAn() ? 'Vollbild beenden' : 'Vollbild'; k.classList.toggle('an', vollAn()); k.onclick = vollbild; }); }
+function vollKnoepfe(){ document.querySelectorAll('.lb-voll').forEach(k => { k.style.display = vollGeht() ? '' : 'none'; k.title = vollAn() ? 'Vollbild beenden' : 'Ganzer Bildschirm'; k.textContent = vollAn() && !k.closest('.leiste') ? 'Vollbild beenden' : 'Vollbild'; k.classList.toggle('an', vollAn()); k.onclick = vollbild; }); }
 function vollbild(){ const p = vollAn() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (VDOK.requestFullscreen || VDOK.webkitRequestFullscreen).call(VDOK); if(p && p.catch) p.catch(() => {}); }
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, () => { vollKnoepfe(); massstab(); }));
 /* Das Blatt ist so breit wie A4. Auf schmalen Bildschirmen wird es verkleinert, im Vollbild vergrößert, die Zeilen bleiben gleich. */
@@ -645,8 +654,35 @@ function massstab(){
   const el = $('.blaetter'), voll = 794 + 40, w = window.innerWidth;
   el.style.zoom = w < voll ? String(Math.max(.4, w / voll)) : vollAn() ? String(Math.min(1.8, w / voll)) : '1';
 }
+/* ---------- Menüleiste ---------- */
+const LEISTE = $('.leiste'), MENUES = Array.from(document.querySelectorAll('.mn'));
+const menueZu = () => MENUES.forEach(m => { m.classList.remove('auf'); m.firstChild.setAttribute('aria-expanded', 'false'); });
+/* Menüs ohne nutzbaren Inhalt verschwinden; wartet eine Aufnahme aufs Speichern, leuchtet der Menüknopf */
+function menueStand(){ document.querySelectorAll('.mn').forEach(m => { m.style.display = Array.from(m.lastChild.children).some(e => e.style.display !== 'none') ? '' : 'none'; });
+  const s = $('#lb-sichern'); $('#lb-m-buch').firstChild.classList.toggle('an', s.style.display !== 'none' && s.classList.contains('an')); }
+MENUES.forEach(m => { const feld = m.lastChild;
+  m.firstChild.onclick = () => { const auf = !m.classList.contains('auf'); menueZu(); if(!auf) return;
+    m.classList.add('auf'); m.firstChild.setAttribute('aria-expanded', 'true'); feld.style.left = '0px';
+    const zuweit = feld.getBoundingClientRect().right - (document.documentElement.clientWidth - 8); if(zuweit > 0) feld.style.left = -Math.round(zuweit) + 'px'; };
+  feld.addEventListener('click', e => { const b = e.target.closest('button'); if(b && !b.dataset.offen) menueZu(); }); });
+document.addEventListener('click', e => { if(!e.target.closest('.mn')) menueZu(); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') menueZu(); });
+/* Passt alles in eine Zeile? (Bremer iPads: 1180 Pixel quer) Gemessen wird mit allen Knöpfen, die auf irgendeinem Blatt vorkommen, damit die Leiste beim Blättern nicht springt.
+   z1 Symbole und Wörter, z2 kleinere Schrift, z3 ohne Symbole, z4 enger, z5 Mehr statt Buch und Ton, z6 Fokus statt Zeilenfokus, z0 zwei Zeilen */
+const EINZEILIG = ['z1', 'z2', 'z3', 'z4', 'z4 z5', 'z4 z5 z6'];
+let leisteBreite = 0;
+function leistePassen(){
+  const platz = document.documentElement.clientWidth, h = $('#lb-hoer'), bm = $('#lb-m-buch'), text = h.textContent;
+  const immer = [$('#lb-zfokus')].concat(hat('hoerbuch') ? [h] : [], hat('hoerbuch') || BLAETTER.some(b => buchGeht(b.stufe)) ? [bm] : []), alt = immer.map(e => e.style.display);
+  const stufe = z => { LEISTE.className = 'leiste ' + z; bm.firstChild.firstChild.textContent = z.indexOf('z5') >= 0 ? 'Mehr' : 'Buch und Ton'; $('#lb-zfokus').textContent = z.indexOf('z6') >= 0 ? 'Fokus' : 'Zeilenfokus'; };
+  leisteBreite = platz; immer.forEach(e => { e.style.display = ''; }); h.textContent = 'Vorlesen';
+  const gut = EINZEILIG.find(z => { stufe(z + ' mess'); return Math.ceil(LEISTE.getBoundingClientRect().width) + 10 <= platz; });
+  stufe(gut || 'z0'); immer.forEach((e, i) => { e.style.display = alt[i]; }); h.textContent = text;
+}
+window.addEventListener('resize', () => { if(document.documentElement.clientWidth !== leisteBreite){ menueZu(); leistePassen(); } });
 document.querySelectorAll('.reiter button').forEach(k => k.onclick = () => zeigen(k.dataset.blatt));
 vollKnoepfe();
+leistePassen();
 $('#lb-hoer').onclick = () => { if(AUF.an) aufAus(); if(HOER.an) hoerStopp(); else hoerStart(); knoepfe(); };
 $('#lb-einspr').onclick = () => { if(AUF.an){ aufAus(); knoepfe(); } else aufAn(); };
 $('#lb-sichern').onclick = tonSichern;
@@ -668,7 +704,7 @@ window.addEventListener('afterprint', () => document.body.classList.remove('alle
 window.addEventListener('beforeprint', () => document.querySelectorAll('details').forEach(d => { d.open = true; }));
 
 const fertig = (document.fonts && document.fonts.ready) ? document.fonts.ready : Promise.resolve();
-fertig.then(() => { alleZeichnen(); zeigen(ST.blatt);
+fertig.then(() => { leistePassen(); alleZeichnen(); zeigen(ST.blatt);
   try{ if(new URLSearchParams(location.search).get('druck') === 'alles') document.body.classList.add('alles'); }catch(e){} });
 zeigen(ST.blatt);
 
