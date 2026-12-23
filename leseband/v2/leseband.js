@@ -167,7 +167,7 @@ const METHODE = {
   theater: ['Vorlesetheater', 'Der Text ist auf Rollen verteilt. Zuerst liest jedes Kind das ganze Stück einmal leise, schwierige Wörter werden geklärt. Dann überlegt die Gruppe selbst, welche Stellen sie mit Stimme, Tempo, Lautstärke und Pausen gestalten will und warum. Sie liest das Stück laut, sagt sich, was gut klang, tauscht die Rollen und liest noch einmal. Am Ende trägt sie vor. Auswendig lernen und Kostüme sind nicht nötig. Die Rollen sind verschieden lang: Auch wer noch langsam liest, bekommt eine Rolle, die er schaffen kann.'],
   echo: ['Echolesen', 'Die Lehrkraft liest ein kurzes Stück vor, bis zur nächsten Pause. Die Klasse oder Gruppe spricht es sofort nach, im selben Tempo und mit derselben Betonung. So geht es Satz für Satz durch den Text. Beim nächsten Durchgang werden die Stücke länger, danach folgt Chorlesen. Gut als Einstieg und für Kinder, die gerade Deutsch lernen: Sie hören jedes Wort richtig, bevor sie es selbst sprechen.' + (C.betonung ? ' Die Striche auf dem Blatt Chorlesen zeigen, wo ein Stück endet.' : '')],
   hoerbuch: ['Lesen mit Hörbuch', 'Die Kinder hören den Text und lesen still mit, das gesprochene Wort ist farbig markiert. Danach lesen sie denselben Absatz halblaut nach. Am iPad: das Blatt der eigenen Stufe öffnen, Kopfhörer aufsetzen, auf Vorlesen tippen. Das Tempo lässt sich einstellen (langsam, mittel, normal); mit langsam beginnen. Tippt man auf ein Wort, beginnt das Vorlesen bei diesem Satz. Ohne Geräte für alle geht es auch über Tafel oder Lautsprecher mit der ganzen Klasse. Die Stimme ist die Computerstimme des Geräts, kein gesprochenes Hörbuch: Aussprache und Betonung sind nicht immer perfekt. Dafür hat jede Stufe ihr eigenes Hörbuch. Natürlicher klingt die eigene Stimme: Auf einem Textblatt den Pfeil neben Vorlesen antippen, dann Einsprechen, den markierten Satz vorlesen und auf Weiter tippen (am Mac auch mit der Leertaste), bis der Text fertig ist. Danach auf Mit Stimme speichern tippen, damit Ihre Aufnahme erhalten bleibt. Mit Lehrkraft, Datei für Kinder entsteht die Datei für die Kinder-iPads, Ihre Stimme ist mit drin (zum Beispiel per AirDrop). Jede Stufe wird für sich eingesprochen; Chorlesen nutzt die Aufnahme von ●●.'],
-  minute: ['Ein-Minuten-Lesen', 'Ein Kind liest eine Minute lang halblaut vor, das Partnerkind schaut auf die Uhr. An der Zahl am rechten Rand sieht man, wie viele Wörter es geschafft hat. Das Kind trägt die Zahl unten auf seinem Blatt ein: am Montag nach dem ersten Üben, am Freitag noch einmal. So sieht es selbst, wie viel flüssiger es geworden ist, und vergleicht nur mit sich selbst. Das ist kein Test und ersetzt nicht die Lesediagnose der Schule.'] };
+  minute: ['Ein-Minuten-Lesen', 'Ein Kind liest eine Minute lang halblaut vor, das Partnerkind schaut auf die Uhr. An der Zahl am rechten Rand sieht man, wie viele Wörter es geschafft hat. Das Kind trägt die Zahl unten auf seinem Blatt ein (am iPad ins Heft): am Montag nach dem ersten Üben, am Freitag noch einmal. So sieht es selbst, wie viel flüssiger es geworden ist, und vergleicht nur mit sich selbst. Das ist kein Test und ersetzt nicht die Lesediagnose der Schule.'] };
 function plan(){
   const ueben = ['tandem', 'wuerfel', 'hoerbuch', 'echo', 'chor'].filter(hat);
   if(!ueben.length) ueben.push('chor');
@@ -183,7 +183,7 @@ function plan(){
   const mitte3 = [];
   for(let d = 0; d < 3; d++){ const v = ueben[d % ueben.length]; mitte3.push(v); }
   mitte3.forEach((v, d) => {
-    const t = [pAufwaermen(d)];
+    const t = [['Aufwärmwörter', 2]];
     if(d === 2 && hat('theater')){ t.push([METHODE[v][0] + ', ein Durchgang', 10]); t.push(['Vorlesetheater: Stimme und Pausen planen, üben, Rollen tauschen', 13]); }
     else if(v === 'tandem') t.push([d === 2 ? 'Lautlese-Tandem: Das übende Kind liest immer öfter allein' : 'Lautlese-Tandem: erst genau, dann flüssig, dann betont lesen', 21]);
     else if(v === 'wuerfel') t.push(['Würfellesen: gemischte Gruppen, alle mit demselben Text', 21]);
@@ -304,7 +304,8 @@ function blattText(st, betonung){
   const strich = n => '<b class="pause' + (ST.silben.chor ? ' ps' : '') + '">' + '|'.repeat(n) + '</b>';
   let h = kopf(betonung ? 'Chorlesen' + (!ST.betonung ? '' : ' · ' + strich(1) + ' kurze Pause · ' + strich(2) + ' lange Pause · fett = betonen') : 'Leseband · ' + st.name, st);
   h += '<div class="textfeld" data-stufe="' + st.key + '"' + (betonung ? ' data-betonung="1"' : '') + '></div>';
-  if(!betonung) h += '<div class="minute">Ein-Minuten-Lesen: So viele Wörter schaffe ich in 1 Minute: &nbsp; Montag ______ &nbsp; Freitag ______</div>';
+  if(!betonung && KIND) h += '<div class="minute">Ein-Minuten-Lesen: Die Zahl rechts zeigt, wie viele Wörter du geschafft hast. Schreibe sie in dein Heft.</div>';
+  else if(!betonung) h += '<div class="minute">Ein-Minuten-Lesen: So viele Wörter schaffe ich in 1 Minute: &nbsp; Montag ______ &nbsp; Freitag ______</div>';
   return h;
 }
 function blattAufwaermen(){
@@ -325,7 +326,7 @@ function blattTheater(){
   return h;
 }
 function blattFragen(){
-  return kopf('Fragen zum Text') + '<ol class="fragen" style="font-size:' + pt(mitte) + 'pt">' + fragen.map(f => '<li>' + (ST.silben.fragen ? silbenHtml(String(f.frage)) : esc(f.frage)) + '<div class="linie"></div><div class="linie"></div></li>').join('') + '</ol>';
+  return kopf(KIND ? 'Fragen zum Text: Sprecht über die Antworten oder schreibt sie ins Heft' : 'Fragen zum Text') + '<ol class="fragen" style="font-size:' + pt(mitte) + 'pt">' + fragen.map(f => '<li>' + (ST.silben.fragen ? silbenHtml(String(f.frage)) : esc(f.frage)) + '<div class="linie"></div><div class="linie"></div></li>').join('') + '</ol>';
 }
 function blattHtml(b){ if(PB[b.id]) return PB[b.id]();
   if(b.id === 'lehrkraft') return blattLehrkraft();
@@ -556,7 +557,7 @@ const BUCH = {
 /* window.LB_NETZ: nur zum Prüfen mit einem lokalen Server */
 const netz = () => window.LB_NETZ || 'https:' + '/'.repeat(2) + 'joern2368.github.io/escape-kern/';
 const bilder = Array.isArray(C.bilder) ? C.bilder.filter(b => b && b.buehne) : [];
-const buchGeht = st => !!st && bilder.length > 0 && C[st.key].length === bilder.length;
+const buchGeht = st => !KIND && !!st && bilder.length > 0 && C[st.key].length === bilder.length;
 /* Lange Absätze werden am Satzende auf mehrere Seiten verteilt: Im Kino soll wenig Text stehen, im Klappbuch soll niemand scrollen */
 function buchTeilen(woerter, hoechstens){
   if(woerter.length <= hoechstens) return [woerter];
@@ -632,9 +633,9 @@ function lzNetz(){
 }
 function blattKarten(){
   const reihe = ['tandem', 'wuerfel', 'chor', 'echo', 'hoerbuch', 'theater'].filter(hat);
-  let h = '<div class="kopf"><div><div class="titel">So geht es</div><div class="unter">Karten für Kinder zum Ausschneiden, für die Tafel oder den Gruppentisch</div></div></div>';
+  let h = '<div class="kopf"><div><div class="titel">So geht es</div><div class="unter">' + (KIND ? lzText('Lest hier nach, was ihr tun sollt.', 'karten') : 'Karten für Kinder zum Ausschneiden, für die Tafel oder den Gruppentisch') + '</div></div></div>';
   h += reihe.map(v => LZ_KARTEN[v].map(k => '<div class="lz-karte" style="border-color:' + k[1] + '"><h3 style="background:' + k[1] + '">' + lzText(k[0], 'karten') + '</h3><ol>' + k[2].map(z => '<li>' + lzText(z, 'karten') + '</li>').join('') + '</ol>' + (k[3] ? '<div class="lz-ziele" style="background:' + k[1] + '"><b>' + lzText(k[3][0], 'karten') + '</b>' + k[3][1].map(z => '<div><b>' + lzText(z[0], 'karten') + '</b><span>' + lzText(z[1], 'karten') + '</span></div>').join('') + '</div>' : '') + '</div>').join('')).join('');
-  if(hat('wuerfel')) h += '<div class="lz-bogen neueseite"><h2>Würfel zum Ausschneiden</h2><p>Am besten auf festes Papier drucken. Außen ausschneiden, an allen Linien falten, an den hellen Laschen kleben.</p>' + lzNetz() + '</div>';
+  if(hat('wuerfel') && !KIND) h += '<div class="lz-bogen neueseite"><h2>Würfel zum Ausschneiden</h2><p>Am besten auf festes Papier drucken. Außen ausschneiden, an allen Linien falten, an den hellen Laschen kleben.</p>' + lzNetz() + '</div>';
   return h;
 }
 const lzGesicht = art => '<svg class="lz-ges" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="8.5" cy="9.5" r=".9" class="voll"/><circle cx="15.5" cy="9.5" r=".9" class="voll"/><path d="' + ['M7.5 14.5Q12 19 16.5 14.5', 'M8 15.5H16', 'M7.5 17Q12 12.5 16.5 17'][art] + '"/></svg>';
@@ -672,7 +673,7 @@ function lzWach(an){ try{ if(an && navigator.wakeLock) navigator.wakeLock.reques
 function lzZiel(text){ const pz = pZiel(text); if(pz) return pz; const t = text.toLowerCase(), da2 = id => BLAETTER.some(b => b.id === id) ? id : mitte.key;
   if(t.indexOf('aufwärm') === 0) return da2('aufwaermen'); if(t.indexOf('vorlesetheater') === 0) return da2('theater'); if(t.indexOf('fragen') === 0) return da2('fragen');
   if(t.indexOf('chorlesen') === 0 || t.indexOf('echolesen') === 0 || t.indexOf('die lehrkraft liest') === 0) return da2('chor'); return mitte.key; }
-const lzWuerfelt = t => false;
+const lzWuerfelt = t => t.indexOf('Würfellesen') === 0;
 const lzMitKarte = t => ['Chorlesen', 'Echolesen', 'Lautlese-Tandem', 'Würfellesen', 'Lesen mit Hörbuch', 'Vorlesetheater'].some(x => t.indexOf(x) === 0);
 function lzStellen(i){ LZ.i = i; LZ.rest = LZ.voll = lzPlan()[i][1] * 60000; if(LZ.laeuft) LZ.ende = Date.now() + LZ.rest; }
 /* Zeit für den laufenden Schritt ändern: eine Minute mehr oder weniger, höchstens 60 Minuten; weniger geht nur, solange mehr als eine Minute übrig ist */
@@ -703,7 +704,7 @@ function lzMalen(){
         + '<div class="lz-knoepfe zwei"><button data-l="neu">Zeit neu starten</button><button data-l="blatt">Blatt zeigen</button>' + (lzMitKarte(s[0]) ? '<button data-l="karte">So geht es</button>' : '') + (lzWuerfelt(s[0]) ? '<button data-l="wuerfel">Würfel</button>' : '') + '</div>') + '</div>'
     + '<ol class="lz-liste">' + p.map((x, i) => '<li class="' + (LZ.fertig || i < LZ.i ? 'war' : i === LZ.i ? 'ist' : '') + '"><button data-schritt="' + i + '"><span>' + x[1] + ' Min.</span>' + esc(x[0]) + '</button></li>').join('') + '</ol>';
   const tun = { minus: () => lzMinute(-1), plus: () => lzMinute(1), neu: () => { lzStellen(LZ.i); lzMalen(); }, gross: () => { LZ.klein = false; lzMalen(); }, zu: lzZu, start: lzStart, pause: lzPause, weiter: () => { lzTonAn(); lzWeiter(false); }, zurueck: () => { lzStellen(LZ.i - 1); lzMalen(); }, ton: () => { LZ.ton = !LZ.ton; lzMalen(); if(LZ.ton) lzGong(true); },
-    blatt: () => { LZ.klein = true; lzMalen(); zeigen(lzZiel(s[0])); window.scrollTo(0, 0); }, karte: () => { LZ.klein = true; lzMalen(); zeigen('karten'); lzKarteSuchen(s[0]); }, wuerfel: () => { LZ.klein = true; lzMalen(); lzWuerfelAuf(); } };
+    blatt: () => { LZ.klein = true; lzMalen(); zeigen(lzZiel(s[0])); window.scrollTo(0, 0); }, karte: () => { LZ.klein = true; lzMalen(); zeigen('karten'); lzKarteSuchen(s[0]); }, wuerfel: () => { LZ.klein = true; lzMalen(); zeigen('p-wuerfel'); window.scrollTo(0, 0); } };
   el.querySelectorAll('[data-l]').forEach(k => { k.onclick = tun[k.dataset.l]; });
   el.querySelectorAll('[data-tag]').forEach(k => { k.onclick = () => { if(LZ.laeuft) lzPause(); LZ.tag = +k.dataset.tag; LZ.fertig = LZ.begonnen = false; lzStellen(0); lzMalen(); }; });
   el.querySelectorAll('[data-schritt]').forEach(k => { k.onclick = () => { LZ.fertig = false; lzStellen(+k.dataset.schritt); lzMalen(); }; });
@@ -734,38 +735,27 @@ function lwMalen(){ const e = $('#lb-wuerfel'); if(!e) return; const n = C[mitte
 function lwLos(){ if(LW.rollt) return; LW.runde++; if(LW.runde > C[mitte.key].length){ lwMalen(); return; }
   LW.rollt = true; let n = 0; const dreh = () => { if(!LW.rollt || !$('#lb-wuerfel')) return; n++; LW.seite = n < 8 ? (LW.seite + 1) % 3 : Math.floor(Math.random() * 3); if(n >= 8) LW.rollt = false; lwMalen(); if(LW.rollt) setTimeout(dreh, 50 + n * 14); }; dreh(); }
 
-const LZ_MENUE = menueHtml0 => menueHtml0('lesezeit', 'uhr', 'Lesezeit', '<button id="lb-lzstart" class="i-uhr">Lesezeit starten</button><button id="lb-lzwuerfel" class="i-wuerfel">Ich-Du-Wir-Würfel</button><button id="lb-lzkarten" class="i-karten">Karten für Kinder</button><button id="lb-lzpass" class="i-pass">Lesepass</button><button data-p="zu:p-rueck" class="i-karten">Rückschau</button>');
+const LZ_MENUE = menueHtml0 => KIND ? '<button id="lb-lzkarten" class="i-karten">So geht es</button><span hidden><button id="lb-lzstart"></button><button id="lb-lzwuerfel"></button><button id="lb-lzpass"></button></span>' : '<button id="lb-kind" data-p="kind" class="i-kinder" title="Eigene Datei für die Kinder machen">Datei für Kinder</button>' + menueHtml0('lesezeit', 'uhr', 'Lesezeit', '<button id="lb-lzstart" class="i-uhr">Lesezeit starten</button><button id="lb-lzwuerfel" class="i-wuerfel">Ich-Du-Wir-Würfel</button><button id="lb-lzkarten" class="i-karten">Karten für Kinder</button><button id="lb-lzpass" class="i-pass">Lesepass</button>');
 function lzAnschliessen(){
   ['resize', 'fullscreenchange', 'webkitfullscreenchange'].forEach(n => window.addEventListener(n, () => setTimeout(lzOrt, 60), true));
   $('#lb-lzstart').onclick = lzAuf; $('#lb-lzwuerfel').onclick = () => { zeigen('p-wuerfel'); window.scrollTo(0, 0); };
   $('#lb-lzkarten').onclick = () => { zeigen('karten'); window.scrollTo(0, 0); }; $('#lb-lzpass').onclick = () => { zeigen('lesepass'); window.scrollTo(0, 0); };
   document.addEventListener('keydown', e => { if(e.key !== 'Escape') return; if($('#lb-wuerfel')) lzWuerfelZu(); else if(LZ.offen && !LZ.klein){ LZ.klein = true; lzMalen(); } });
 }
-/* Zusätzliche Blätter der Fassung mit Kinderdatei: Hörbuch in 3 Runden, Würfellesen, Blitzlesen, Treppen, Artikel,
-   Rückschau, Stufenwahl, Protokoll. Ideen aus dem Material zum Bremer Leseband. bauen_leseband.py setzt die Datei
-   vor kinderdatei.js in die Engine ein, sie nutzt deren Silben, Vorlesen und Blätter.
-   CONFIG: artikel: ['der Bie·nen·stock, die Bie·nen·stö·cke', ...], worttreppen: ['Stock, Bie·nen·stock', ...],
-   satztreppen: ['Die Biene | fliegt | zu den Blüten.', ...] */
-const pListe = x => Array.isArray(x) ? x.map(String).filter(Boolean) : [];
-const pTeilen = (t, z) => t.split(z).map(x => x.trim()).filter(Boolean);
-const PX = {
-  treppeWort: pListe(C.worttreppen).map(t => pTeilen(t, ',')), treppeSatz: pListe(C.satztreppen).map(t => pTeilen(t, '|')),
-  artikel: pListe(C.artikel).map(t => { const [ez, mz] = pTeilen(t, ','), i = ez.indexOf(' '); return [ez.slice(0, i), ez.slice(i + 1), mz ? mz.slice(mz.indexOf(' ') + 1) : '']; }) };
+/* Zusätzliche Blätter: Lesen mit Hörbuch in 3 Runden und Würfellesen, beide nach dem Bremer Leseband.
+   bauen_leseband.py setzt die Datei vor kinder-html.js und kinderdatei.js in die Engine ein, sie nutzt deren Silben,
+   Vorlesen und Blätter. */
+/* Die Lehrkraft-Datei hat alles, die Datei für Kinder nur, was die Kinder brauchen. window.LB_KINDER steht nur dort. */
+const KIND = window.LB_KINDER || null;
 const PK_HOER = ['Lesen mit Hörbuch', '#f7d3e3', ['Setze die Kopfhörer auf. Lege den Finger unter das erste Wort.', 'Zähle: 3, 2, 1. Dann beginnt die Stimme.', 'Beim ersten Mal: Hör zu und lies still mit.', 'Beim zweiten Mal: Lies halblaut mit. Bleib bei der Stimme.', 'Beim dritten Mal: Lies noch einmal halblaut mit. Sprich so wie die Stimme.', 'Du hast ein Wort verpasst? Steig beim nächsten Wort wieder ein.', 'Behalte die Kopfhörer auf, bis der Text zu Ende ist.']];
 const PK_WUERFEL = ['Würfellesen', '#d7f0d2', ['Lies den ganzen Text einmal still.', 'Klärt zusammen schwierige Wörter.', 'Würfelt der Reihe nach. ICH: Du liest vor. DU: Du suchst ein Kind aus. Es liest vor. WIR: Ihr lest alle zusammen halblaut.', 'In der ersten Runde ist Abschnitt 1 dran.', 'Danach gilt immer: Wiederhole zuerst den vorigen Abschnitt. Lies dann den neuen.', 'Alle anderen lesen leise mit dem Finger mit und helfen.', 'Zum Schluss lest ihr alle zusammen halblaut den ganzen Text.']];
 const PL = [
-  ['p-hoer', 'Hörbuch'], ['p-wuerfel', 'Würfellesen'], ['p-blitz', 'Blitzlesen'], ['p-treppe', 'Treppen'], ['p-artikel', 'Artikel'], ['p-rueck', 'Rückschau'], ['p-stufe', 'Stufenwahl'], ['p-prot', 'Protokoll'] ];
+  ['p-hoer', 'Hörbuch'], ['p-wuerfel', 'Würfellesen'] ];
 PL.forEach(x => { BLAETTER.push({ id: x[0], knopf: x[1], extra: true }); ST.silben[x[0]] = true; });
 const pBlatt = id => BLAETTER.find(b => b.id === id);
 pBlatt('p-hoer').stufe = mitte;
 const pS = t => ST.silben.proto === false ? esc(ohnePunkte(t)) : silbenHtml(t);
 const pKnopf = (was, text, an, zusatz) => '<button data-p="' + was + '" class="' + (an ? 'an ' : '') + (zusatz || '') + '">' + text + '</button>';
-const pStufen = (akt, was) => '<span class="p-gruppe">' + da.map(s => pKnopf(was + ':' + s.key, s.zeichen, s.key === akt.key)).join('') + '</span>';
-/* Ein Wort oder einen Satz einmal vorsprechen */
-function pSag(t){ hoerStopp(); const text = ohnePunkte(t), b = bruecke();
-  if(b){ try{ b.sprechen(text, { sprache: 'de-DE', tempo: .75, beiWort: () => {}, ende: () => {} }); return; }catch(e){} }
-  if(!('speechSynthesis' in window)) return; const u = new SpeechSynthesisUtterance(text), st = besteStimme(); if(st){ u.voice = st; u.lang = st.lang; } else u.lang = 'de-DE'; u.rate = .75; speechSynthesis.speak(u); }
-
 const PB = {};
 
 /* ---------- 1 Hörbuch in drei Runden ---------- */
@@ -795,146 +785,36 @@ function pHoerStand(){ if(!PH.laeuft || HOER.an || PH.zahl > 0 || $('#p-zahl')) 
   PH.laeuft = PH.ende = false; pHoerNeu(); }
 
 /* ---------- 2 Würfellesen ---------- */
-const PW = { stufe: mitte, kinder: 4, art: 'vorig', runde: 0, seite: -1, rollt: false };
+const PW = { stufe: mitte, kinder: 4, runde: 0, seite: -1, rollt: false };
 /* Text in so viele Abschnitte teilen, wie Kinder in der Gruppe sind; geteilt wird nur am Satzende */
 function pwTeile(){ const abs = C[PW.stufe.key]; if(abs.length === PW.kinder) return abs.map(a => zerlegen(a).map(w => w.t).join(' '));
   const saetze = messen(abs).saetzeListe.map(s => s.map(w => w.t).join(' ')), n = s => s.split(' ').length, alle = saetze.reduce((a, s) => a + n(s), 0), out = Array.from({ length: PW.kinder }, () => []); let summe = 0;
   saetze.forEach(s => { out[Math.min(PW.kinder - 1, Math.floor((summe + n(s) / 2) / alle * PW.kinder))].push(s); summe += n(s); });
   return out.map(x => x.join(' ')); }
 /* Auftrag passend zu ICH (du), DU (das ausgesuchte Kind) und WIR (ihr) */
-const pwSatz = (seite, erster, einer) => { const blau = einer ? 'den blauen Abschnitt' : 'die blauen Abschnitte';
-  if(erster) return ['Lies den gelben Abschnitt.', 'Das Kind liest den gelben Abschnitt.', 'Lest den gelben Abschnitt.'][seite];
-  return ['Wiederhole zuerst ' + blau + '. Lies dann den gelben.', 'Das Kind wiederholt zuerst ' + blau + '. Dann liest es den gelben.', 'Wiederholt zuerst ' + blau + '. Lest dann den gelben.'][seite]; };
-PB['p-wuerfel'] = () => { const t = pwTeile(), n = t.length, r = PW.runde, schluss = r > n, w = PW.seite < 0 || !r ? null : LZ_SEITEN[PW.seite], alt = PW.art === 'vorig';
-  const wdh = i => !schluss && !PW.rollt && r > 1 && (alt ? i === r - 2 : i < r - 1), neu = i => !schluss && !PW.rollt && r > 0 && i === r - 1;
-  const was = !r ? 'Lest den Text erst einmal still. Klärt schwierige Wörter. Dann würfelt das erste Kind.' : schluss ? 'Lest alle zusammen halblaut den ganzen Text.' : PW.rollt ? ' ' : pwSatz(PW.seite, r === 1, alt || r === 2);
+const pwSatz = (seite, erster) => erster ? ['Lies den gelben Abschnitt.', 'Das Kind liest den gelben Abschnitt.', 'Lest den gelben Abschnitt.'][seite]
+  : ['Wiederhole zuerst den blauen Abschnitt. Lies dann den gelben.', 'Das Kind wiederholt zuerst den blauen Abschnitt. Dann liest es den gelben.', 'Wiederholt zuerst den blauen Abschnitt. Lest dann den gelben.'][seite];
+PB['p-wuerfel'] = () => { const t = pwTeile(), n = t.length, r = PW.runde, schluss = r > n, w = PW.seite < 0 || !r ? null : LZ_SEITEN[PW.seite];
+  const wdh = i => !schluss && !PW.rollt && i === r - 2, neu = i => !schluss && !PW.rollt && i === r - 1;
+  const was = !r ? 'Lest den Text erst einmal still. Klärt schwierige Wörter. Dann würfelt das erste Kind.' : schluss ? 'Lest alle zusammen halblaut den ganzen Text.' : PW.rollt ? ' ' : pwSatz(PW.seite, r === 1);
   const wer = !r ? 'Los geht es' : schluss ? 'Zum Schluss' : PW.rollt ? ' ' : LW_TEXT[PW.seite];
   return kopf('Würfellesen · ' + PW.stufe.name, PW.stufe)
-    + '<div class="p-steuer nurschirm"><div class="p-zeile">' + (window.LB_KINDER ? '' : '<span class="p-gruppe">' + pKnopf('wart:vorig', 'Vorigen Abschnitt wiederholen', alt) + pKnopf('wart:vorn', 'Von vorn', !alt) + '</span>') + '<span class="p-luft"></span><span class="p-gruppe">' + [3, 4, 5].map(k => pKnopf('wkinder:' + k, k + (k === PW.kinder ? ' Kinder' : ''), k === PW.kinder)).join('') + '</span>' + '</div>'
+    + '<div class="p-steuer nurschirm"><div class="p-zeile"><span class="p-klein">So viele Kinder sind in eurer Gruppe:</span><span class="p-gruppe">' + [3, 4, 5].map(k => pKnopf('wkinder:' + k, k, k === PW.kinder)).join('') + '</span></div>'
     + '<div class="p-wurf"><button data-p="wlos" class="p-wuerfel' + (PW.rollt ? ' rollt' : '') + '" style="background:' + (w ? w[1] : '#fffdf6') + '">' + (schluss ? 'WIR' : w ? w[0] : '?') + '</button><div><div class="p-wer">' + wer + '</div><div class="p-was">' + was + '</div>' + pKnopf('wlos', !r ? 'Würfeln' : schluss ? 'Neues Spiel' : r < n ? 'Nächstes Kind würfelt' : 'Alles gelesen', false, 'haupt') + '</div></div></div>'
     + '<div class="p-text" style="font-size:' + (pt(PW.stufe) * .95) + 'pt">' + t.map((x, i) => '<div class="p-abs' + (neu(i) ? ' neu' : wdh(i) ? ' wdh' : schluss ? ' alle' : '') + '"><span class="p-nr">' + (i + 1) + '</span><span>' + pS(x) + '</span></div>').join('') + '</div>'; };
 function pwLos(){ if(PW.rollt) return; const n = pwTeile().length; if(PW.runde > n){ PW.runde = 0; PW.seite = -1; pMal(); return; }
   PW.runde++; if(PW.runde > n){ pMal(); return; } PW.rollt = true; let k = 0;
   const dreh = () => { k++; PW.seite = k < 7 ? (PW.seite + 1) % 3 : Math.floor(Math.random() * 3); if(k >= 7) PW.rollt = false; if(ST.blatt !== 'p-wuerfel'){ PW.rollt = false; return; } pMal(); if(PW.rollt) setTimeout(dreh, 60 + k * 14); }; dreh(); const f = $('#b-p-wuerfel .p-steuer'); window.scrollTo({ top: f.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' }); }
 
-/* ---------- 3 Blitzlesen ---------- */
-const PZ = { liste: [], phase: 'bereit', ende: 0, takt: 0, falsch: {}, erg: [], dauer: 60 };
-function pzMischen(){ const out = []; for(let r = 0; r < 10; r++){ let m; do{ m = aufwaermen.slice().sort(() => Math.random() - .5); } while(out.length && m.length > 1 && m[0] === out[out.length - 1]); m.forEach(x => out.push(x)); } PZ.liste = out.slice(0, 100); }
-const pzRest = () => Math.max(0, Math.ceil((PZ.ende - Date.now()) / 1000));
-PB['p-blitz'] = () => { if(!PZ.liste.length) pzMischen(); const e = PZ.erg, d = e.length > 1 ? e[1].n - e[0].n : 0, oft = PZ.phase === 'fertig' ? e[e.length - 1].falsch : [];
-  const text = PZ.phase === 'bereit' ? 'Lies die Wörter von links nach rechts, so weit du kommst. Dein Partnerkind tippt auf Wörter, die nicht stimmen.' : PZ.phase === 'laeuft' ? 'Lies!' : PZ.phase === 'letztes' ? 'Die Zeit ist um. Tippe auf das letzte Wort, das du gelesen hast.'
-    : e.length < 2 ? e[0].n + ' Wörter richtig! Lest die gelben Wörter noch einmal in Ruhe. Dann kommt die 2. Runde.' : d > 0 ? 'Toll! ' + d + (d === 1 ? ' Wort' : ' Wörter') + ' mehr als beim 1. Mal.' : d === 0 ? 'Genauso viele Wörter wie beim 1. Mal.' : 'Heute war die 1. Runde deine beste. Gut geübt!';
-  return kopf('Blitzlesen · Wie viele Wörter lese ich in 1 Minute?')
-    + '<div class="p-steuer fest nurschirm"><div class="p-zeile"><span class="p-uhr" id="pz-uhr">' + (PZ.phase === 'laeuft' ? pzRest() : PZ.phase === 'letztes' ? 0 : PZ.dauer) + '</span><div class="p-auftrag links">' + text + (oft.length ? '<div class="p-ueben">' + oft.map(x => '<button data-p="sag:' + esc(x) + '">' + pS(x) + '</button>').join('') + '</div>' : '') + '</div></div>'
-    + '<div class="p-zeile">' + (PZ.phase === 'bereit' ? pKnopf('zstart', '1. Runde starten', false, 'haupt') : PZ.phase === 'fertig' ? (e.length < 2 ? pKnopf('zstart', '2. Runde starten', false, 'haupt') : pKnopf('zneu', 'Neue Liste', false, 'haupt')) : PZ.phase === 'laeuft' ? pKnopf('zab', 'Abbrechen') : '')
-    + e.map((x, i) => '<span class="p-erg">' + (i + 1) + '. Mal: <b>' + x.n + '</b></span>').join('') + '</div></div>'
-    + '<div class="p-blitz">' + PZ.liste.map((w, i) => '<button data-p="zwort:' + i + '" class="' + (PZ.falsch[i] ? 'falsch' : '') + '">' + pS(w) + '</button>' + (i % 4 === 3 ? '<i>' + (i + 1) + '</i>' : '')).join('') + '</div><div class="minute">1. Mal: ______ Wörter &nbsp;&nbsp; 2. Mal: ______ Wörter</div>'; };
-function pzStart(){ PZ.phase = 'laeuft'; PZ.falsch = {}; PZ.ende = Date.now() + PZ.dauer * 1000; clearInterval(PZ.takt); pMal();
-  PZ.takt = setInterval(() => { if(ST.blatt !== 'p-blitz' || PZ.phase !== 'laeuft'){ clearInterval(PZ.takt); if(PZ.phase === 'laeuft') PZ.phase = PZ.erg.length ? 'fertig' : 'bereit'; return; }
-    const u = $('#pz-uhr'); if(u) u.textContent = pzRest(); if(pzRest() <= 0){ clearInterval(PZ.takt); PZ.phase = 'letztes'; lzGong(true); pMal(); } }, 200); lzTonAn(); }
-function pzWort(i){ if(PZ.phase === 'laeuft'){ PZ.falsch[i] = !PZ.falsch[i]; const b = document.querySelector('#b-p-blitz [data-p="zwort:' + i + '"]'); b.classList.toggle('falsch', PZ.falsch[i]); return; }
-  if(PZ.phase !== 'letztes'){ pSag(PZ.liste[i]); return; }
-  const f = Object.keys(PZ.falsch).filter(k => PZ.falsch[k] && +k <= i); PZ.erg.push({ n: i + 1 - f.length, falsch: f.map(k => PZ.liste[k]).filter((x, k, a) => a.indexOf(x) === k) }); PZ.phase = 'fertig'; pMal(); window.scrollTo(0, 0); }
-
-/* ---------- 4 Treppen ---------- */
-const PT = { satz: false, n: 0 };
-const ptReihen = satz => satz ? PX.treppeSatz.map(r => r.map((x, i) => r.slice(0, i + 1))) : PX.treppeWort.map(r => r.map(x => [x]));
-const ptBild = (satz, n) => { let nr = 0; return '<div class="p-treppen' + (satz ? ' satz' : '') + '">' + ptReihen(satz).map(r => '<div class="p-treppe">' + r.map((x, i) => { nr++; const zu = n && nr > n; return '<button data-p="sag:' + esc(x.join(' ')) + '" class="' + (zu ? 'zu' : nr === n ? 'neu' : '') + '">' + x.map((s, k) => satz && k === i && i ? '<u>' + pS(s) + '</u>' : pS(s)).join(' ') + '</button>'; }).join('') + '</div>').join('') + '</div>'; };
-PB['p-treppe'] = () => { const alle = ptReihen(PT.satz).reduce((a, r) => a + r.length, 0);
-  return kopf('Treppen: Wörter und Sätze wachsen auf jeder Stufe')
-    + '<div class="p-steuer fest nurschirm"><div class="p-zeile"><span class="p-gruppe">' + pKnopf('tart:0', 'Wörter', !PT.satz) + pKnopf('tart:1', 'Sätze', PT.satz) + '</span><span class="p-luft"></span>' + pKnopf('talle', 'Alles zeigen', !PT.n) + pKnopf('tnext', !PT.n ? 'Stufe für Stufe' : PT.n < alle ? 'Nächste Stufe' : 'Von vorn', false, 'haupt') + '</div><div class="p-klein">Eine Stufe antippen: Das Gerät liest sie vor.</div></div>'
-    + ptBild(PT.satz, PT.n) + '<div class="nurdruck">' + ptBild(!PT.satz, 0) + '</div>'; };
-
-/* ---------- 5 Artikel ---------- */
-const PA = { raten: false, auf: {} };
-PB['p-artikel'] = () => kopf('Aufwärmwörter mit Artikel und Mehrzahl')
-  + '<div class="p-steuer nurschirm"><div class="p-zeile">' + pKnopf('araten', PA.raten ? 'Artikel zeigen' : 'Artikel verdecken und raten', PA.raten) + '<span class="p-klein">Ein Wort antippen: Das Gerät liest es mit Artikel vor.</span></div></div>'
-  + '<table class="p-art"><tbody>' + PX.artikel.map((x, i) => { const zu = PA.raten && !PA.auf[i]; return '<tr><td><button data-p="aauf:' + i + '" class="p-a ' + (zu ? 'zu' : x[0]) + '">' + (zu ? '?' : x[0]) + '</button></td><td><button data-p="asag:' + i + '">' + pS(x[1]) + '</button></td><td class="mz">' + (x[2] ? '<button data-p="sag:die ' + x[2] + '">die ' + pS(x[2]) + '</button>' : '') + '</td></tr>'; }).join('') + '</tbody></table>';
-
-/* ---------- 6 Rückschau ---------- */
-const PR = {};
-PB['p-rueck'] = () => { const f = (k, i, inh) => '<button data-p="rkreis:' + k + '-' + i + '" class="' + (PR[k] === i ? 'an' : '') + '">' + inh + '</button>', stern = '<svg class="p-stern" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9z"/></svg>';
-  const zeile = (k, t) => '<tr><td>' + pS(t) + '</td><td>' + [0, 1, 2].map(i => f(k, i, lzGesicht(i))).join('') + '</td></tr>';
-  const sterne = (k, t) => '<tr><td>' + pS(t) + '</td><td>' + [0, 1, 2].map(i => '<button data-p="rkreis:' + k + '-' + i + '" class="st' + (PR[k] >= i ? ' an' : '') + '">' + stern + '</button>').join('') + '</td></tr>';
-  return kopf('Meine Rückschau &nbsp; Datum: ______________')
-    + '<div class="p-kasten"><h3 style="background:#fde2a8">' + pS('So habe ich heute gelesen') + '</h3><table class="p-rueck"><tbody>' + zeile('a', 'Ich habe laut und deutlich gelesen.') + zeile('b', 'Ich habe Pausen gemacht.') + zeile('c', 'Ich habe Fehler selbst gemerkt.') + zeile('d', 'Ich habe den Text verstanden.') + '</tbody></table>'
-    + '<div class="p-wahl">' + pS('Der Text war für mich') + ' ' + ['leicht', 'genau richtig', 'schwer'].map((x, i) => f('e', i, pS(x))).join('') + '</div><div class="p-linie">' + pS('Weil:') + '</div></div>'
-    + (!hat('tandem') ? '' : '<div class="p-kasten"><h3 style="background:#cfe6ff">' + pS('So gut war unser Tandem') + '</h3><table class="p-rueck"><tbody>' + sterne('f', 'Wir haben im gleichen Tempo gelesen.') + sterne('g', 'Wir haben uns freundlich geholfen.') + sterne('h', 'Wir haben gesagt, was gut klappt.') + sterne('i', 'Wir sind beim Text geblieben.') + '</tbody></table><div class="p-linie">' + pS('Das üben wir morgen:') + '</div></div>'); };
-
-/* ---------- 7 Stufenwahl ---------- */
-const PV = { stufe: mitte, falsch: {}, letztes: -1, setzen: false };
-PB['p-stufe'] = () => { let gi = 0; const abs = C[PV.stufe.key].map(a => zerlegen(a).map(w => ({ t: w.t, i: zaehlt(w) ? gi++ : -1 }))), n = PV.letztes < 0 ? gi : PV.letztes + 1, f = Object.keys(PV.falsch).filter(k => PV.falsch[k] && +k < n).length, q = Math.floor(100 * (n - f) / n), nr = da.indexOf(PV.stufe);
-  const beg = PV.letztes >= 0 || f > 0, stufe = q < 90 ? 0 : q < 96 ? 1 : 2;
-  const rat = ['Noch zu schwer zum selbstständigen Lesen. ' + (nr > 0 ? 'Versuchen Sie ' + da[nr - 1].name + '.' : 'Lesen Sie diesen Text zuerst gemeinsam: Echolesen oder Chorlesen.'), 'Passt gut zum Üben mit Hilfe: Tandem, Chorlesen oder Hörbuch.', 'Das Kind liest diesen Text sicher allein. ' + (nr < da.length - 1 ? da[nr + 1].name + ' wäre einen Versuch wert.' : 'Hier darf es um Betonung und Ausdruck gehen.')];
-  return kopf('Welche Stufe passt? · Für die Lehrkraft')
-    + '<div class="p-steuer fest nurschirm"><div class="p-zeile">' + pStufen(PV.stufe, 'vstufe') + pKnopf('vende', PV.setzen ? 'Jetzt letztes Wort antippen' : 'Letztes Wort festlegen', PV.setzen) + pKnopf('vneu', 'Neues Kind') + '</div>'
-    + '<div class="p-urteil u' + (beg ? stufe : 9) + '">' + (beg ? '<b>' + q + ' % richtig</b><span>' + (n - f) + ' von ' + n + ' Wörtern. ' + rat[stufe] + (n < 50 ? ' Lassen Sie das Kind noch etwas weiterlesen, 50 Wörter sollten es mindestens sein.' : '') + '</span>' : '<span>Das Kind liest laut vor. Tippen Sie auf jedes Wort, das nicht stimmt. Hört es vorher auf, legen Sie das letzte Wort fest.</span>') + '</div></div>'
-    + '<div class="p-text p-tipp" style="font-size:' + pt(PV.stufe) + 'pt">' + abs.map(a => '<p>' + a.map(w => w.i < 0 ? esc(w.t) : '<button data-p="vwort:' + w.i + '" class="' + (PV.falsch[w.i] && w.i < n ? 'falsch' : '') + (w.i >= n ? ' weg' : '') + (w.i === PV.letztes ? ' letztes' : '') + '">' + esc(w.t) + '</button>').join(' ') + '</p>').join('') + '</div>'
-    + '<table class="p-werte"><tbody><tr><th>unter 90 %</th><td>zu schwer, leichtere Stufe oder gemeinsam lesen</td></tr><tr><th>90 bis 95 %</th><td>gut zum Üben mit Hilfe</td></tr><tr><th>ab 96 %</th><td>liest das Kind allein</td></tr></tbody></table><p class="klein">Das ist eine Orientierung für die Auswahl des Textes. Es ersetzt nicht die Lesediagnose der Schule.</p>'; };
-
-/* ---------- 8 Protokoll ---------- */
-PB['p-prot'] = () => { const tag = plan().map(t => t.slice().sort((a, b) => b[1] - a[1])[0][0].split(':')[0].split(',')[0].split(' Satz')[0]);
-  return kopf('Leseband-Protokoll')
-    + '<div class="p-felder">Klasse: __________ &nbsp;&nbsp; Kalenderwoche: ________ &nbsp;&nbsp; Uhrzeit: ____________</div><table class="p-prot"><thead><tr><th style="width:24mm">Tag</th><th style="width:38mm">Verfahren</th><th style="width:26mm">Gelesen bis Zeile</th><th>Das lief gut, das ist noch offen</th><th style="width:17mm">Kürzel</th></tr></thead><tbody>'
-    + LZ_TAGE.map((t, i) => '<tr><td><b>' + t + '</b></td><td>' + esc(tag[i]) + '</td><td></td><td></td><td></td></tr>').join('') + '</tbody></table>'
-    + '<div class="p-merk"><b>Für die Vertretung</b><ol><li>Die Lesezeit dauert ' + minuten + ' Minuten. Der Ablauf steht im Wochenplan.</li><li>Die Kinder kennen das Verfahren. Eine Karte mit dem Ablauf liegt bei den Texten.</li><li>Tragen Sie am Ende ein, bis wohin die Klasse gekommen ist.</li></ol><div class="p-linie">Hier liegen Texte und Karten:</div><div class="p-linie">Wer liest mit wem? Die Liste liegt:</div></div>'; };
-
 /* ---------- Bedienung ---------- */
 /* Neu zeichnen, ohne dass die Seite springt */
 function pMal(){ const y = window.scrollY; zeigen(ST.blatt); if(Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }
 const PTUN = {
-  zu: x => { zeigen(x); window.scrollTo(0, 0); }, sag: x => pSag(x),
+  zu: x => { zeigen(x); window.scrollTo(0, 0); },
   hrunde: x => { PH.laeuft = false; PH.lauf++; PH.runde = +x; PH.text = ''; pMal(); }, hstart: pHoerStart, htempo: () => { $('#lb-tempo').click(); const k = document.querySelector('[data-p=htempo]'); if(k) k.textContent = 'Tempo: ' + TEMPI[HOER.tempo][0]; },
-  wart: x => { PW.art = x; pWuerfelKarte(); PW.runde = 0; PW.seite = -1; pMal(); }, wkinder: x => { PW.kinder = +x; PW.runde = 0; PW.seite = -1; pMal(); }, wlos: pwLos,
-  zstart: pzStart, zab: () => { clearInterval(PZ.takt); PZ.phase = PZ.erg.length ? 'fertig' : 'bereit'; PZ.falsch = {}; pMal(); }, zneu: () => { PZ.erg = []; PZ.falsch = {}; PZ.phase = 'bereit'; pzMischen(); pMal(); }, zwort: x => pzWort(+x),
-  tart: x => { PT.satz = x === '1'; PT.n = 0; pMal(); }, talle: () => { PT.n = 0; pMal(); }, tnext: () => { const alle = (PT.satz ? PX.treppeSatz : PX.treppeWort).reduce((a, r) => a + r.length, 0); PT.n = PT.n >= alle ? 1 : PT.n + 1; pMal(); const e = document.querySelector('.p-treppen .neu'); if(e) e.scrollIntoView({ block: 'center', behavior: 'smooth' }); },
-  araten: () => { PA.raten = !PA.raten; PA.auf = {}; pMal(); }, aauf: x => { if(PA.raten && !PA.auf[x]){ PA.auf[x] = true; pMal(); } pSag(PX.artikel[x][0] + ' ' + PX.artikel[x][1]); }, asag: x => { if(PA.raten && !PA.auf[x]) pSag(PX.artikel[x][1]); else pSag(PX.artikel[x][0] + ' ' + PX.artikel[x][1]); },
-  rkreis: x => { const t = x.split('-'); PR[t[0]] = PR[t[0]] === +t[1] ? undefined : +t[1]; pMal(); },
-  vstufe: x => { PV.stufe = da.find(s => s.key === x); PV.falsch = {}; PV.letztes = -1; PV.setzen = false; pMal(); }, vende: () => { PV.setzen = !PV.setzen; pMal(); }, vneu: () => { PV.falsch = {}; PV.letztes = -1; PV.setzen = false; pMal(); },
-  vwort: x => { if(PV.setzen){ PV.letztes = +x; PV.setzen = false; } else PV.falsch[x] = !PV.falsch[x]; pMal(); } };
+  wkinder: x => { PW.kinder = +x; PW.runde = 0; PW.seite = -1; pMal(); }, wlos: pwLos };
 document.addEventListener('click', e => { const k = e.target.closest('[data-p]'); if(!k) return; const s = k.dataset.p, i = s.indexOf(':'); PTUN[i < 0 ? s : s.slice(0, i)](i < 0 ? '' : s.slice(i + 1)); });
-/* Der Assistent schreibt eine Datei, daraus entsteht per Knopf die Datei für Kinder. Läuft hinter blaetter.js.
-   window.LB_KINDER steht nur in der Kinderdatei. */
-const KIND = window.LB_KINDER || null;
-const PG = {
-  lehrkraft: [['lehrkraft', 'Wochenplan'], ['p-stufe', 'Stufenwahl'], ['p-prot', 'Protokoll']],
-  aufwaermen: [['aufwaermen', 'Wörter']].concat(PX.artikel.length ? [['p-artikel', 'Artikel']] : [], PX.treppeWort.length || PX.treppeSatz.length ? [['p-treppe', 'Treppen']] : [], aufwaermen.length > 3 ? [['p-blitz', 'Blitzlesen']] : []) };
-/* Blätter, die es in dieser Datei nicht gibt, ganz weglassen */
-const pWeg = id => { const i = BLAETTER.findIndex(b => b.id === id); if(i >= 0) BLAETTER.splice(i, 1); };
-if(!PX.artikel.length) pWeg('p-artikel'); if(!PX.treppeWort.length && !PX.treppeSatz.length) pWeg('p-treppe');
-if(KIND) ['lehrkraft', 'p-stufe', 'p-prot'].forEach(pWeg);
-/* unter = steht in der zweiten Zeile, wird aber bei Alle Blätter mitgedruckt */
-['p-artikel', 'p-treppe', 'p-prot'].forEach(id => { const b = pBlatt(id); if(b){ b.extra = false; b.unter = true; } });
-if(KIND && KIND.wuerfel) PW.art = KIND.wuerfel;
-const P_TEXT = ['p-hoer', 'p-wuerfel'];
-/* Zu welchem Knopf der Leiste gehört ein Blatt? */
-function pGruppe(id){ if(P_TEXT.indexOf(id) >= 0) return pBlatt('p-hoer').stufe.key; const g = Object.keys(PG).find(k => PG[k].some(x => x[0] === id)); return g || id; }
-/* Wer beim Hörbuch oder Würfellesen eine andere Stufe antippt, bleibt dort */
-function pReiter(id){ const st = da.find(s => s.key === id); if(st) pStufeSetzen(st); zeigen(st && P_TEXT.indexOf(ST.blatt) >= 0 ? ST.blatt : id); }
-function pStufeSetzen(st){ if(pBlatt('p-hoer').stufe === st) return; pBlatt('p-hoer').stufe = st; PW.stufe = st; PH.laeuft = false; PH.lauf++; PH.runde = 0; PH.text = ''; PW.runde = 0; PW.seite = -1; }
-function pLeiste(){ document.body.classList.add('zwei'); document.body.classList.toggle('kinder', !!KIND); const n = document.createElement('nav'); n.className = 'p-leiste unter'; $('.leiste').after(n);
-  try{ const q = new URLSearchParams(location.search).get('blatt'); if(q && pBlatt(q)) ST.blatt = q; }catch(e){} }
-function pStand(id){ if(id !== 'p-hoer' && PH.laeuft){ PH.laeuft = false; PH.lauf++; } const z = $('#p-zahl'); if(z && id !== 'p-hoer') z.remove();
-  const st = da.find(s => s.key === id); if(st) pStufeSetzen(st);
-  const text = st || P_TEXT.indexOf(id) >= 0, akt = text ? pBlatt('p-hoer').stufe.key : '', g = PG[pGruppe(id)];
-  const liste = text ? [[akt, 'Text']].concat(hat('hoerbuch') ? [['p-hoer', 'Hörbuch in 3 Runden']] : [], hat('wuerfel') || id === 'p-wuerfel' ? [['p-wuerfel', 'Würfellesen']] : []) : g && g.length > 1 ? g : [];
-  const n = $('.p-leiste'); n.style.display = liste.length > 1 ? '' : 'none';
-  n.innerHTML = liste.map(x => '<button data-p="zu:' + x[0] + '" class="' + (x[0] === id ? 'an' : '') + '">' + x[1] + '</button>').join('') + (!KIND && pGruppe(id) === 'lehrkraft' ? '<button data-p="kind" class="p-kind">Datei für Kinder</button>' : '');
-  document.documentElement.style.setProperty('--lh', ($('.leiste').offsetHeight || 62) + 'px'); }
-
-/* Karten, Anleitungen und Wochenplan passend zu den neuen Abläufen */
-LZ_KARTEN.hoerbuch = [PK_HOER]; const PK_VORN = LZ_KARTEN.wuerfel;
-function pWuerfelKarte(){ LZ_KARTEN.wuerfel = PW.art === 'vorig' ? [PK_WUERFEL] : PK_VORN; }
-pWuerfelKarte();
-/* Aufwärmen am 2. bis 4. Tag im Wochenplan: jeden Tag anders, je nachdem, was im CONFIG steht */
-function pAufwaermen(d){ const a = PG.aufwaermen.map(x => x[0]), t = [a.indexOf('p-artikel') >= 0 ? 'Aufwärmwörter mit Artikel' : '', a.indexOf('p-treppe') >= 0 ? 'Wörter und Sätze auf Treppen' : '', a.indexOf('p-blitz') >= 0 ? 'Blitzlesen, zwei Runden' : ''][d]; return t ? [t, 3] : ['Aufwärmwörter', 2]; }
-METHODE.wuerfel[1] = 'Gruppen mit 3 bis 5 Kindern, am besten gemischt: zum Beispiel 2 Kinder, die schon sicher lesen, und 2, die noch üben. Alle haben denselben Text. Er ist in so viele Abschnitte geteilt, wie Kinder in der Gruppe sind. Zuerst lesen alle still und klären schwierige Wörter. Dann wird gewürfelt. Ich: Ich lese vor. Du: Ich bestimme, wer vorliest. Wir: Alle lesen gemeinsam halblaut. Vor jedem neuen Abschnitt wird der vorige wiederholt. Zum Schluss lesen alle halblaut den ganzen Text. Üben Kinder mit ähnlichem Lesestand zusammen, passt auch die Einstellung Von vorn: Dann beginnt jede Runde am Textanfang.';
-METHODE.hoerbuch[1] = METHODE.hoerbuch[1].split('Danach lesen sie denselben Absatz halblaut nach.').join('In der zweiten Runde lesen sie gleichzeitig mit der Stimme halblaut mit, in der dritten noch einmal und achten auf die Betonung.').split('auf Vorlesen tippen.').join('auf Hörbuch in 3 Runden tippen.');
-/* Welches Blatt gehört zu einem Schritt der Lesezeit? */
-function pZiel(t){ const gibt = id => !!pBlatt(id); if(t.indexOf('mit Artikel') > 0 && gibt('p-artikel')) return 'p-artikel'; if(t.indexOf('Treppen') > 0 && gibt('p-treppe')) return 'p-treppe'; if(t.indexOf('Blitzlesen') === 0 && gibt('p-blitz')) return 'p-blitz';
-  if(t.indexOf('Kurzer Abschluss') === 0) return 'p-rueck'; if(t.indexOf('Würfellesen') === 0) return 'p-wuerfel'; if(t.indexOf('Lesen mit Hörbuch') === 0) return 'p-hoer'; return ''; }
-
-/* ---------- Datei für Kinder ---------- */
+/* Macht aus dem Quelltext der Lehrkraft-Datei die Datei für Kinder. Läuft in der Engine und beim Bauen in node (Beispieldatei). */
 /* Antworten aus dem CONFIG entfernen: nach jedem Feld antwort den Text zwischen den Anführungszeichen löschen */
 function ohneAntworten(q){ const a = q.indexOf('const CONFIG'), e = q.indexOf('</' + 'script>', a); if(a < 0 || e < 0) return q;
   let c = q.slice(a, e), i = 0; const feld = 'antwort';
@@ -943,16 +823,75 @@ function ohneAntworten(q){ const a = q.indexOf('const CONFIG'), e = q.indexOf('<
     const z = c[k], ende = c.indexOf(z, k + 1); if(ende < 0 || '`"'.indexOf(z) < 0 && z !== "'"){ i = k; continue; }
     c = c.slice(0, k + 1) + c.slice(ende); i = k + 2; }
   return q.slice(0, a) + c + q.slice(e); }
-function kinderHtml(){ const schnitt = (q, A, E) => { const a = q.indexOf(A), e = q.indexOf(E); return a >= 0 && e > a ? q.slice(0, a) + q.slice(e + E.length) : q; };
-  let q = schnitt(QUELLE, '<!--LB-TON-->', '<!--/LB-TON-->'); q = ohneAntworten(q);
-  const daten = {}; Object.keys(TON).forEach(k => { if(TON[k] && TON[k].some(Boolean)) daten[k] = { s: TON[k] }; });
-  const zu = '</' + 'script>', block = '<script>window.LB_KINDER=' + JSON.stringify({ wuerfel: PW.art }) + ';' + zu + (Object.keys(daten).length ? '<!--LB-TON--><script>window.LB_TON=' + JSON.stringify(daten) + ';' + zu + '<!--/LB-TON-->' : ''), i = q.indexOf('<body>');
-  return q.slice(0, i + 6) + block + q.slice(i + 6); }
+/* info: { fragenAb: '2026-12-25' }, ton: Aufnahmen je Stufe oder null */
+function kinderQuelle(q, info, ton){
+  const A = '<!--LB-TON-->', E = '<!--/LB-TON-->', a = q.indexOf(A), e = q.indexOf(E); if(a >= 0 && e > a) q = q.slice(0, a) + q.slice(e + E.length);
+  q = ohneAntworten(q);
+  const zu = '</' + 'script>', i = q.indexOf('<body>') + 6;
+  return q.slice(0, i) + '<script>window.LB_KINDER=' + JSON.stringify(info) + ';' + zu + (ton ? A + '<script>window.LB_TON=' + JSON.stringify(ton) + ';' + zu + E : '') + q.slice(i); }
+/* Tag, ab dem die Fragen offen sind, als 2026-12-25 in Ortszeit */
+const tagText = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+/* Der nächste Freitag; ab Freitag selbst gilt der Freitag der nächsten Woche */
+function naechsterFreitag(){ const d = new Date(); d.setDate(d.getDate() + ((5 - d.getDay() + 7) % 7 || 7)); return tagText(d); }
+/* Der Assistent schreibt eine Datei, daraus entsteht per Knopf die Datei für Kinder. Läuft hinter blaetter.js und kinder-html.js.
+   In der Kinderdatei fehlen Lehrkraft-Blatt, Lesezeit, Drucken, Einsprechen, Vorlesen (außer beim Hörbuch) und die Bücher;
+   die Fragen sind bis zum gewählten Tag grau. */
+const pWeg = id => { const i = BLAETTER.findIndex(b => b.id === id); if(i >= 0) BLAETTER.splice(i, 1); };
+if(KIND){ pWeg('lehrkraft'); pWeg('lesepass'); if(!hat('chor') && !hat('echo')) pWeg('chor'); if(!hat('hoerbuch')) pWeg('p-hoer'); if(!hat('wuerfel')) pWeg('p-wuerfel'); }
+/* An der Tafel reicht beim Hörbuch der Knopf Vorlesen; der Würfel steht für die Lehrkraft im Menü Lesezeit */
+else pWeg('p-hoer');
+const P_TEXT = ['p-hoer', 'p-wuerfel'], PZWEI = { stufe: mitte };
+/* Zu welchem Knopf der Leiste gehört ein Blatt? */
+const pGruppe = id => KIND && P_TEXT.indexOf(id) >= 0 ? PZWEI.stufe.key : id;
+/* Wer beim Hörbuch oder Würfellesen eine andere Stufe antippt, bleibt dort */
+function pReiter(id){ const st = da.find(s => s.key === id); if(st) pStufeSetzen(st); zeigen(KIND && st && P_TEXT.indexOf(ST.blatt) >= 0 ? ST.blatt : id); }
+function pStufeSetzen(st){ if(PZWEI.stufe === st) return; PZWEI.stufe = PW.stufe = st; if(pBlatt('p-hoer')) pBlatt('p-hoer').stufe = st; PH.laeuft = false; PH.lauf++; PH.runde = 0; PH.text = ''; PW.runde = 0; PW.seite = -1; }
+function pLeiste(){ document.body.classList.add('zwei'); document.body.classList.toggle('kinder', !!KIND); const n = document.createElement('nav'); n.className = 'p-leiste unter'; $('.leiste').after(n);
+  try{ const q = new URLSearchParams(location.search).get('blatt'); if(q && pBlatt(q)) ST.blatt = q; }catch(e){}
+  fragenStand(); if(ST.blatt === 'fragen' && fragenZu()) ST.blatt = mitte.key; }
+/* Zweite Zeile nur in der Kinderdatei: beim Text Hörbuch und Würfellesen (Gruppenarbeit, nicht für die Tafel). Der Knopf Datei für Kinder steht nur auf dem Lehrkraft-Blatt in der Leiste */
+function pStand(id){ if(id !== 'p-hoer' && PH.laeuft){ PH.laeuft = false; PH.lauf++; } const z = $('#p-zahl'); if(z && id !== 'p-hoer') z.remove();
+  const st = da.find(s => s.key === id); if(st) pStufeSetzen(st);
+  const text = st || P_TEXT.indexOf(id) >= 0;
+  const liste = !KIND || !text ? [] : [[PZWEI.stufe.key, 'Text']].concat(hat('hoerbuch') ? [['p-hoer', 'Lesen mit Hörbuch']] : [], hat('wuerfel') ? [['p-wuerfel', 'Würfellesen']] : []);
+  const n = $('.p-leiste'); n.style.display = liste.length > 1 ? '' : 'none';
+  n.innerHTML = liste.map(x => '<button data-p="zu:' + x[0] + '" class="' + (x[0] === id ? 'an' : '') + '">' + x[1] + '</button>').join('');
+  if(!KIND) $('#lb-kind').style.display = id === 'lehrkraft' ? '' : 'none';
+  if(KIND) $('#lb-lzkarten').classList.toggle('an', id === 'karten');
+  document.documentElement.style.setProperty('--lh', ($('.leiste').offsetHeight || 62) + 'px'); }
+
+/* ---------- Fragen erst ab dem gewählten Tag ---------- */
+const P_TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'], P_MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const pDatum = t => { const x = String(t).split('-').map(Number); return new Date(x[0], x[1] - 1, x[2]); };
+const pLang = t => { const d = pDatum(t); return P_TAGE[d.getDay()] + ', ' + d.getDate() + '. ' + P_MONATE[d.getMonth()]; };
+const fragenZu = () => !!(KIND && KIND.fragenAb) && tagText(new Date()) < KIND.fragenAb;
+function fragenStand(){ const k = document.querySelector('.reiter [data-blatt=fragen]'); if(!KIND || !k) return; const zu = fragenZu(), d = zu ? pDatum(KIND.fragenAb) : null;
+  const text = !zu ? 'Fragen' : 'Fragen ab ' + (d - new Date() < 6 * 86400000 ? P_TAGE[d.getDay()] : d.getDate() + '. ' + P_MONATE[d.getMonth()]);
+  if(k.disabled === zu && k.textContent === text) return; k.disabled = zu; k.textContent = text; k.title = text; k.setAttribute('aria-label', text); return true; }
+if(KIND){ const neu = () => { if(fragenStand()) leistePassen(); }; setInterval(neu, 60000); document.addEventListener('visibilitychange', neu); }
+
+/* Karten und Anleitungen passend zum Bremer Ablauf */
+LZ_KARTEN.hoerbuch = [PK_HOER]; LZ_KARTEN.wuerfel = [PK_WUERFEL];
+METHODE.wuerfel[1] = 'Gruppen mit 3 bis 5 Kindern, am besten gemischt: zum Beispiel 2 Kinder, die schon sicher lesen, und 2, die noch üben. Alle haben denselben Text. Er ist in so viele Abschnitte geteilt, wie Kinder in der Gruppe sind. Zuerst lesen alle still und klären schwierige Wörter. Dann wird gewürfelt. Ich: Ich lese vor. Du: Ich bestimme, wer vorliest. Wir: Alle lesen gemeinsam halblaut. Vor jedem neuen Abschnitt wird der vorige wiederholt. Zum Schluss lesen alle halblaut den ganzen Text. Den Würfel gibt es im Menü Lesezeit, in der Datei für Kinder beim Text und zum Ausschneiden auf dem Blatt Karten für Kinder.';
+METHODE.hoerbuch[1] = METHODE.hoerbuch[1].split('Danach lesen sie denselben Absatz halblaut nach.').join('In der zweiten Runde lesen sie gleichzeitig mit der Stimme halblaut mit, in der dritten noch einmal und achten auf die Betonung.').split('Am iPad: das Blatt').join('Am iPad in der Datei für Kinder: das Blatt').split('auf Vorlesen tippen.').join('auf Lesen mit Hörbuch tippen.').split('über Tafel oder Lautsprecher mit der ganzen Klasse.').join('mit der ganzen Klasse über Tafel und Lautsprecher: in dieser Datei einen Text öffnen und oben auf Vorlesen tippen.');
+/* Bei diesen Schritten zeigt die Lesezeit an der Tafel den Text */
+const pZiel = t => t.indexOf('Würfellesen') === 0 || t.indexOf('Lesen mit Hörbuch') === 0 ? PZWEI.stufe.key : '';
+
+/* ---------- Datei für Kinder ---------- */
+/* Die eigene Stimme kommt nur mit, wenn die Kinder sie beim Hörbuch brauchen */
+const kindTon = () => { const d = {}; if(hat('hoerbuch')) Object.keys(TON).forEach(k => { if(TON[k] && TON[k].some(Boolean)) d[k] = { s: TON[k] }; }); return Object.keys(d).length ? d : null; };
+let kindAb = naechsterFreitag();
+const kinderHtml = () => kinderQuelle(QUELLE, { fragenAb: kindAb }, kindTon());
 const kindName = () => dateiName() + ' für Kinder.html';
 function kindFenster(){ hoerStopp(); const alt = $('#p-kd'); if(alt) alt.remove(); const el = document.createElement('div'); el.id = 'p-kd'; const st = da.filter(s => TON[s.key] && TON[s.key].some(Boolean)).map(s => s.zeichen);
-  el.innerHTML = '<div class="kd"><h2>Datei für Kinder</h2><p>Aus dieser Datei entsteht eine zweite nur für die Kinder.</p><div class="kd-zwei"><div><b>Das ist drin</b><ul><li>alle Texte, Aufwärmwörter' + (theater.length ? ', Theater' : '') + (fragen.length ? ', Fragen' : '') + '</li><li>Vorlesen' + (hat('hoerbuch') ? ', Hörbuch' : '') + ', Zeilenfokus, Würfel, Karten</li><li>' + (st.length ? 'Ihre Stimme bei ' + st.join(' und ') : 'die Stimme des Geräts, Sie haben noch nichts eingesprochen') + '</li></ul></div><div><b>Das bleibt bei Ihnen</b><ul><li>Lösungen zu den Fragen</li><li>Wochenplan, Stufenwahl, Protokoll</li><li>Uhr, Einsprechen, Drucken</li></ul></div></div>'
+  const extra = [hat('hoerbuch') ? 'Lesen mit Hörbuch' : '', hat('wuerfel') ? 'Würfellesen' : ''].filter(Boolean).join(' und ');
+  el.innerHTML = '<div class="kd"><h2>Datei für Kinder</h2><p>Aus dieser Datei entsteht eine zweite nur für die Kinder.</p><div class="kd-zwei"><div><b>Das ist drin</b><ul><li>Texte' + (aufwaermen.length ? ', Aufwärmwörter' : '') + (theater.length ? ', Theater' : '') + '</li>' + (extra ? '<li>' + extra + '</li>' : '') + '<li>Zeilenfokus, Silben, Schriftgröße, Karten</li>' + (hat('hoerbuch') ? '<li>' + (st.length ? 'Ihre Stimme bei ' + st.join(' und ') : 'die Stimme des Geräts, Sie haben noch nichts eingesprochen') + '</li>' : '') + '</ul></div><div><b>Das bleibt bei Ihnen</b><ul><li>Lösungen und Wochenplan</li><li>Lesezeit, Drucken, Einsprechen</li><li>Vorlesen' + (hat('hoerbuch') ? ' (außer beim Hörbuch)' : '') + '</li><li>Klappbuch und Bilderbuchkino</li></ul></div></div>'
+    + (fragen.length ? '<div class="kd-tag"><label for="kd-ab">Fragen offen ab</label><input type="date" id="kd-ab"><button data-k="sofort">Sofort</button><span id="kd-text"></span></div>' : '')
     + '<p class="kd-info">Ändern Sie später den Text oder sprechen Sie etwas ein, speichern Sie die Kinderdatei bitte neu.</p><div class="p-zeile"><button data-k="sichern" class="haupt">Speichern</button><button data-k="sehen">Ansehen</button><span class="p-luft"></span><button data-k="zu">Schließen</button></div></div>';
   document.body.appendChild(el); el.onclick = e => { if(e.target === el) el.remove(); };
+  const feld = $('#kd-ab'), sofort = el.querySelector('[data-k=sofort]');
+  const tag = () => { feld.value = kindAb; sofort.classList.toggle('an', !kindAb); $('#kd-text').textContent = !kindAb ? 'Die Fragen sind gleich offen.' : pLang(kindAb) + '. Vorher ist der Knopf grau.'; };
+  if(feld){ feld.onchange = () => { kindAb = feld.value; tag(); }; sofort.onclick = () => { kindAb = kindAb ? '' : naechsterFreitag(); tag(); }; tag(); }
   el.querySelector('[data-k=zu]').onclick = () => el.remove();
   el.querySelector('[data-k=sichern]').onclick = () => { dateiSichern(kinderHtml(), kindName()); el.querySelector('.kd-info').textContent = 'Gespeichert als „' + kindName() + '“. Diese Datei an die Kinder geben, zum Beispiel per AirDrop.'; };
   el.querySelector('[data-k=sehen]').onclick = () => { el.remove(); kindSehen(); }; }
@@ -968,7 +907,7 @@ wurzel.id = 'leseband';
 /* Menüleiste: links die Blätter (Textstufen als eine Gruppe), rechts die Werkzeuge; Seltenes steckt in Klappmenüs */
 const KURZNAME = { lehrkraft: 'Lehrkraft', aufwaermen: 'Aufwärmen', chor: 'Chor', theater: 'Theater' };
 const reiterKnopf = b => '<button data-blatt="' + b.id + '" title="' + b.knopf + '" aria-label="' + b.knopf + '">' + (b.stufe ? b.stufe.zeichen : KURZNAME[b.id] || b.knopf) + '</button>';
-const reiterHtml = () => { const st = BLAETTER.filter(b => b.stufe && !b.extra); return BLAETTER.map(b => b.extra || b.unter ? '' : !b.stufe ? reiterKnopf(b) : b === st[0] ? '<span class="gruppe"><span class="gr-name">Text</span>' + st.map(reiterKnopf).join('') + '</span>' : '').join(''); };
+const reiterHtml = () => { const st = BLAETTER.filter(b => b.stufe && !b.extra); return BLAETTER.map(b => b.extra ? '' : !b.stufe ? reiterKnopf(b) : b === st[0] ? '<span class="gruppe"><span class="gr-name">Text</span>' + st.map(reiterKnopf).join('') + '</span>' : '').join(''); };
 const menueHtml = (id, zeichen, text, inhalt) => '<div class="mn" id="lb-m-' + id + '"><button class="mn-knopf i-' + zeichen + '" aria-expanded="false"><span>' + text + '</span></button><div class="mn-feld">' + inhalt + '</div></div>';
 wurzel.innerHTML = '<nav class="leiste"><div class="reiter">' + reiterHtml() + '</div><div class="werkzeug"><div class="wz">'
   + '<div class="mn split" id="lb-m-ton"><button id="lb-hoer" class="i-ton" title="Text vorlesen">Vorlesen</button><button class="mn-knopf" aria-expanded="false" title="Tempo und Einsprechen" aria-label="Tempo und Einsprechen"></button><div class="mn-feld"><button id="lb-tempo" class="i-tempo" data-offen="1" title="Tempo des Vorlesens">Tempo: langsam</button><button id="lb-einspr" class="i-mikro" title="Den Text selbst Satz für Satz einsprechen">Einsprechen</button><button id="lb-sichern" class="i-sichern" title="Neue Datei mit den eigenen Aufnahmen speichern">Mit Stimme speichern</button></div></div><button id="lb-zfokus" class="i-fokus" title="Nur eine Zeile oder ein Wort hell zeigen">Zeilenfokus</button></div><div class="wz rechts">'
@@ -1009,12 +948,12 @@ function zeigen(id){
   if(HOER.geht && (b.stufe || id === 'chor')) $('#b-' + id).querySelectorAll('.w').forEach(sp => sp.onclick = () => AUF.an ? aufWaehle(+sp.dataset.w) : hoerStart(+sp.dataset.w));
   massstab();
 }
-function knoepfe(){ const b = BLAETTER.find(x => x.id === ST.blatt), text = !!(b && b.id !== 'p-hoer' && (b.stufe || b.id === 'chor'));
-  HOER.geht = hat('hoerbuch') && (('speechSynthesis' in window) || !!bruecke() || tonDa());
+function knoepfe(){ const b = BLAETTER.find(x => x.id === ST.blatt), text = !!(b && b.id !== 'p-hoer' && !KIND && (b.stufe || b.id === 'chor'));
+  HOER.geht = (!KIND || ST.blatt === 'p-hoer') && (('speechSynthesis' in window) || !!bruecke() || tonDa());
   $('#lb-hoer').style.display = $('#lb-tempo').style.display = HOER.geht && text ? '' : 'none';
-  $('#lb-einspr').style.display = hat('hoerbuch') && kannAufnehmen && text ? '' : 'none';
+  $('#lb-einspr').style.display = kannAufnehmen && text ? '' : 'none';
   $('#lb-einspr').classList.toggle('an', AUF.an);
-  const s = $('#lb-sichern'); s.style.display = hat('hoerbuch') && tonDa() && (AUF.neu || AUF.an) ? '' : 'none'; s.classList.toggle('an', AUF.neu); menueStand(); }
+  const s = $('#lb-sichern'); s.style.display = !KIND && tonDa() && (AUF.neu || AUF.an) ? '' : 'none'; s.classList.toggle('an', AUF.neu); menueStand(); }
 function alleZeichnen(){ BLAETTER.forEach(b => zeichnen(b.id)); }
 /* Vollbild: Leseband, Zeilenfokus und Klappbuch nutzen denselben Knopf. Er fehlt, wo das Gerät kein Vollbild erlaubt (z. B. App html-klick) */
 const VDOK = document.documentElement, vollAn = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -1046,7 +985,7 @@ const EINZEILIG = ['z1', 'z2', 'z3', 'z4', 'z4 z5', 'z4 z5 z6', 'z4 z5 z6 z7'];
 let leisteBreite = 0;
 function leistePassen(){
   const platz = document.documentElement.clientWidth, h = $('#lb-hoer'), bm = $('#lb-m-buch'), text = h.textContent;
-  const immer = [$('#lb-zfokus')].concat(hat('hoerbuch') ? [h, $('#lb-m-ton')] : [], BLAETTER.some(b => buchGeht(b.stufe)) ? [bm] : []), alt = immer.map(e => e.style.display);
+  const immer = [$('#lb-zfokus')].concat(!KIND ? [h, $('#lb-m-ton')] : [], BLAETTER.some(b => buchGeht(b.stufe)) ? [bm] : []), alt = immer.map(e => e.style.display);
   const stufe = z => { LEISTE.className = 'leiste ' + z; $('#lb-zfokus').textContent = z.indexOf('z5') >= 0 ? 'Fokus' : 'Zeilenfokus'; };
   leisteBreite = platz; immer.forEach(e => { e.style.display = ''; }); h.textContent = 'Vorlesen';
   const gut = EINZEILIG.find(z => { stufe(z + ' mess'); return Math.ceil(LEISTE.getBoundingClientRect().width) + 10 <= platz; });
@@ -1096,7 +1035,7 @@ fertig.then(() => { leistePassen(); alleZeichnen(); zeigen(ST.blatt);
 zeigen(ST.blatt);
 
 /* Für Prüfungen im Browser */
-window.__leseband = { PZ: PZ, PH: PH, PW: PW, HOER: HOER, TON: TON, kinderHtml: kinderHtml, pZeigen: zeigen, lzZiel: lzZiel, LZ: LZ, LW: LW, lzTakt: lzTakt, silben: w => silbenWort(w).join(PUNKT), messen: k => MESS[k], pruefen: pruefen, plan: plan, zerlegen: zerlegen };
+window.__leseband = { PH: PH, PW: PW, HOER: HOER, TON: TON, kinderHtml: kinderHtml, pZeigen: zeigen, lzZiel: lzZiel, LZ: LZ, LW: LW, lzTakt: lzTakt, silben: w => silbenWort(w).join(PUNKT), messen: k => MESS[k], pruefen: pruefen, plan: plan, zerlegen: zerlegen };
 
 /* Vorschaubild für die App HTML-Klick (Name fest mit der App abgesprochen): Deckblatt 600 x 800 */
 window.htmlKlickVorschau = async function(){
