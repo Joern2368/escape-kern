@@ -167,7 +167,7 @@ const METHODE = {
   theater: ['Vorlesetheater', 'Der Text ist auf Rollen verteilt. Zuerst liest jedes Kind das ganze Stück einmal leise, schwierige Wörter werden geklärt. Dann überlegt die Gruppe selbst, welche Stellen sie mit Stimme, Tempo, Lautstärke und Pausen gestalten will und warum. Sie liest das Stück laut, sagt sich, was gut klang, tauscht die Rollen und liest noch einmal. Am Ende trägt sie vor. Auswendig lernen und Kostüme sind nicht nötig. Die Rollen sind verschieden lang: Auch wer noch langsam liest, bekommt eine Rolle, die er schaffen kann.'],
   echo: ['Echolesen', 'Die Lehrkraft liest ein kurzes Stück vor, bis zur nächsten Pause. Die Klasse oder Gruppe spricht es sofort nach, im selben Tempo und mit derselben Betonung. So geht es Satz für Satz durch den Text. Beim nächsten Durchgang werden die Stücke länger, danach folgt Chorlesen. Gut als Einstieg und für Kinder, die gerade Deutsch lernen: Sie hören jedes Wort richtig, bevor sie es selbst sprechen.' + (C.betonung ? ' Die Striche auf dem Blatt Chorlesen zeigen, wo ein Stück endet.' : '')],
   hoerbuch: ['Lesen mit Hörbuch', 'Die Kinder hören den Text und lesen still mit, das gesprochene Wort ist farbig markiert. Danach lesen sie denselben Absatz halblaut nach. Am iPad: das Blatt der eigenen Stufe öffnen, Kopfhörer aufsetzen, auf Vorlesen tippen. Das Tempo lässt sich einstellen (langsam, mittel, normal); mit langsam beginnen. Tippt man auf ein Wort, beginnt das Vorlesen bei diesem Satz. Ohne Geräte für alle geht es auch über Tafel oder Lautsprecher mit der ganzen Klasse. Die Stimme ist die Computerstimme des Geräts, kein gesprochenes Hörbuch: Aussprache und Betonung sind nicht immer perfekt. Dafür hat jede Stufe ihr eigenes Hörbuch. Natürlicher klingt die eigene Stimme: Auf einem Textblatt den Pfeil neben Vorlesen antippen, dann Einsprechen, den markierten Satz vorlesen und auf Weiter tippen (am Mac auch mit der Leertaste), bis der Text fertig ist. Danach auf Mit Stimme speichern tippen, damit Ihre Aufnahme erhalten bleibt. Mit Lehrkraft, Datei für Kinder entsteht die Datei für die Kinder-iPads, Ihre Stimme ist mit drin (zum Beispiel per AirDrop). Jede Stufe wird für sich eingesprochen; Chorlesen nutzt die Aufnahme von ●●.'],
-  minute: ['Ein-Minuten-Lesen', 'Ein Kind liest eine Minute lang halblaut vor, das Partnerkind schaut auf die Uhr. An der Zahl am rechten Rand sieht man, wie viele Wörter es geschafft hat. Das Kind trägt die Zahl unten auf seinem Blatt ein (am iPad ins Heft): am Montag nach dem ersten Üben, am Freitag noch einmal. So sieht es selbst, wie viel flüssiger es geworden ist, und vergleicht nur mit sich selbst. Das ist kein Test und ersetzt nicht die Lesediagnose der Schule.'] };
+  minute: ['Ein-Minuten-Lesen', 'Ein Kind liest eine Minute lang halblaut vor, das Partnerkind schaut auf die Uhr. An der Zahl am rechten Rand sieht man, wie viele Wörter es geschafft hat. In der Datei für Kinder gibt es dafür den Knopf Eine Minute lesen, mit Uhr und Gong. Das Kind trägt die Zahl unten auf seinem Blatt ein (am iPad ins Heft): am Montag nach dem ersten Üben, am Freitag noch einmal. So sieht es selbst, wie viel flüssiger es geworden ist, und vergleicht nur mit sich selbst. Das ist kein Test und ersetzt nicht die Lesediagnose der Schule.'] };
 function plan(){
   const ueben = ['tandem', 'wuerfel', 'hoerbuch', 'echo', 'chor'].filter(hat);
   if(!ueben.length) ueben.push('chor');
@@ -304,7 +304,7 @@ function blattText(st, betonung){
   const strich = n => '<b class="pause' + (ST.silben.chor ? ' ps' : '') + '">' + '|'.repeat(n) + '</b>';
   let h = kopf(betonung ? 'Chorlesen' + (!ST.betonung ? '' : ' · ' + strich(1) + ' kurze Pause · ' + strich(2) + ' lange Pause · fett = betonen') : 'Leseband · ' + st.name, st);
   h += '<div class="textfeld" data-stufe="' + st.key + '"' + (betonung ? ' data-betonung="1"' : '') + '></div>';
-  if(!betonung && KIND) h += '<div class="minute">Ein-Minuten-Lesen: Die Zahl rechts zeigt, wie viele Wörter du geschafft hast. Schreibe sie in dein Heft.</div>';
+  if(!betonung && KIND) h += '<div class="minute">Den Text gut geübt? Tippe oben auf Eine Minute lesen.</div>';
   else if(!betonung) h += '<div class="minute">Ein-Minuten-Lesen: So viele Wörter schaffe ich in 1 Minute: &nbsp; Montag ______ &nbsp; Freitag ______</div>';
   return h;
 }
@@ -632,7 +632,7 @@ function lzNetz(){
   return s + '</svg>';
 }
 function blattKarten(){
-  const reihe = ['tandem', 'wuerfel', 'chor', 'echo', 'hoerbuch', 'theater'].filter(hat);
+  const reihe = ['tandem', 'wuerfel', 'chor', 'echo', 'hoerbuch', 'theater'].filter(hat).concat(KIND ? ['minute'] : []);
   let h = '<div class="kopf"><div><div class="titel">So geht es</div><div class="unter">' + (KIND ? lzText('Lest hier nach, was ihr tun sollt.', 'karten') : 'Karten für Kinder zum Ausschneiden, für die Tafel oder den Gruppentisch') + '</div></div></div>';
   h += reihe.map(v => LZ_KARTEN[v].map(k => '<div class="lz-karte" style="border-color:' + k[1] + '"><h3 style="background:' + k[1] + '">' + lzText(k[0], 'karten') + '</h3><ol>' + k[2].map(z => '<li>' + lzText(z, 'karten') + '</li>').join('') + '</ol>' + (k[3] ? '<div class="lz-ziele" style="background:' + k[1] + '"><b>' + lzText(k[3][0], 'karten') + '</b>' + k[3][1].map(z => '<div><b>' + lzText(z[0], 'karten') + '</b><span>' + lzText(z[1], 'karten') + '</span></div>').join('') + '</div>' : '') + '</div>').join('')).join('');
   if(hat('wuerfel') && !KIND) h += '<div class="lz-bogen neueseite"><h2>Würfel zum Ausschneiden</h2><p>Am besten auf festes Papier drucken. Außen ausschneiden, an allen Linien falten, an den hellen Laschen kleben.</p>' + lzNetz() + '</div>';
@@ -742,18 +742,19 @@ function lzAnschliessen(){
   $('#lb-lzkarten').onclick = () => { zeigen('karten'); window.scrollTo(0, 0); }; $('#lb-lzpass').onclick = () => { zeigen('lesepass'); window.scrollTo(0, 0); };
   document.addEventListener('keydown', e => { if(e.key !== 'Escape') return; if($('#lb-wuerfel')) lzWuerfelZu(); else if(LZ.offen && !LZ.klein){ LZ.klein = true; lzMalen(); } });
 }
-/* Zusätzliche Blätter: Lesen mit Hörbuch in 3 Runden und Würfellesen, beide nach dem Bremer Leseband.
+/* Zusätzliche Blätter: Lesen mit Hörbuch in 3 Runden, Würfellesen, Tandem in 4 Durchgängen und Eine Minute lesen, nach dem Bremer Leseband und den Handreichungen (siehe recherche.md).
    bauen_leseband.py setzt die Datei vor kinder-html.js und kinderdatei.js in die Engine ein, sie nutzt deren Silben,
    Vorlesen und Blätter. */
 /* Die Lehrkraft-Datei hat alles, die Datei für Kinder nur, was die Kinder brauchen. window.LB_KINDER steht nur dort. */
 const KIND = window.LB_KINDER || null;
 const PK_HOER = ['Lesen mit Hörbuch', '#f7d3e3', ['Setze die Kopfhörer auf. Lege den Finger unter das erste Wort.', 'Zähle: 3, 2, 1. Dann beginnt die Stimme.', 'Beim ersten Mal: Hör zu und lies still mit.', 'Beim zweiten Mal: Lies halblaut mit. Bleib bei der Stimme.', 'Beim dritten Mal: Lies noch einmal halblaut mit. Sprich so wie die Stimme.', 'Du hast ein Wort verpasst? Steig beim nächsten Wort wieder ein.', 'Behalte die Kopfhörer auf, bis der Text zu Ende ist.']];
 const PK_WUERFEL = ['Würfellesen', '#d7f0d2', ['Lies den ganzen Text einmal still.', 'Klärt zusammen schwierige Wörter.', 'Würfelt der Reihe nach. ICH: Du liest vor. DU: Du suchst ein Kind aus. Es liest vor. WIR: Ihr lest alle zusammen halblaut.', 'In der ersten Runde ist Abschnitt 1 dran.', 'Danach gilt immer: Wiederhole zuerst den vorigen Abschnitt. Lies dann den neuen.', 'Alle anderen lesen leise mit dem Finger mit und helfen.', 'Zum Schluss lest ihr alle zusammen halblaut den ganzen Text.']];
+const PK_MINUTE = ['Eine Minute lesen', '#e8e3d3', ['Übe den Text zuerst. Dann kommt die Minute.', 'Ein Kind liest halblaut vor. Das andere Kind liest still mit und zählt die falschen Wörter.', 'Lies so, dass man dich gut versteht. Du musst nicht rasen.', 'Der Gong klingt? Tippe auf das letzte Wort, das du gelesen hast.', 'Schreibe die Zahl mit dem Datum in dein Heft.', 'Vergleiche nur mit deiner eigenen Zahl. Dann tauscht ihr.']];
 const PL = [
-  ['p-hoer', 'Hörbuch'], ['p-wuerfel', 'Würfellesen'] ];
+  ['p-hoer', 'Hörbuch'], ['p-wuerfel', 'Würfellesen'], ['p-tandem', 'Tandem'], ['p-minute', 'Eine Minute lesen'] ];
 PL.forEach(x => { BLAETTER.push({ id: x[0], knopf: x[1], extra: true }); ST.silben[x[0]] = true; });
 const pBlatt = id => BLAETTER.find(b => b.id === id);
-pBlatt('p-hoer').stufe = mitte;
+['p-hoer', 'p-tandem', 'p-minute'].forEach(id => { pBlatt(id).stufe = mitte; });
 const pS = t => ST.silben.proto === false ? esc(ohnePunkte(t)) : silbenHtml(t);
 const pKnopf = (was, text, an, zusatz) => '<button data-p="' + was + '" class="' + (an ? 'an ' : '') + (zusatz || '') + '">' + text + '</button>';
 const PB = {};
@@ -806,13 +807,54 @@ function pwLos(){ if(PW.rollt) return; const n = pwTeile().length; if(PW.runde >
   PW.runde++; if(PW.runde > n){ pMal(); return; } PW.rollt = true; let k = 0;
   const dreh = () => { k++; PW.seite = k < 7 ? (PW.seite + 1) % 3 : Math.floor(Math.random() * 3); if(k >= 7) PW.rollt = false; if(ST.blatt !== 'p-wuerfel'){ PW.rollt = false; return; } pMal(); if(PW.rollt) setTimeout(dreh, 60 + k * 14); }; dreh(); const f = $('#b-p-wuerfel .p-steuer'); window.scrollTo({ top: f.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' }); }
 
+/* ---------- 3 Lautlese-Tandem in vier Durchgängen ---------- */
+const PT = { runde: 0 };
+const PT_R = [['Kennenlernen', 'Lest den Text zusammen halblaut.', 'Sprecht danach über den Text. Kennt ihr alle Wörter?'], ['Genau', 'Lest zusammen. Jedes Wort stimmt.', 'Ein Wort war falsch? Das Trainerkind sagt Stopp. Lest den Satz noch einmal.'],
+  ['Flüssig', 'Lest zusammen und bleibt nicht stecken.', 'Das Sportlerkind tippt auf den Tisch? Dann liest es allein weiter.'], ['Betont', 'Lest so, dass man euch gern zuhört.', 'Macht bei jedem Punkt eine kleine Pause.']];
+PB['p-tandem'] = () => { const s = pBlatt('p-tandem').stufe, r = Math.min(PT.runde, 3), fertig = PT.runde > 3;
+  return kopf('Lautlese-Tandem · ' + s.name, s)
+    + '<div class="p-steuer nurschirm"><div class="p-zeile mitte">' + PT_R.map((x, i) => pKnopf('trunde:' + i, (i + 1) + '. ' + x[0], !fertig && i === r, i < PT.runde ? 'war' : '')).join('') + '</div>'
+    + '<div class="p-auftrag">' + (fertig ? 'Geschafft! Ihr habt den Text vier Mal gelesen.' : PT_R[r][1]) + '</div><div class="p-hilfe">' + (fertig ? 'Sagt euch: Was klappt jetzt besser als am Anfang?' : PT_R[r][2]) + '</div>'
+    + '<div class="p-zeile mitte">' + (fertig ? pKnopf('trunde:0', 'Noch einmal von vorn') + pKnopf('zu:p-minute', 'Eine Minute lesen', false, 'haupt') : pKnopf('trunde:' + (r + 1), r < 3 ? 'Gelesen, weiter' : 'Gelesen, fertig', false, 'haupt')) + '</div></div>'
+    + '<div class="textfeld" data-stufe="' + s.key + '"></div>'; };
+
+/* ---------- 4 Eine Minute lesen ---------- */
+/* phase: bereit, zahl (3, 2, 1), laeuft, tippen (letztes Wort antippen), fertig. Es wird nichts gespeichert, die Zahl kommt ins Heft */
+const PM_MS = 60000, PM = { phase: 'bereit', beginn: 0, ms: PM_MS, wort: -1, falsch: 0, lauf: 0 };
+function pmNeu(){ PM.phase = 'bereit'; PM.ms = PM_MS; PM.wort = -1; PM.falsch = 0; PM.lauf++; const e = $('#p-zahl'); if(e) e.remove(); }
+const pmZahl = () => { const f = document.querySelector('#b-p-minute .textfeld'); return f && f._woerter ? f._woerter.slice(0, PM.wort + 1).filter(zaehlt).length : 0; };
+PB['p-minute'] = () => { const s = pBlatt('p-minute').stufe;
+  return kopf('Eine Minute lesen · ' + s.name, s) + '<div class="p-steuer p-min nurschirm" id="pm-steuer"></div><div class="textfeld" data-stufe="' + s.key + '"></div>'; };
+/* Nur den Kasten oben und die Markierung neu zeichnen, der Text bleibt beim Lesen ruhig stehen */
+function pmMalen(){ const el = $('#pm-steuer'); if(!el) return; const n = pmZahl(), ganz = PM.ms < PM_MS, richtig = Math.max(0, n - PM.falsch), s = Math.max(1, Math.round(PM.ms / 1000));
+  el.classList.toggle('fest', PM.phase !== 'bereit');
+  el.innerHTML = PM.phase === 'bereit' ? '<div class="p-auftrag">Übt den Text zuerst. Dann kommt die Minute.</div><div class="p-hilfe">Ein Kind liest halblaut vor. Das andere Kind liest still mit und zählt die falschen Wörter.</div><div class="p-zeile mitte">' + pKnopf('mstart', 'Minute starten', false, 'haupt') + '</div>'
+    : PM.phase === 'zahl' || PM.phase === 'laeuft' ? '<div class="p-zeile"><b class="p-klein">Lies halblaut vor.</b><span class="p-luft"></span>' + pKnopf('mganz', 'Ich habe alles gelesen') + pKnopf('mneu', 'Abbrechen') + '</div><div class="p-balken"><i></i></div>'
+    : PM.phase === 'tippen' ? '<div class="p-auftrag">Stopp! Tippe auf das letzte Wort, das du gelesen hast.</div>'
+    : '<div class="p-auftrag">' + (ganz ? 'Du hast den ganzen Text in ' + s + ' Sekunden gelesen.' : 'Du hast ' + n + (n === 1 ? ' Wort' : ' Wörter') + ' gelesen.') + '</div>'
+      + '<div class="p-zeile mitte"><span class="p-klein">Falsche Wörter:</span>' + pKnopf('mfalsch:-1', '−') + '<b class="p-falsch">' + PM.falsch + '</b>' + pKnopf('mfalsch:1', '+') + '</div>'
+      + '<div class="p-erg"><b>' + (ganz ? Math.round(richtig * 60000 / PM.ms) : richtig) + '</b><span>' + (ganz ? 'richtige Wörter wären das in einer ganzen Minute.' : 'richtige Wörter hast du geschafft.') + ' Schreibe die Zahl mit dem Datum in dein Heft.</span></div>'
+      + '<div class="p-zeile mitte">' + pKnopf('mneu', 'Nächstes Kind', false, 'haupt') + '</div>' + (ganz ? '' : '<div class="p-hilfe">Falsches Wort angetippt? Tippe einfach auf das richtige.</div>');
+  const f = document.querySelector('#b-p-minute .textfeld'); f.classList.toggle('p-tippbar', PM.phase === 'tippen' || PM.phase === 'fertig' && !ganz);
+  f.querySelectorAll('.w').forEach(w => { const g = +w.dataset.w; w.classList.toggle('p-gelesen', PM.phase === 'fertig' && g <= PM.wort); w.classList.toggle('p-letztes', PM.phase === 'fertig' && g === PM.wort); }); }
+function pmStart(){ pmNeu(); lzTonAn(); PM.phase = 'zahl'; pmMalen(); const lauf = PM.lauf, f = document.querySelector('#b-p-minute .textfeld'); window.scrollTo(0, Math.max(0, f.getBoundingClientRect().top + window.scrollY - $('.leiste').offsetHeight - $('#pm-steuer').offsetHeight - 30));
+  const zahl = z => { const alt = $('#p-zahl'); if(alt) alt.remove(); if(lauf !== PM.lauf) return; if(!z){ PM.phase = 'laeuft'; PM.beginn = Date.now(); takt(); return; }
+    const e = document.createElement('div'); e.id = 'p-zahl'; e.textContent = z; document.body.appendChild(e); setTimeout(() => zahl(z - 1), 900); };
+  const takt = () => { if(lauf !== PM.lauf || PM.phase !== 'laeuft') return; const v = Date.now() - PM.beginn, i = document.querySelector('.p-balken i'); if(i) i.style.width = Math.min(100, v / PM_MS * 100) + '%';
+    if(v >= PM_MS){ PM.phase = 'tippen'; lzGong(false); pmMalen(); } else setTimeout(takt, 200); };
+  zahl(3); }
+function pmGanz(){ if(PM.phase !== 'laeuft') return; const f = document.querySelector('#b-p-minute .textfeld'); PM.ms = Math.min(PM_MS - 1, Date.now() - PM.beginn); PM.wort = f._woerter.length - 1; PM.phase = 'fertig'; pmMalen(); }
+document.addEventListener('click', e => { const w = e.target.closest('#b-p-minute .p-tippbar .w'); if(!w) return; PM.wort = +w.dataset.w; PM.phase = 'fertig'; PM.falsch = Math.min(PM.falsch, pmZahl()); pmMalen(); });
+
 /* ---------- Bedienung ---------- */
 /* Neu zeichnen, ohne dass die Seite springt */
 function pMal(){ const y = window.scrollY; zeigen(ST.blatt); if(Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }
 const PTUN = {
   zu: x => { zeigen(x); window.scrollTo(0, 0); },
   hrunde: x => { PH.laeuft = false; PH.lauf++; PH.runde = +x; PH.text = ''; pMal(); }, hstart: pHoerStart, htempo: () => { $('#lb-tempo').click(); const k = document.querySelector('[data-p=htempo]'); if(k) k.textContent = 'Tempo: ' + TEMPI[HOER.tempo][0]; },
-  wkinder: x => { PW.kinder = +x; PW.runde = 0; PW.seite = -1; pMal(); }, wlos: pwLos };
+  wkinder: x => { PW.kinder = +x; PW.runde = 0; PW.seite = -1; pMal(); }, wlos: pwLos,
+  trunde: x => { PT.runde = +x; pMal(); const f = $('#b-p-tandem .p-steuer'); window.scrollTo({ top: Math.max(0, f.getBoundingClientRect().top + window.scrollY - 70), behavior: 'smooth' }); },
+  mstart: pmStart, mganz: pmGanz, mneu: () => { pmNeu(); pmMalen(); window.scrollTo(0, 0); }, mfalsch: x => { PM.falsch = Math.max(0, Math.min(pmZahl(), PM.falsch + +x)); pmMalen(); } };
 document.addEventListener('click', e => { const k = e.target.closest('[data-p]'); if(!k) return; const s = k.dataset.p, i = s.indexOf(':'); PTUN[i < 0 ? s : s.slice(0, i)](i < 0 ? '' : s.slice(i + 1)); });
 /* Macht aus dem Quelltext der Lehrkraft-Datei die Datei für Kinder. Läuft in der Engine und beim Bauen in node (Beispieldatei). */
 /* Antworten aus dem CONFIG entfernen: nach jedem Feld antwort den Text zwischen den Anführungszeichen löschen */
@@ -837,23 +879,23 @@ function naechsterFreitag(){ const d = new Date(); d.setDate(d.getDate() + ((5 -
    In der Kinderdatei fehlen Lehrkraft-Blatt, Lesezeit, Drucken, Einsprechen, Vorlesen (außer beim Hörbuch) und die Bücher;
    die Fragen sind bis zum gewählten Tag grau. */
 const pWeg = id => { const i = BLAETTER.findIndex(b => b.id === id); if(i >= 0) BLAETTER.splice(i, 1); };
-if(KIND){ pWeg('lehrkraft'); pWeg('lesepass'); if(!hat('chor') && !hat('echo')) pWeg('chor'); if(!hat('hoerbuch')) pWeg('p-hoer'); if(!hat('wuerfel')) pWeg('p-wuerfel'); }
+if(KIND){ pWeg('lehrkraft'); pWeg('lesepass'); if(!hat('chor') && !hat('echo')) pWeg('chor'); if(!hat('hoerbuch')) pWeg('p-hoer'); if(!hat('wuerfel')) pWeg('p-wuerfel'); if(!hat('tandem')) pWeg('p-tandem'); }
 /* An der Tafel reicht beim Hörbuch der Knopf Vorlesen; der Würfel steht für die Lehrkraft im Menü Lesezeit */
-else pWeg('p-hoer');
-const P_TEXT = ['p-hoer', 'p-wuerfel'], PZWEI = { stufe: mitte };
+else ['p-hoer', 'p-tandem', 'p-minute'].forEach(pWeg);
+const P_TEXT = ['p-tandem', 'p-hoer', 'p-wuerfel', 'p-minute'], PZWEI = { stufe: mitte };
 /* Zu welchem Knopf der Leiste gehört ein Blatt? */
 const pGruppe = id => KIND && P_TEXT.indexOf(id) >= 0 ? PZWEI.stufe.key : id;
 /* Wer beim Hörbuch oder Würfellesen eine andere Stufe antippt, bleibt dort */
 function pReiter(id){ const st = da.find(s => s.key === id); if(st) pStufeSetzen(st); zeigen(KIND && st && P_TEXT.indexOf(ST.blatt) >= 0 ? ST.blatt : id); }
-function pStufeSetzen(st){ if(PZWEI.stufe === st) return; PZWEI.stufe = PW.stufe = st; if(pBlatt('p-hoer')) pBlatt('p-hoer').stufe = st; PH.laeuft = false; PH.lauf++; PH.runde = 0; PH.text = ''; PW.runde = 0; PW.seite = -1; }
+function pStufeSetzen(st){ if(PZWEI.stufe === st) return; PZWEI.stufe = PW.stufe = st; ['p-hoer', 'p-tandem', 'p-minute'].forEach(id => { if(pBlatt(id)) pBlatt(id).stufe = st; }); PT.runde = 0; pmNeu(); PH.laeuft = false; PH.lauf++; PH.runde = 0; PH.text = ''; PW.runde = 0; PW.seite = -1; }
 function pLeiste(){ document.body.classList.add('zwei'); document.body.classList.toggle('kinder', !!KIND); const n = document.createElement('nav'); n.className = 'p-leiste unter'; $('.leiste').after(n);
   try{ const q = new URLSearchParams(location.search).get('blatt'); if(q && pBlatt(q)) ST.blatt = q; }catch(e){}
   fragenStand(); if(ST.blatt === 'fragen' && fragenZu()) ST.blatt = mitte.key; }
-/* Zweite Zeile nur in der Kinderdatei: beim Text Hörbuch und Würfellesen (Gruppenarbeit, nicht für die Tafel). Der Knopf Datei für Kinder steht nur auf dem Lehrkraft-Blatt in der Leiste */
-function pStand(id){ if(id !== 'p-hoer' && PH.laeuft){ PH.laeuft = false; PH.lauf++; } const z = $('#p-zahl'); if(z && id !== 'p-hoer') z.remove();
+/* Zweite Zeile nur in der Kinderdatei: beim Text Tandem, Hörbuch, Würfellesen und Eine Minute lesen (Partner- und Gruppenarbeit, nicht für die Tafel). Der Knopf Datei für Kinder steht nur auf dem Lehrkraft-Blatt in der Leiste */
+function pStand(id){ if(id !== 'p-hoer' && PH.laeuft){ PH.laeuft = false; PH.lauf++; } const z = $('#p-zahl'); if(z && id !== 'p-hoer') z.remove(); pmNeu();
   const st = da.find(s => s.key === id); if(st) pStufeSetzen(st);
   const text = st || P_TEXT.indexOf(id) >= 0;
-  const liste = !KIND || !text ? [] : [[PZWEI.stufe.key, 'Text']].concat(hat('hoerbuch') ? [['p-hoer', 'Lesen mit Hörbuch']] : [], hat('wuerfel') ? [['p-wuerfel', 'Würfellesen']] : []);
+  const liste = !KIND || !text ? [] : [[PZWEI.stufe.key, 'Text']].concat(hat('tandem') ? [['p-tandem', 'Tandem']] : [], hat('hoerbuch') ? [['p-hoer', 'Lesen mit Hörbuch']] : [], hat('wuerfel') ? [['p-wuerfel', 'Würfellesen']] : [], [['p-minute', 'Eine Minute lesen']]);
   const n = $('.p-leiste'); n.style.display = liste.length > 1 ? '' : 'none';
   n.innerHTML = liste.map(x => '<button data-p="zu:' + x[0] + '" class="' + (x[0] === id ? 'an' : '') + '">' + x[1] + '</button>').join('');
   if(!KIND) $('#lb-kind').style.display = id === 'lehrkraft' ? '' : 'none';
@@ -871,7 +913,7 @@ function fragenStand(){ const k = document.querySelector('.reiter [data-blatt=fr
 if(KIND){ const neu = () => { if(fragenStand()) leistePassen(); }; setInterval(neu, 60000); document.addEventListener('visibilitychange', neu); }
 
 /* Karten und Anleitungen passend zum Bremer Ablauf */
-LZ_KARTEN.hoerbuch = [PK_HOER]; LZ_KARTEN.wuerfel = [PK_WUERFEL];
+LZ_KARTEN.minute = [PK_MINUTE]; LZ_KARTEN.hoerbuch = [PK_HOER]; LZ_KARTEN.wuerfel = [PK_WUERFEL];
 METHODE.wuerfel[1] = 'Gruppen mit 3 bis 5 Kindern, am besten gemischt: zum Beispiel 2 Kinder, die schon sicher lesen, und 2, die noch üben. Alle haben denselben Text. Er ist in so viele Abschnitte geteilt, wie Kinder in der Gruppe sind. Zuerst lesen alle still und klären schwierige Wörter. Dann wird gewürfelt. Ich: Ich lese vor. Du: Ich bestimme, wer vorliest. Wir: Alle lesen gemeinsam halblaut. Vor jedem neuen Abschnitt wird der vorige wiederholt. Zum Schluss lesen alle halblaut den ganzen Text. Den Würfel gibt es im Menü Lesezeit, in der Datei für Kinder beim Text und zum Ausschneiden auf dem Blatt Karten für Kinder.';
 METHODE.hoerbuch[1] = METHODE.hoerbuch[1].split('Danach lesen sie denselben Absatz halblaut nach.').join('In der zweiten Runde lesen sie gleichzeitig mit der Stimme halblaut mit, in der dritten noch einmal und achten auf die Betonung.').split('Am iPad: das Blatt').join('Am iPad in der Datei für Kinder: das Blatt').split('auf Vorlesen tippen.').join('auf Lesen mit Hörbuch tippen.').split('über Tafel oder Lautsprecher mit der ganzen Klasse.').join('mit der ganzen Klasse über Tafel und Lautsprecher: in dieser Datei einen Text öffnen und oben auf Vorlesen tippen.');
 /* Bei diesen Schritten zeigt die Lesezeit an der Tafel den Text */
@@ -884,7 +926,7 @@ let kindAb = naechsterFreitag();
 const kinderHtml = () => kinderQuelle(QUELLE, { fragenAb: kindAb }, kindTon());
 const kindName = () => dateiName() + ' für Kinder.html';
 function kindFenster(){ hoerStopp(); const alt = $('#p-kd'); if(alt) alt.remove(); const el = document.createElement('div'); el.id = 'p-kd'; const st = da.filter(s => TON[s.key] && TON[s.key].some(Boolean)).map(s => s.zeichen);
-  const extra = [hat('hoerbuch') ? 'Lesen mit Hörbuch' : '', hat('wuerfel') ? 'Würfellesen' : ''].filter(Boolean).join(' und ');
+  const extra = [hat('tandem') ? 'Tandem' : '', hat('hoerbuch') ? 'Lesen mit Hörbuch' : '', hat('wuerfel') ? 'Würfellesen' : '', 'Eine Minute lesen'].filter(Boolean).join(', ');
   el.innerHTML = '<div class="kd"><h2>Datei für Kinder</h2><p>Aus dieser Datei entsteht eine zweite nur für die Kinder.</p><div class="kd-zwei"><div><b>Das ist drin</b><ul><li>Texte' + (aufwaermen.length ? ', Aufwärmwörter' : '') + (theater.length ? ', Theater' : '') + '</li>' + (extra ? '<li>' + extra + '</li>' : '') + '<li>Zeilenfokus, Silben, Schriftgröße, Karten</li>' + (hat('hoerbuch') ? '<li>' + (st.length ? 'Ihre Stimme bei ' + st.join(' und ') : 'die Stimme des Geräts, Sie haben noch nichts eingesprochen') + '</li>' : '') + '</ul></div><div><b>Das bleibt bei Ihnen</b><ul><li>Lösungen und Wochenplan</li><li>Lesezeit, Drucken, Einsprechen</li><li>Vorlesen' + (hat('hoerbuch') ? ' (außer beim Hörbuch)' : '') + '</li><li>Klappbuch und Bilderbuchkino</li></ul></div></div>'
     + (fragen.length ? '<div class="kd-tag"><label for="kd-ab">Fragen offen ab</label><input type="date" id="kd-ab"><button data-k="sofort">Sofort</button><span id="kd-text"></span></div>' : '')
     + '<p class="kd-info">Ändern Sie später den Text oder sprechen Sie etwas ein, speichern Sie die Kinderdatei bitte neu.</p><div class="p-zeile"><button data-k="sichern" class="haupt">Speichern</button><button data-k="sehen">Ansehen</button><span class="p-luft"></span><button data-k="zu">Schließen</button></div></div>';
@@ -928,7 +970,7 @@ function textfelderSetzen(blatt){
 function zeichnen(id){
   const b = BLAETTER.find(x => x.id === id), el = $('#b-' + id);
   el.innerHTML = blattHtml(b);
-  textfelderSetzen(el);
+  textfelderSetzen(el); if(id === 'p-minute') pmMalen();
   el.querySelectorAll('.rolle').forEach(k => k.onclick = () => { ST.rolle = ST.rolle === k.dataset.rolle ? '' : k.dataset.rolle; zeichnen('theater'); });
 }
 function zeigen(id){
@@ -1003,7 +1045,7 @@ document.addEventListener('keydown', e => { if(!AUF.an || e.target.closest('inpu
 idbLesen().then(() => { knoepfe(); });
 $('#lb-tempo').onclick = () => { HOER.tempo = (HOER.tempo + 1) % TEMPI.length; $('#lb-tempo').textContent = 'Tempo: ' + TEMPI[HOER.tempo][0]; if(HOER.an){ const f = HOER.satz[HOER.si]; hoerStart(f ? f[0].gi : undefined); } };
 if('speechSynthesis' in window && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => {});
-$('#lb-silben').onclick = () => { if(ST.blatt !== 'p-hoer' && PB[ST.blatt]){ ST.silben.proto = ST.silben.proto === false; PL.forEach(x => { ST.silben[x[0]] = ST.silben.proto; }); zeigen(ST.blatt); return; } const b = BLAETTER.find(x => x.id === ST.blatt), k = b.stufe ? b.stufe.key : b.id; ST.silben[k] = !ST.silben[k]; zeigen(ST.blatt); };
+$('#lb-silben').onclick = () => { if(ST.blatt === 'p-wuerfel'){ ST.silben.proto = ST.silben.proto === false; PL.forEach(x => { ST.silben[x[0]] = ST.silben.proto; }); zeigen(ST.blatt); return; } const b = BLAETTER.find(x => x.id === ST.blatt), k = b.stufe ? b.stufe.key : b.id; ST.silben[k] = !ST.silben[k]; zeigen(ST.blatt); };
 $('#lb-beton').onclick = () => { ST.betonung = !ST.betonung; zeigen(ST.blatt); };
 $('#lb-klapp').onclick = () => buchAuf('klapp');
 $('#lb-kino').onclick = () => buchAuf('kino');
@@ -1035,7 +1077,7 @@ fertig.then(() => { leistePassen(); alleZeichnen(); zeigen(ST.blatt);
 zeigen(ST.blatt);
 
 /* Für Prüfungen im Browser */
-window.__leseband = { PH: PH, PW: PW, HOER: HOER, TON: TON, kinderHtml: kinderHtml, pZeigen: zeigen, lzZiel: lzZiel, LZ: LZ, LW: LW, lzTakt: lzTakt, silben: w => silbenWort(w).join(PUNKT), messen: k => MESS[k], pruefen: pruefen, plan: plan, zerlegen: zerlegen };
+window.__leseband = { PH: PH, PW: PW, PM: PM, PT: PT, HOER: HOER, TON: TON, kinderHtml: kinderHtml, pZeigen: zeigen, lzZiel: lzZiel, LZ: LZ, LW: LW, lzTakt: lzTakt, silben: w => silbenWort(w).join(PUNKT), messen: k => MESS[k], pruefen: pruefen, plan: plan, zerlegen: zerlegen };
 
 /* Vorschaubild für die App HTML-Klick (Name fest mit der App abgesprochen): Deckblatt 600 x 800 */
 window.htmlKlickVorschau = async function(){

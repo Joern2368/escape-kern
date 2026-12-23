@@ -313,6 +313,13 @@ body.lz-streifen .blaetter{padding-bottom:110px}body.lz-streifen .aufleiste{bott
 .p-abs{display:flex;gap:4mm;padding:2mm 3mm;border-radius:10px;border-left:6px solid transparent;margin-bottom:2mm}
 .p-abs.neu{background:#fff1c2;border-color:#e0ac1c}.p-abs.wdh{background:#dcebfb;border-color:var(--blau)}.p-abs.alle{background:#e4f3e0;border-color:var(--gruen)}
 .p-nr{flex:none;font-weight:700;color:var(--gruen)}
+/* Tandem und Eine Minute lesen */
+.p-hilfe{font-size:19px;line-height:1.4;text-align:center;margin:0 0 12px}.p-zeile+.p-hilfe{margin:10px 0 0;font-size:17px;color:#5a4a3a}
+.p-min.fest{position:sticky;top:calc(var(--lh, 62px) + 6px);z-index:3;box-shadow:0 5px 12px rgba(0,0,0,.14)}
+.p-balken{height:10px;margin-top:10px;border-radius:5px;background:#d5e2cd;overflow:hidden}.p-balken i{display:block;height:100%;width:0;background:var(--gruen)}
+.p-falsch{min-width:1.6em;text-align:center;font-size:24px}
+.p-erg{display:flex;gap:16px;align-items:center;justify-content:center;margin:10px 0 12px;font-size:19px;line-height:1.35}.p-erg b{font-size:54px;line-height:1;color:var(--gruen)}.p-erg span{max-width:19em}
+.p-tippbar .w{cursor:pointer}.w.p-gelesen{background:#fff1c2}.w.p-letztes{background:#ffd34d;border-radius:5px;box-shadow:0 0 0 3px #ffd34d}
 @media print{.p-leiste,.p-steuer,#p-zahl{display:none!important}.p-abs{background:none!important;border-color:transparent!important;break-inside:avoid}}
 /* Lehrkraft- und Kinderdatei */
 .kinder{--gruen:#24688f}
