@@ -5532,7 +5532,7 @@ function quader(w,h,d,r,m,faser){
   for(const x of [-1,1]) for(const y of [-1,1]) for(const z of [-1,1]) poly([pt([x,y,z],0),pt([x,y,z],1),pt([x,y,z],2)],1);
   return g;
 }
-const vonG = (geo,mu,mv) => { const a=geo.attributes, g={ p:Array.from(a.position.array), n:Array.from(a.normal.array), u:a.uv?Array.from(a.uv.array):new Array(a.position.count*2).fill(0), i:geo.index?Array.from(geo.index.array):Array.from({length:a.position.count},(_,i)=>i) }; if(mu) for(let i=0;i<g.u.length;i+=2){ g.u[i]*=mu; g.u[i+1]*=mv||mu; } geo.dispose(); return g; };
+const vonG = (geo,mu,mv) => { const a=geo.attributes, g={ p:Array.from(a.position.array), n:Array.from(a.normal.array), u:a.uv?Array.from(a.uv.array):new Array(a.position.count*2).fill(0), i:geo.index?Array.from(geo.index.array):Array.from({length:a.position.count},(_,i)=>i) }; if(mu) for(let i=0;i<g.u.length;i+=2){ g.u[i]*=mu; g.u[i+1]*=mv||mu; } if(geo.type==='CylinderGeometry'){ const q=geo.parameters; g.rund=[q.height,mu||1,mu?mv||mu:1,Math.max(q.radiusTop,q.radiusBottom)]; } geo.dispose(); return g; };
 /* Drechselform aus Punkten [Radius, Höhe]; scharf ab etwa 45 Grad Knick */
 function gedreht(P,seg,mu,mv){
   seg=seg||24; const g={p:[],n:[],u:[],i:[]}, N=[]; for(let k=0;k<P.length-1;k++){ const dx=P[k+1][0]-P[k][0], dy=P[k+1][1]-P[k][1], l=Math.hypot(dx,dy)||1; N.push([dy/l,-dx/l]); }
