@@ -8755,13 +8755,13 @@ const KLANGRAUM={
     { boden:'holz', hall:.30, tuer:'holz', dumpf:1100, fest:{ wind:.34 }, rufe:[[['glocke'],.09,[70,120],1.5,-13,60]] },
     { hall:0, fest:{ wald:.26, wind:.10 }, rufe:[[['amsel','amsel2'],.13,[5,11],-8,-4,80]] } ],
   grabkammer:[
-    { boden:'sand', hall:0, tuer:'stein', fest:{ wind:.34 } },
+    { boden:'sand', hall:0, tuer:'stein', fest:{ wind:.2 } },
     { boden:'stein', hall:.5, tuer:'stein', dumpf:500, fest:{ wind:.10 } },
     { boden:'stein', hall:.42, tuer:'stein' },
     { boden:'stein', hall:.6, tuer:'stein', dumpf:900, fest:{ wind:.09 } },
     { boden:'stein', hall:.68, tuer:'stein', rufe:[[['tropfen'],.16,[2,6],-6,-4,30]], ort:[['bach',1.6,-1.7,.32,27],['muehle',3.5,-8.7,.32,20],['frosch',2.6,1.2,.10,11]] },
     { hall:0, fest:{ bach:.10, wind:.12, grille:.10 }, ort:[['frosch',8,-10,.08,60]] } ] };
-const KG={ B:{}, L:{}, an:false, raum:null, fuss:0, frei:0, naechst:[], log:[], feuer:[], n:0 }, KGLAUT=1.6, KGSCHRITT={ holz:['holz',.22,1,9000], stein:['stein',.2,1,9000], sand:['wiese',.2,.8,1900] };
+const KG={ B:{}, L:{}, an:false, raum:null, fuss:0, frei:0, naechst:[], log:[], feuer:[], n:0 }, KGLAUT=1.6, KGSCHRITT={ holz:['holz',.32,1,12000], stein:['stein',.32,1,12000], sand:['wiese',.7,.86,5200] /* kleine Lautsprecher geben nur Helles gut wieder: am iPad war der gedämpfte Sand nicht zu hören (28.12.2026) */ };
 const kgZufall=P=>P[0]+Math.random()*(P[1]-P[0]), kgNah=(d,w)=>{ const u=Math.max(0,1-d/w); return u*u; };
 function kgWach(){ TON.init(); const c=TON.ctx; if(!c) return; if(!KG.haupt){ KG.haupt=c.createGain(); KG.haupt.gain.value=0; KG.haupt.connect(c.destination); KG.hall=c.createConvolver(); KG.hall.normalize=true; KG.nass=c.createGain(); KG.nass.gain.value=0; KG.nass.connect(KG.hall); KG.hall.connect(KG.haupt); }
   if(c.state!=='running' && !document.hidden) try{ const p=c.resume(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
