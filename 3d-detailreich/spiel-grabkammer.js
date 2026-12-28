@@ -6595,6 +6595,7 @@ function kamel3(k,par,x,y,z,ry,o){ o=Object.assign({ pose:'liegt', gr:1, sattel:
   return { g, kopf }; }
 
 
+
 /* ===== Echte Grabkammer, Raum 1: Die Wüste vor dem Grab =====
    Draußen, Vormittag, tiefe Sonne von vorn links. Hinten die geschichtete Felswand mit dem behauenen Portal (Ausgang: Steinplatte gleitet nach rechts,
    dahinter Absatz, Stufen nach unten, Fackel). Links das Forscherlager, in der Mitte Grabungsfeld, Karren und Kamel; rundum Felsen, Dünen, in der Ferne drei Pyramiden.
@@ -8772,7 +8773,14 @@ const KLANGRAUM={
     { boden:'holz', hall:.14, tuer:'holz', dumpf:1500, ort:[['meer',0,-15,.5,46]], rufe:[[['tuer'],.05,[10,22],15,2,60,.46],[['moewe'],.09,[16,34],0,-15,70]] },
     { boden:'holz', hall:0, tuer:'holz', fest:{ meer:.22, wind:.09 }, rufe:[[['moewe'],.17,[7,16],-10,-14,90],[['tuer'],.07,[8,18],-6,-6,60,.42]] },
     { boden:'sand', hall:0, tuer:'stein', fest:{ meer:.16, wind:.05 }, ort:[['bach',-13.2,-12.6,.42,22],['meer',14,8,.34,34]], rufe:[[['moewe'],.14,[9,20],16,6,90]] },
-    { hall:0, fest:{ meer:.24, wind:.06 }, rufe:[[['moewe'],.14,[3,8],10,6,90]] } ] };
+    { hall:0, fest:{ meer:.24, wind:.06 }, rufe:[[['moewe'],.14,[3,8],10,6,90]] } ],
+  burg:[
+    { boden:'stein', hall:.6, tuer:'stein', dumpf:600, fest:{ wind:.08 }, ort:[['brunnen',17.2,0,.2,14]], rufe:[[['tropfen'],.17,[2,6],-3,-4.5,40],[['tropfen'],.11,[4,9],9.6,4.3,40]] },
+    { boden:'stein', hall:.26, tuer:'holz', dumpf:2600, feuerweit:44, fest:{ wald:.05 }, rufe:[[['huhn'],.06,[18,40],12,6,40],[['katze'],.06,[50,100],-3,-8,20],[['amsel','amsel2'],.06,[16,34],-18,0,60]] },
+    { boden:'stein', hall:.62, tuer:'stein', dumpf:1300, feuerweit:44, fest:{ wind:.12, wald:.05 }, rufe:[[['glocke'],.06,[70,120],0,-13,60]] },
+    { boden:'holz', hall:.24, tuer:'holz', dumpf:1400, fest:{ wind:.24, grille:.05 }, rufe:[[['tuer'],.03,[24,50],-14,6,40,.5]] },
+    { boden:'stein', hall:.36, tuer:'holz', dumpf:2400, fest:{ wald:.12 }, rufe:[[['amsel','amsel2'],.10,[7,16],0,-15,80],[['pferd'],.08,[30,60],8,-15,70],[['hahn'],.07,[26,60],-10,-15,90]] },
+    { hall:0, fest:{ wald:.22, wind:.08 }, rufe:[[['amsel','amsel2'],.13,[4,9],-8,-4,80],[['pferd'],.10,[9,18],8,2,80],[['hahn'],.08,[12,24],-12,-10,90]] } ] };
 const KG={ B:{}, L:{}, an:false, raum:null, fuss:0, frei:0, naechst:[], log:[], feuer:[], n:0 }, KGLAUT=1.6, KGSCHRITT={ holz:['holz',.32,1,12000], stein:['stein',.32,1,12000], sand:['wiese',.7,.86,5200] /* kleine Lautsprecher geben nur Helles gut wieder: am iPad war der gedämpfte Sand nicht zu hören (28.12.2026) */ };
 const kgZufall=P=>P[0]+Math.random()*(P[1]-P[0]), kgNah=(d,w)=>{ const u=Math.max(0,1-d/w); return u*u; };
 function kgWach(){ TON.init(); const c=TON.ctx; if(!c) return; if(!KG.haupt){ KG.haupt=c.createGain(); KG.haupt.gain.value=0; KG.haupt.connect(c.destination); KG.hall=c.createConvolver(); KG.hall.normalize=true; KG.nass=c.createGain(); KG.nass.gain.value=0; KG.nass.connect(KG.hall); KG.hall.connect(KG.haupt); }
