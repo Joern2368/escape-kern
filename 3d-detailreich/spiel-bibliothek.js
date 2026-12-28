@@ -6346,11 +6346,15 @@ function wurfSchatten(f){ const so=EB.sonne&&EB.sonne.sc===D3.scene?EB.sonne:nul
 EB.wurf=wurfSchatten;
 { const alt=kameraSetzen; kameraSetzen=function(dt){ alt(dt); if(D3.figur&&!D3.finale) wurfSchatten(D3.figur); }; }
 
-/* ---------- Fußspuren: Im Sand der Wüste bleibt jeder Schritt eine Weile stehen ---------- */
-EB.tritt=(n,f)=>{ if(C.szenario!=='grabkammer'||D3.raum%5!==0||D3.finale||!EB.tex.g1_spur) return; const sc=D3.scene, N=70; let S=EB.spuren; if(!S||S.sc!==sc){ const g=new THREE.BufferGeometry(), I=[], nr=[], uv=[]; for(let i=0;i<N;i++){ const o=i*4; I.push(o,o+1,o+2,o,o+2,o+3); nr.push(0,1,0,0,1,0,0,1,0,0,1,0); uv.push(0,0,.25,0,.25,1,0,1); }
-    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*12),3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nr,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N*16),4)); g.setIndex(I); const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({ map:EB.tex.g1_spur, transparent:true, depthWrite:false, roughness:1, vertexColors:true, envMapIntensity:.6 })); m.frustumCulled=false; m.receiveShadow=true; m.renderOrder=1; sc.add(m); S=EB.spuren={ sc, m, i:0 }; }
-  const b=f.userData.echt.b('fuss'+(n%2?'L':'R')), v=b.getWorldPosition(new THREE.Vector3()), a=f.rotation.y+f.userData.koerper.rotation.y, s=Math.sin(a), c=Math.cos(a), P=S.m.geometry.attributes.position, K=S.m.geometry.attributes.color, o=S.i%N*4, X=v.x+s*.045, Zz=v.z+c*.045, sp=n%2?1:-1; if(Zz<-12.4) return;
-  /* Zehen in Gehrichtung; das Bild zeigt sie oben */ [[-.12*sp,-.22],[.12*sp,-.22],[.12*sp,.22],[-.12*sp,.22]].forEach(([q,l],i)=>P.setXYZ(o+i,X-c*q+s*l,.034,Zz+s*q+c*l)); S.i++; for(let k=0;k<N;k++){ const alter=(S.i-1-k+N*2)%N, da=k<S.i?Math.min(1,(N-alter)/20):0; for(let i=0;i<4;i++) K.setXYZW(k*4+i,1,.82,.6,da); } P.needsUpdate=K.needsUpdate=true; };
+/* ---------- Fußspuren: Im Sand (Wüste, Schatzinsel) bleibt jeder Schritt eine Weile stehen ---------- */
+/* Bild der Mulden: links der Fußabdruck eines Kindes, rechts die Spur eines Kamels */
+function spurBild(){ if(EB.tex.g1_spur) return EB.tex.g1_spur; const t=EB.tex.g1_spur=bild(512,256,(c,w,h)=>{ c.clearRect(0,0,w,h); const mulde=L=>{ c.save(); c.filter='blur(9px)'; c.fillStyle='rgba(255,236,200,.3)'; L.forEach(([x,y,a,b,q])=>{ c.beginPath(); c.ellipse(x+5,y+5,a+7,b+7,q||0,0,7); c.fill(); }); c.filter='blur(6px)'; c.fillStyle='rgba(120,80,40,.3)'; L.forEach(([x,y,a,b,q])=>{ c.beginPath(); c.ellipse(x,y,a,b,q||0,0,7); c.fill(); }); c.fillStyle='rgba(84,52,24,.3)'; L.forEach(([x,y,a,b,q])=>{ c.beginPath(); c.ellipse(x-5,y-5,a*.72,b*.8,q||0,0,7); c.fill(); }); c.restore(); }; mulde([[64,96,25,50],[64,186,20,28],[64,142,16,30]]); mulde([[170,130,25,56,.12],[218,130,25,56,-.12]]); }); t.encoding=THREE.sRGBEncoding; t.anisotropy=8; return t; }
+/* In welchem Raum Sand liegt (ab 0) und wie er gefärbt ist. scene.userData.spurY(x,z) kann die Höhe des Bodens nennen, null heißt: hier keine Spur (Fels, Wasser) */
+const SPUREN={ grabkammer:{ raum:0, farbe:[1,.82,.6] }, piratenschiff:{ raum:4, farbe:[.45,.52,.62] } };
+EB.tritt=(n,f)=>{ const SP=SPUREN[C.szenario]; if(!SP||D3.raum%5!==SP.raum||D3.finale) return; const sc=D3.scene, N=70; let S=EB.spuren; if(!S||S.sc!==sc){ const g=new THREE.BufferGeometry(), I=[], nr=[], uv=[]; for(let i=0;i<N;i++){ const o=i*4; I.push(o,o+1,o+2,o,o+2,o+3); nr.push(0,1,0,0,1,0,0,1,0,0,1,0); uv.push(0,0,.25,0,.25,1,0,1); }
+    g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*12),3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(nr,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(N*16),4)); g.setIndex(I); const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({ map:spurBild(), transparent:true, depthWrite:false, roughness:1, vertexColors:true, envMapIntensity:.6 })); m.frustumCulled=false; m.receiveShadow=true; m.renderOrder=1; sc.add(m); S=EB.spuren={ sc, m, i:0 }; }
+  const b=f.userData.echt.b('fuss'+(n%2?'L':'R')), v=b.getWorldPosition(new THREE.Vector3()), a=f.rotation.y+f.userData.koerper.rotation.y, s=Math.sin(a), c=Math.cos(a), P=S.m.geometry.attributes.position, K=S.m.geometry.attributes.color, o=S.i%N*4, X=v.x+s*.045, Zz=v.z+c*.045, sp=n%2?1:-1; const yy=sc.userData.spurY?sc.userData.spurY(X,Zz):Zz<-12.4?null:0; if(yy===null) return;
+  /* Zehen in Gehrichtung; das Bild zeigt sie oben */ [[-.12*sp,-.22],[.12*sp,-.22],[.12*sp,.22],[-.12*sp,.22]].forEach(([q,l],i)=>P.setXYZ(o+i,X-c*q+s*l,yy+.034,Zz+s*q+c*l)); S.i++; for(let k=0;k<N;k++){ const alter=(S.i-1-k+N*2)%N, da=k<S.i?Math.min(1,(N-alter)/20):0; for(let i=0;i<4;i++) K.setXYZW(k*4+i,...SP.farbe,da); } P.needsUpdate=K.needsUpdate=true; };
 
 /* ===== Echte Bibliothek, Raum 2: Das Archiv =====
    Kellerarchiv: Ziegelwände, unten graugrün gestrichen, flache Ziegelgewölbe zwischen Stahlträgern, geschliffener Betonboden, Rohre und Kabelbahn.
@@ -8107,7 +8111,7 @@ urkundeAnbieten=function(){ EB.urkundeDa=false; anbietenAlt(); D3.urkundeGezeigt
 /* ===== Geräusche der lebensechten Escape Games (Wunsch der Lehrkraft, 28.12.2026) =====
    Dieselben echten Aufnahmen wie in den 3D-Welten (3D-Welten/echt/modelle/klang.js, BigSoundBank, CC0); bauen_echt.py setzt nur die ein, die KLANGRAUM nennt.
    Leise, und jeder Raum hallt nach seiner Größe (HALL). Von selbst klingen alle Feuer und Fackeln (sie werden an ihrem Zeichenprogramm erkannt).
-   KLANGRAUM[kennwort] = [Raum 1 bis 5, Schlussbild], je { boden, hall, feuerweit (Hörweite der Feuer, sonst 14), fest:{ Aufnahme: Lautstärke } (überall gleich), ort:[[Aufnahme,x,z,laut,weit]], rufe:[[Aufnahmen,laut,[Pause von,bis],x,z,weit]], dumpf: Hertz (von draußen, durch Fenster), tuer:'holz'|'stein' (Ausgang) }
+   KLANGRAUM[kennwort] = [Raum 1 bis 5, Schlussbild], je { boden, hall, feuerweit (Hörweite der Feuer, sonst 14), fest:{ Aufnahme: Lautstärke } (überall gleich), ort:[[Aufnahme,x,z,laut,weit]], rufe:[[Aufnahmen,laut,[Pause von,bis],x,z,weit,Tonhöhe]] (tiefer abgespielt wird aus der Tür das Knarren des Schiffs), dumpf: Hertz (von draußen, durch Fenster), tuer:'holz'|'stein' (Ausgang) }
    Der Knopf 🔊 schaltet alles aus; beim Vorlesen und beim Rätseln ist es leiser. Prüfen: echt/pruefen/klang.js */
 const KLANGRAUM={
   bibliothek:[
@@ -8123,7 +8127,14 @@ const KLANGRAUM={
     { boden:'stein', hall:.42, tuer:'stein' },
     { boden:'stein', hall:.6, tuer:'stein', dumpf:900, fest:{ wind:.09 } },
     { boden:'stein', hall:.68, tuer:'stein', rufe:[[['tropfen'],.16,[2,6],-6,-4,30]], ort:[['bach',1.6,-1.7,.32,27],['muehle',3.5,-8.7,.32,20],['frosch',2.6,1.2,.10,11]] },
-    { hall:0, fest:{ bach:.10, wind:.12, grille:.10 }, ort:[['frosch',8,-10,.08,60]] } ] };
+    { hall:0, fest:{ bach:.10, wind:.12, grille:.10 }, ort:[['frosch',8,-10,.08,60]] } ],
+  piratenschiff:[
+    { boden:'holz', hall:.2, tuer:'holz', dumpf:900, fest:{ meer:.2 }, ort:[['feuer',-3.6,-12.4,.16,9]], rufe:[[['tuer'],.07,[7,16],-15,-6,60,.42],[['tuer'],.06,[9,20],15,4,60,.5],[['moewe'],.05,[25,50],0,-13,80]] },
+    { boden:'holz', hall:.34, tuer:'holz', dumpf:600, fest:{ meer:.17 }, rufe:[[['tuer'],.09,[6,13],-15,-4,60,.36],[['tuer'],.07,[8,18],15,6,60,.44],[['tropfen'],.14,[2,6],8,-4,40]] },
+    { boden:'holz', hall:.14, tuer:'holz', dumpf:1500, ort:[['meer',0,-15,.5,46]], rufe:[[['tuer'],.05,[10,22],15,2,60,.46],[['moewe'],.09,[16,34],0,-15,70]] },
+    { boden:'holz', hall:0, tuer:'holz', fest:{ meer:.22, wind:.09 }, rufe:[[['moewe'],.17,[7,16],-10,-14,90],[['tuer'],.07,[8,18],-6,-6,60,.42]] },
+    { boden:'sand', hall:0, tuer:'stein', fest:{ meer:.16, wind:.05 }, ort:[['bach',-13.2,-12.6,.42,22],['meer',14,8,.34,34]], rufe:[[['moewe'],.14,[9,20],16,6,90]] },
+    { hall:0, fest:{ meer:.24, wind:.06 }, rufe:[[['moewe'],.14,[3,8],10,6,90]] } ] };
 const KG={ B:{}, L:{}, an:false, raum:null, fuss:0, frei:0, naechst:[], log:[], feuer:[], n:0 }, KGLAUT=1.6, KGSCHRITT={ holz:['holz',.32,1,12000], stein:['stein',.32,1,12000], sand:['wiese',.7,.86,5200] /* kleine Lautsprecher geben nur Helles gut wieder: am iPad war der gedämpfte Sand nicht zu hören (28.12.2026) */ };
 const kgZufall=P=>P[0]+Math.random()*(P[1]-P[0]), kgNah=(d,w)=>{ const u=Math.max(0,1-d/w); return u*u; };
 function kgWach(){ TON.init(); const c=TON.ctx; if(!c) return; if(!KG.haupt){ KG.haupt=c.createGain(); KG.haupt.gain.value=0; KG.haupt.connect(c.destination); KG.hall=c.createConvolver(); KG.hall.normalize=true; KG.nass=c.createGain(); KG.nass.gain.value=0; KG.nass.connect(KG.hall); KG.hall.connect(KG.haupt); }
@@ -8152,7 +8163,7 @@ setInterval(()=>{ const c=TON.ctx; if(!c||!KG.haupt||document.hidden) return; KG
   const f=D3.finale?D3.camera.position:D3.figur.position, Z={}, setz=(n,l,p)=>{ if(!Z[n]||l>Z[n][0]) Z[n]=[l,p]; }; for(const n in R.fest||{}) setz(n,R.fest[n]*(n==='wind'?.7+.3*Math.sin(KG.n*.028)*Math.sin(KG.n*.012+1):1),0);
   (R.ort||[]).forEach(([n,x,z,l,w])=>setz(n,l*kgNah(Math.hypot(x-f.x,z-f.z),w),kgSeite(x,z,f))); { /* Feuer: alle zusammen, Seite nach dem nächsten */ let s=0, b=0, p=0; KG.feuer.forEach(([x,z,g])=>{ const q=g*kgNah(Math.hypot(x-f.x,z-f.z),D3.finale?16:R.feuerweit||14); s+=q; if(q>b){ b=q; p=kgSeite(x,z,f); } }); if(s) setz('feuer',.27*Math.min(1,s*1.2),p); }
   KG.ziele=Z; for(const n in KG.L) if(!Z[n]) kgSchleife(n,0,0); for(const n in Z) kgSchleife(n,Z[n][0],Z[n][1],n==='feuer'?0:R.dumpf);
-  if(KG.an&&!KG.ruhig&&!EB.wechselt) (R.rufe||[]).forEach(([N,l,P,x,z,w],i)=>{ if(KG.n<KG.naechst[i]||KG.n<KG.frei&&N[0]!=='tropfen') return; const d=kgNah(Math.hypot(x-f.x,z-f.z),w); if(d<.02) return; if(N[0]==='tropfen'){ if(kgSpiel('tropfen',l*(.4+Math.random()*.6),Math.random()*1.2-.6,.8+Math.random()*.45)) KG.naechst[i]=KG.n+kgZufall(P)*4; return; } if(kgSpiel(N[Math.random()*N.length|0],l*(.35+.65*d),kgSeite(x,z,f),.96+Math.random()*.08,N[0]==='katze'?0:R.dumpf)){ KG.naechst[i]=KG.n+kgZufall(P)*4; KG.frei=KG.n+10; } });
+  if(KG.an&&!KG.ruhig&&!EB.wechselt) (R.rufe||[]).forEach(([N,l,P,x,z,w,h],i)=>{ if(KG.n<KG.naechst[i]||KG.n<KG.frei&&N[0]!=='tropfen') return; const d=kgNah(Math.hypot(x-f.x,z-f.z),w); if(d<.02) return; if(N[0]==='tropfen'){ if(kgSpiel('tropfen',l*(.4+Math.random()*.6),Math.random()*1.2-.6,.8+Math.random()*.45)) KG.naechst[i]=KG.n+kgZufall(P)*4; return; } if(kgSpiel(N[Math.random()*N.length|0],l*(.35+.65*d),kgSeite(x,z,f),(h||1)*(.96+Math.random()*.08),N[0]==='katze'?0:R.dumpf)){ KG.naechst[i]=KG.n+kgZufall(P)*4; KG.frei=KG.n+10; } });
 },250);
 /* Ausgang: Holz knarrt; eine Steinplatte schleift (Schritte auf Kies, sehr langsam und dumpf abgespielt, überlappend) und setzt am Ende auf. Ohne fertige Aufnahme der bisherige Ton */
 const tonAlt=TON.spiele.bind(TON); TON.spiele=function(n){ const R=KG.raum; if(n!=='tuer'||!KG.an||!R||!R.tuer) return tonAlt(n);
