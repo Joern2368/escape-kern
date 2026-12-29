@@ -8780,8 +8780,15 @@ const KLANGRAUM={
     { boden:'stein', hall:.62, tuer:'stein', dumpf:1300, feuerweit:44, fest:{ wind:.12, wald:.05 }, rufe:[[['glocke'],.06,[70,120],0,-13,60]] },
     { boden:'holz', hall:.24, tuer:'holz', dumpf:1400, fest:{ wind:.24, grille:.05 }, rufe:[[['tuer'],.03,[24,50],-14,6,40,.5]] },
     { boden:'stein', hall:.36, tuer:'holz', dumpf:2400, fest:{ wald:.12 }, rufe:[[['amsel','amsel2'],.10,[7,16],0,-15,80],[['pferd'],.08,[30,60],8,-15,70],[['hahn'],.07,[26,60],-10,-15,90]] },
-    { hall:0, fest:{ wald:.22, wind:.08 }, rufe:[[['amsel','amsel2'],.13,[4,9],-8,-4,80],[['pferd'],.10,[9,18],8,2,80],[['hahn'],.08,[12,24],-12,-10,90]] } ] };
-const KG={ B:{}, L:{}, an:false, raum:null, fuss:0, frei:0, naechst:[], log:[], feuer:[], n:0 }, KGLAUT=1.6, KGSCHRITT={ holz:['holz',.32,1,12000], stein:['stein',.32,1,12000], sand:['wiese',.7,.86,5200] /* kleine Lautsprecher geben nur Helles gut wieder: am iPad war der gedämpfte Sand nicht zu hören (28.12.2026) */ };
+    { hall:0, fest:{ wald:.22, wind:.08 }, rufe:[[['amsel','amsel2'],.13,[4,9],-8,-4,80],[['pferd'],.10,[9,18],8,2,80],[['hahn'],.08,[12,24],-12,-10,90]] } ],
+  museum:[
+    { boden:'stein', hall:.7, dumpf:900, fest:{ wind:.04 }, rufe:[[['glocke'],.05,[70,130],0,14,70]] },
+    { boden:'stein', hall:.5, dumpf:500, fest:{ wind:.05 } },
+    { boden:'holz', hall:.45, tuer:'holz', dumpf:900, ort:[['uhr',17.6,4.6,.16,24]] },
+    { boden:'stein', hall:.28, tuer:'holz', dumpf:2200, rufe:[[['tropfen'],.12,[4,10],-17.5,-4.25,24],[['amsel','amsel2'],.06,[14,30],-18,0,60]] },
+    { boden:'kies', hall:0, fest:{ wind:.14, markt:.03 }, rufe:[[['amsel','amsel2'],.13,[6,14],-10,-12,90],[['glocke'],.07,[45,90],14,-20,120]] },
+    { hall:0, fest:{ wind:.05, wald:.10 }, ort:[['brunnen',5.7,.5,.2,30]], rufe:[[['amsel','amsel2'],.13,[4,9],-8,-4,80],[['glocke'],.08,[5,40],12,-20,120]] } ] };
+const KG={ B:{}, L:{}, an:false, raum:null, fuss:0, frei:0, naechst:[], log:[], feuer:[], n:0 }, KGLAUT=1.6, KGSCHRITT={ holz:['holz',.32,1,12000], stein:['stein',.32,1,12000], kies:['kies',.5,1,12000], sand:['wiese',.7,.86,5200] /* kleine Lautsprecher geben nur Helles gut wieder: am iPad war der gedämpfte Sand nicht zu hören (28.12.2026) */ };
 const kgZufall=P=>P[0]+Math.random()*(P[1]-P[0]), kgNah=(d,w)=>{ const u=Math.max(0,1-d/w); return u*u; };
 function kgWach(){ TON.init(); const c=TON.ctx; if(!c) return; if(!KG.haupt){ KG.haupt=c.createGain(); KG.haupt.gain.value=0; KG.haupt.connect(c.destination); KG.hall=c.createConvolver(); KG.hall.normalize=true; KG.nass=c.createGain(); KG.nass.gain.value=0; KG.nass.connect(KG.hall); KG.hall.connect(KG.haupt); }
   if(c.state!=='running' && !document.hidden) try{ const p=c.resume(); if(p&&p.catch) p.catch(()=>{}); }catch(e){} }
